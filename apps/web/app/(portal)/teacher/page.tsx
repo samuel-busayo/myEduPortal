@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function TeacherDashboardPage() {
     const session = await getCachedSession();
@@ -126,54 +127,68 @@ export default async function TeacherDashboardPage() {
 
     return (
         <div className="space-y-6 pb-12">
-            {/* Executive Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Faculty Teaching Hub
+            {/* Executive Hero Banner (Left-to-Right) */}
+            <PortalHeroHeader
+                badge="Faculty Teaching Hub"
+                extraBadges={
+                    (activeTerm?.name || activeSession?.name) ? (
+                        <span className="text-xs font-semibold text-slate-500">
+                            {[activeTerm?.name, activeSession?.name].filter(Boolean).join(" • ")}
                         </span>
-                        {(activeTerm?.name || activeSession?.name) && (
-                            <span className="text-xs font-semibold text-slate-500">
-                                {[activeTerm?.name, activeSession?.name].filter(Boolean).join(" • ")}
-                            </span>
-                        )}
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 leading-tight">
-                        Welcome, {user.name}
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
+                    ) : undefined
+                }
+                title={`Welcome, ${user.name}`}
+                subtitle={
+                    <>
                         Academic overview for{" "}
                         <span className="text-slate-900 font-bold">
                             {activeTerm?.name || "the current"} term
                         </span>{" "}
                         across {assignments.length} assigned subject allocation{assignments.length === 1 ? "" : "s"}.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                        <Link href="/teacher/scores">Enter Scores</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                        <Link href="/teacher/cbt">Assessments Hub</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href="/teacher/classes">My Subjects</Link>
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        {activeSession?.name && (
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                                Session: {activeSession.name}
+                            </span>
+                        )}
+                        {activeTerm?.name && (
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                                Term: {activeTerm.name}
+                            </span>
+                        )}
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Assigned Subjects: {assignments.length}
+                        </span>
+                    </>
+                }
+                actions={
+                    <>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                            <Link href="/teacher/scores">Enter Scores</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                            <Link href="/teacher/cbt">Assessments Hub</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href="/teacher/classes">My Subjects</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Triple KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

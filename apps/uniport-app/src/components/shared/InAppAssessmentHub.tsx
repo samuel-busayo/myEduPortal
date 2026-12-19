@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BarChart3,
     CheckCircle2,
@@ -19,7 +19,19 @@ import {
     resolveAssessmentCategory,
 } from "../../lib/cbtUtils";
 import type { PortalSessionState } from "../../lib/auth";
-import { portalFetch } from "../../lib/portalApi";
+import { getSharedModuleVaultScope } from "../../lib/backgroundSyncService";
+import { uniportSyncEngine } from "../../lib/offlineSync";
+import {
+    persistPortalSnapshot,
+    portalFetch,
+    portalFetchWithVault,
+} from "../../lib/portalApi";
+import {
+    mutateVaultSnapshot,
+    resolveTempId,
+    subscribeVaultKey,
+    subscribeVaultReconcile,
+} from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { AssessmentFormModal, ExportExamPaperModal } from "./cbt/AssessmentModals";
@@ -30,6 +42,8 @@ import {
     UnifiedAssessmentResultsView,
 } from "./cbt/AssessmentResultsDetailView";
 import { ExamBuilderDetailView } from "./cbt/ExamBuilderDetailView";
+import { PortalHeroHeader } from "./PortalHeroHeader";
+import { OfflineColdNotice, SectionSkeleton } from "./SectionSkeleton";
 
 interface InAppAssessmentHubProps {
     session: PortalSessionState;
@@ -90,28 +104,59 @@ export function InAppAssessmentHub({
     } | null>(null);
     const [bulkResetBusy, setBulkResetBusy] = useState(false);
 
+    const cbtScope = useMemo(
+        () => getSharedModuleVaultScope(session, campusId),
+        [campusId, session]
+    );
+    const cbtKey = `cbt:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+    const tempExamMutationIdsRef = useRef<Record<string, string>>({});
+
+    const applyHubPayload = useCallback((res: any) => {
+        if (!res) return;
+        setAssignments(res?.assignments || []);
+        setTestExams(res?.testExams || []);
+        if (Array.isArray(res?.classes)) setClasses(res.classes);
+        if (Array.isArray(res?.sessions)) setSessions(res.sessions);
+    }, []);
+
     const loadHub = useCallback(async () => {
-        setLoading(true);
+        const hasLoaded = assignments.length > 0 || testExams.length > 0;
+        if (!hasLoaded) setLoading(true);
         setError(null);
         try {
-            const res = await portalFetch<any>(PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId }), {
-                token: session.token,
-                campusId,
-            });
-            setAssignments(res?.assignments || []);
-            setTestExams(res?.testExams || []);
-            setClasses(res?.classes || []);
-            setSessions(res?.sessions || []);
+            const res = await portalFetchWithVault<any>(
+                cbtScope,
+                cbtKey,
+                PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId }),
+                { token: session.token, campusId },
+                (fresh) => applyHubPayload(fresh)
+            );
+            applyHubPayload(res.data);
         } catch (err: any) {
-            setError(err?.message || "Failed to load assessments.");
+            if (!hasLoaded) {
+                setError(err?.message || "Failed to load assessments.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [campusId, session.token]);
+    }, [applyHubPayload, assignments.length, campusId, cbtKey, cbtScope, session.token, testExams.length]);
 
     useEffect(() => {
         void loadHub();
     }, [loadHub]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(cbtScope, cbtKey, (entry) => {
+            if (entry?.data) applyHubPayload(entry.data);
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadHub();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [applyHubPayload, cbtKey, cbtScope, loadHub]);
 
     const loadExamDetail = useCallback(
         async (
@@ -119,14 +164,24 @@ export function InAppAssessmentHub({
             nextView: "DETAIL" | "EXAM_RESULTS" = "DETAIL",
             returnTo?: "HUB" | "DETAIL" | "UNIFIED_RESULTS"
         ) => {
+            const canonicalExamId = resolveTempId(examId) || examId;
             setLoadingDetail(true);
             try {
-                const res = await portalFetch<any>(
-                    PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId, examId }),
-                    { token: session.token, campusId }
+                const res = await portalFetchWithVault<any>(
+                    cbtScope,
+                    `cbt_detail:${canonicalExamId}`,
+                    PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId, examId: canonicalExamId }),
+                    { token: session.token, campusId },
+                    (fresh) => {
+                        setExamDetail((prev) =>
+                            activeExamId === canonicalExamId || prev?.exam?.id === canonicalExamId
+                                ? fresh
+                                : prev
+                        );
+                    }
                 );
-                setExamDetail(res);
-                setActiveExamId(examId);
+                setExamDetail(res.data);
+                setActiveExamId(canonicalExamId);
                 if (nextView === "EXAM_RESULTS" && returnTo) {
                     setResultsReturnTo(returnTo);
                 }
@@ -137,31 +192,321 @@ export function InAppAssessmentHub({
                 setLoadingDetail(false);
             }
         },
-        [campusId, onToast, session.token]
+        [activeExamId, campusId, cbtScope, onToast, session.token]
     );
 
     const postCbtAction = useCallback(
-        (payload: Record<string, any>) =>
-            portalFetch<any>(PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId }), {
-                method: "POST",
-                token: session.token,
-                campusId,
-                body: JSON.stringify({ campusId, ...payload }),
-            }),
-        [campusId, session.token]
+        async (payload: Record<string, any>) => {
+            const actionName = String(payload.action || "").toUpperCase();
+            const onlineNow = typeof navigator === "undefined" || navigator.onLine !== false;
+
+            if (onlineNow && !(String(payload.examId || "").startsWith("offline_exam_"))) {
+                const res = await portalFetch<any>(PORTAL_ENDPOINTS.CBT_ACTIONS({ campusId }), {
+                    method: "POST",
+                    token: session.token,
+                    campusId,
+                    body: JSON.stringify({ campusId, ...payload }),
+                });
+                void loadHub();
+                return res;
+            }
+
+            // Offline optimistic vault updates + idempotent Temp-ID mutation outbox
+            const rawExamId = String(payload.examId || activeExamId || "");
+            const targetExamId = resolveTempId(rawExamId) || rawExamId;
+            const parentMutId = tempExamMutationIdsRef.current[rawExamId] || null;
+
+            const updateHubExamLists = async (
+                transform: (list: any[]) => any[],
+                bucket?: "TEST_EXAM" | "ASSIGNMENT"
+            ) => {
+                await mutateVaultSnapshot<any>(cbtScope, cbtKey, (prev) => {
+                    const base = prev || { assignments, testExams, classes, sessions };
+                    const nextAssignments =
+                        !bucket || bucket === "ASSIGNMENT"
+                            ? transform(base.assignments || [])
+                            : base.assignments || [];
+                    const nextExams =
+                        !bucket || bucket === "TEST_EXAM"
+                            ? transform(base.testExams || [])
+                            : base.testExams || [];
+                    const next = { ...base, assignments: nextAssignments, testExams: nextExams };
+                    setAssignments(nextAssignments);
+                    setTestExams(nextExams);
+                    return next;
+                });
+            };
+
+            if (actionName === "CREATE_EXAM") {
+                const tempId = `offline_exam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                const isAssign = String(payload.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT");
+                const clsObj = classes.find((c) => c.id === payload.classId);
+                const subjObj = clsObj?.subjects?.find((s: any) => s.id === payload.subjectId);
+                const optimisticExam: any = {
+                    id: tempId,
+                    title: payload.title || "Untitled Assessment",
+                    description: payload.description || null,
+                    classId: payload.classId,
+                    subjectId: payload.subjectId,
+                    targetArmIds: payload.targetArmIds || [],
+                    assessmentType: payload.assessmentType || (isAssign ? "ASSIGNMENT_CBT" : "CBT"),
+                    duration: Number(payload.duration || 45),
+                    passMark: Number(payload.passMark || 50),
+                    status: "DRAFT",
+                    startTime: payload.startTime || null,
+                    endTime: payload.endTime || null,
+                    shuffleQuestions: Boolean(payload.shuffleQuestions),
+                    shuffleOptions: Boolean(payload.shuffleOptions),
+                    pendingSync: true,
+                    class: clsObj ? { id: clsObj.id, name: clsObj.name, arms: clsObj.arms || [] } : undefined,
+                    subject: subjObj ? { id: subjObj.id, name: subjObj.name } : undefined,
+                    _count: { questions: 0, submissions: 0 },
+                    submissions: [],
+                };
+
+                await updateHubExamLists((l) => [optimisticExam, ...l], isAssign ? "ASSIGNMENT" : "TEST_EXAM");
+                await persistPortalSnapshot(cbtScope, `cbt_detail:${tempId}`, {
+                    exam: optimisticExam,
+                    questions: [],
+                    submissions: [],
+                });
+
+                const queued = await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || session.activeCampusId || null,
+                    action: "CBT_CREATE_EXAM",
+                    label: `Create ${optimisticExam.title}`,
+                    payload: { ...payload, campusId },
+                    token: session.token,
+                    clientTempId: tempId,
+                    snapshotPatches: [{ scope: cbtScope, key: cbtKey }],
+                });
+                tempExamMutationIdsRef.current[tempId] = queued.mutation.mutationId;
+                return { exam: optimisticExam, queuedOffline: true };
+            }
+
+            if (actionName === "UPDATE_EXAM" || actionName === "TOGGLE_EXAM_STATUS") {
+                const nextPatch =
+                    actionName === "TOGGLE_EXAM_STATUS"
+                        ? {
+                              status:
+                                  examDetail?.exam?.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
+                          }
+                        : { ...payload };
+                delete (nextPatch as any).action;
+                delete (nextPatch as any).campusId;
+
+                await updateHubExamLists((l) =>
+                    l.map((it) => (it.id === targetExamId ? { ...it, ...nextPatch } : it))
+                );
+                await mutateVaultSnapshot<any>(cbtScope, `cbt_detail:${targetExamId}`, (prev) => {
+                    if (!prev) return prev;
+                    const updated = { ...prev, exam: { ...prev.exam, ...nextPatch } };
+                    if (activeExamId === targetExamId) setExamDetail(updated);
+                    return updated;
+                });
+
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || session.activeCampusId || null,
+                    action: `CBT_${actionName}`,
+                    label: `${actionName === "TOGGLE_EXAM_STATUS" ? "Toggle status" : "Update"} assessment`,
+                    payload: { ...payload, examId: targetExamId, campusId },
+                    token: session.token,
+                    dependsOnMutationId: parentMutId,
+                    snapshotPatches: [
+                        { scope: cbtScope, key: cbtKey },
+                        { scope: cbtScope, key: `cbt_detail:${targetExamId}` },
+                    ],
+                });
+                return { success: true, queuedOffline: true };
+            }
+
+            if (actionName === "DELETE_EXAM") {
+                await updateHubExamLists((l) => l.filter((it) => it.id !== targetExamId));
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || session.activeCampusId || null,
+                    action: "CBT_DELETE_EXAM",
+                    label: "Delete assessment",
+                    payload: { ...payload, examId: targetExamId, campusId },
+                    token: session.token,
+                    dependsOnMutationId: parentMutId,
+                    snapshotPatches: [{ scope: cbtScope, key: cbtKey }],
+                });
+                return { success: true, queuedOffline: true };
+            }
+
+            if (
+                actionName === "SAVE_QUESTION" ||
+                actionName === "UPDATE_QUESTION" ||
+                actionName === "DELETE_QUESTION" ||
+                actionName === "BULK_IMPORT_QUESTIONS"
+            ) {
+                const detailKey = `cbt_detail:${targetExamId}`;
+                let questionTempId: string | undefined;
+                if (actionName === "SAVE_QUESTION") {
+                    questionTempId = `offline_q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                }
+
+                await mutateVaultSnapshot<any>(cbtScope, detailKey, (prev) => {
+                    if (!prev) return prev;
+                    let nextQuestions = [...(prev.questions || [])];
+                    if (actionName === "SAVE_QUESTION") {
+                        nextQuestions.push({
+                            ...payload,
+                            id: questionTempId,
+                            pendingSync: true,
+                        });
+                    } else if (actionName === "UPDATE_QUESTION") {
+                        const qId = String(payload.questionId || "");
+                        nextQuestions = nextQuestions.map((q) =>
+                            q.id === qId ? { ...q, ...payload, id: qId } : q
+                        );
+                    } else if (actionName === "DELETE_QUESTION") {
+                        const qId = String(payload.questionId || "");
+                        nextQuestions = nextQuestions.filter((q) => q.id !== qId);
+                    } else if (actionName === "BULK_IMPORT_QUESTIONS" && Array.isArray(payload.questions)) {
+                        for (const qItem of payload.questions) {
+                            nextQuestions.push({
+                                ...qItem,
+                                id: `offline_q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                pendingSync: true,
+                            });
+                        }
+                    }
+                    const next = { ...prev, questions: nextQuestions };
+                    if (activeExamId === targetExamId) setExamDetail(next);
+                    return next;
+                });
+
+                await updateHubExamLists((l) =>
+                    l.map((it) => {
+                        if (it.id !== targetExamId) return it;
+                        const delta =
+                            actionName === "SAVE_QUESTION"
+                                ? 1
+                                : actionName === "DELETE_QUESTION"
+                                  ? -1
+                                  : actionName === "BULK_IMPORT_QUESTIONS"
+                                    ? Array.isArray(payload.questions)
+                                        ? payload.questions.length
+                                        : 0
+                                    : 0;
+                        const nextQCount = Math.max(0, Number(it._count?.questions || 0) + delta);
+                        return { ...it, _count: { ...(it._count || {}), questions: nextQCount } };
+                    })
+                );
+
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || session.activeCampusId || null,
+                    action: `CBT_${actionName}`,
+                    label: `${actionName.replace(/_/g, " ").toLowerCase()}`,
+                    payload: { ...payload, examId: targetExamId, campusId },
+                    token: session.token,
+                    clientTempId: questionTempId || null,
+                    dependsOnMutationId: parentMutId,
+                    snapshotPatches: [
+                        { scope: cbtScope, key: cbtKey },
+                        { scope: cbtScope, key: detailKey },
+                    ],
+                });
+                return { success: true, queuedOffline: true };
+            }
+
+            if (
+                actionName === "GRADE_SUBMISSION" ||
+                actionName === "REJECT_SUBMISSION" ||
+                actionName === "RESET_SUBMISSION" ||
+                actionName === "BULK_RESET_SUBMISSIONS"
+            ) {
+                const detailKey = `cbt_detail:${targetExamId}`;
+                await mutateVaultSnapshot<any>(cbtScope, detailKey, (prev) => {
+                    if (!prev) return prev;
+                    let nextSubs = [...(prev.submissions || [])];
+                    if (actionName === "RESET_SUBMISSION") {
+                        nextSubs = nextSubs.filter((s) => s.id !== payload.submissionId);
+                    } else if (actionName === "BULK_RESET_SUBMISSIONS") {
+                        nextSubs = [];
+                    } else if (actionName === "GRADE_SUBMISSION") {
+                        nextSubs = nextSubs.map((s) =>
+                            s.id === payload.submissionId
+                                ? { ...s, status: "GRADED", score: payload.score ?? s.score }
+                                : s
+                        );
+                    } else if (actionName === "REJECT_SUBMISSION") {
+                        nextSubs = nextSubs.map((s) =>
+                            s.id === payload.submissionId
+                                ? { ...s, rejectionReason: payload.reason || "Returned for retake" }
+                                : s
+                        );
+                    }
+                    const next = { ...prev, submissions: nextSubs };
+                    if (activeExamId === targetExamId) setExamDetail(next);
+                    return next;
+                });
+
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || session.activeCampusId || null,
+                    action: `CBT_${actionName}`,
+                    label: `${actionName.replace(/_/g, " ").toLowerCase()}`,
+                    payload: { ...payload, examId: targetExamId, campusId },
+                    token: session.token,
+                    snapshotPatches: [
+                        { scope: cbtScope, key: cbtKey },
+                        { scope: cbtScope, key: detailKey },
+                    ],
+                });
+                return { success: true, queuedOffline: true };
+            }
+
+            throw new Error(`Connect to the internet to run ${actionName}.`);
+        },
+        [
+            activeExamId,
+            assignments,
+            campusId,
+            cbtKey,
+            cbtScope,
+            classes,
+            examDetail?.exam?.status,
+            loadHub,
+            session.activeCampusId,
+            session.token,
+            session.user.id,
+            session.user.role,
+            sessions,
+            testExams,
+        ]
     );
 
     const handleOpenExamPdf = async (examId: string) => {
         setPdfLoadingId(examId);
         try {
-            const res = await portalFetch<any>(PORTAL_ENDPOINTS.CBT_PAPER(examId, campusId), {
-                token: session.token,
-                campusId,
-            });
-            if (!res?.exam) throw new Error("Missing exam paper payload.");
-            setPdfExam(res.exam);
+            const res = await portalFetchWithVault<any>(
+                cbtScope,
+                `cbt_paper:${examId}`,
+                PORTAL_ENDPOINTS.CBT_PAPER(examId, campusId),
+                { token: session.token, campusId }
+            );
+            if (res?.data?.exam) {
+                setPdfExam(res.data.exam);
+                return;
+            }
+            throw new Error("Missing exam paper payload.");
         } catch (err: any) {
-            onToast?.(err?.message || "Failed to load examination paper for PDF export.");
+            if (examDetail?.exam?.id === examId) {
+                setPdfExam({ ...examDetail.exam, questions: examDetail.questions || [] });
+            } else {
+                onToast?.(err?.message || "Failed to load examination paper for PDF export.");
+            }
         } finally {
             setPdfLoadingId(null);
         }
@@ -292,51 +637,49 @@ export function InAppAssessmentHub({
     return (
         <div className="space-y-5 text-xs">
             {/* Hero Command Header */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wider">
-                        Academics &amp; Assessment Command
+            <PortalHeroHeader
+                badge="Academics & Assessment Command"
+                title="Assessment Hub & Statistical Analytics"
+                subtitle="Author rich assessments with equations & images, bulk-import .txt/.docx papers, manage publishing schedules, and analyze CBT, CBP & CBE results."
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        Completed Scripts: {filteredStats.normalSubmitCount + filteredStats.timeoutSubmitCount + filteredStats.appExitSubmitCount}
                     </span>
-                    <h2 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                        Assessment Hub &amp; Statistical Analytics
-                    </h2>
-                    <p className="text-slate-500 max-w-2xl">
-                        Author rich assessments with equations &amp; images, bulk-import .txt/.docx papers, manage publishing schedules, and analyze CBT, CBP &amp; CBE results.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => void loadHub()}
-                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50"
-                        title="Refresh Hub"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setViewMode("UNIFIED_RESULTS")}
-                        className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1.5"
-                    >
-                        <BarChart3 className="w-3.5 h-3.5" /> Unified Results →
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setCreateModalHub("ASSIGNMENT")}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1"
-                    >
-                        <Plus className="w-3.5 h-3.5" /> New Assignment
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setCreateModalHub("TEST_EXAM")}
-                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
-                    >
-                        <Plus className="w-3.5 h-3.5" /> New Test / Exam
-                    </button>
-                </div>
-            </div>
+                }
+                actions={
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => void loadHub()}
+                            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            title="Refresh Hub"
+                        >
+                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("UNIFIED_RESULTS")}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold inline-flex items-center gap-1.5"
+                        >
+                            <BarChart3 className="w-3.5 h-3.5" /> Unified Results →
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setCreateModalHub("ASSIGNMENT")}
+                            className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1"
+                        >
+                            <Plus className="w-3.5 h-3.5" /> New Assignment
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setCreateModalHub("TEST_EXAM")}
+                            className="px-4 py-2.5 rounded-xl bg-primary text-white font-bold inline-flex items-center gap-1"
+                        >
+                            <Plus className="w-3.5 h-3.5" /> New Test / Exam
+                        </button>
+                    </>
+                }
+            />
 
             {/* 4 Executive Pulse KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -605,13 +948,23 @@ export function InAppAssessmentHub({
                 </div>
             </div>
 
-            {error && (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-700 font-bold">
-                    {error}
-                </div>
+            {error && assignments.length === 0 && testExams.length === 0 && (
+                typeof navigator !== "undefined" && !navigator.onLine ? (
+                    <OfflineColdNotice
+                        title="Assessments Not Cached Offline Yet"
+                        onRetry={() => void loadHub()}
+                        isOnline={false}
+                    />
+                ) : (
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-700 font-bold">
+                        {error}
+                    </div>
+                )
             )}
 
-            {loading || loadingDetail ? (
+            {loading && assignments.length === 0 && testExams.length === 0 ? (
+                <SectionSkeleton variant="cards" label="Loading Assessment Hub" />
+            ) : loadingDetail ? (
                 <div className="py-12 flex justify-center">
                     <Loader2 className="w-5 h-5 animate-spin text-primary" />
                 </div>

@@ -24,6 +24,11 @@ interface VersionInfo {
         x86: string;
         android?: string;
     };
+    checksums?: {
+        x64?: string;
+        x86?: string;
+        android?: string;
+    };
 }
 
 interface UpdateProgressPayload {
@@ -55,7 +60,7 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
     const [status, setStatus] = useState<"idle" | "checking" | "available" | "up-to-date" | "error">("idle");
     const [errorMessage, setErrorMessage] = useState("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState("0.0.7");
+    const [currentVersion, setCurrentVersion] = useState("0.0.8");
     const [isDownloading, setIsDownloading] = useState(false);
     const [progress, setProgress] = useState<UpdateProgressPayload | null>(null);
     const [arch, setArch] = useState<"x64" | "x86">("x64");
@@ -145,8 +150,15 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
         try {
             if (isAndroid) {
                 const apkUrl = versionInfo.downloads.android;
+                const apkSha = versionInfo.checksums?.android || null;
                 if (!apkUrl) throw new Error("Android APK URL not published yet.");
-                if (window.SchMgtNative?.downloadAndInstallApk) {
+                if (window.SchMgtNative?.downloadAndInstallApkVerified) {
+                    window.SchMgtNative.downloadAndInstallApkVerified(
+                        apkUrl,
+                        `schmgt-uniport-android-${versionInfo.version}.apk`,
+                        apkSha
+                    );
+                } else if (window.SchMgtNative?.downloadAndInstallApk) {
                     window.SchMgtNative.downloadAndInstallApk(
                         apkUrl,
                         `schmgt-uniport-android-${versionInfo.version}.apk`
@@ -159,7 +171,11 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
             }
 
             const exeUrl = versionInfo.downloads[arch] || versionInfo.downloads.x64;
-            await invoke("download_and_install_update", { url: exeUrl });
+            const expectedSha256 = versionInfo.checksums?.[arch] || versionInfo.checksums?.x64 || null;
+            await invoke("download_and_install_update", {
+                url: exeUrl,
+                expectedSha256,
+            });
         } catch (err: any) {
             setIsDownloading(false);
             setErrorMessage(err?.message || "Update installation failed.");

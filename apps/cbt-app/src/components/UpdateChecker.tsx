@@ -15,6 +15,11 @@ interface VersionInfo {
         x86: string;
         android?: string;
     };
+    checksums?: {
+        x64?: string;
+        x86?: string;
+        android?: string;
+    };
 }
 
 interface UpdateCheckerProps {
@@ -48,7 +53,7 @@ function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [errorMessage, setErrorMessage] = useState<string>("");
     const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
-    const [currentVersion, setCurrentVersion] = useState<string>("2.0.6");
+    const [currentVersion, setCurrentVersion] = useState<string>("2.0.7");
     const [isDownloading, setIsDownloading] = useState(false);
     const [updateProgress, setUpdateProgress] = useState<UpdateProgressPayload | null>(null);
     const [installError, setInstallError] = useState<string | null>(null);
@@ -67,7 +72,7 @@ function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
                 if (isMounted && v) setCurrentVersion(v);
             })
             .catch(() => {
-                // Keep default 2.0.6 fallback
+                // Keep default 2.0.7 fallback
             });
         return () => {
             isMounted = false;
@@ -91,7 +96,7 @@ function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
         setUpdateProgress(null);
 
         try {
-            let current = currentVersion || "2.0.6";
+            let current = currentVersion || "2.0.7";
             try {
                 const { getVersion } = await import("@tauri-apps/api/app");
                 current = await getVersion();
@@ -219,7 +224,12 @@ function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
             }
 
             const { invoke } = await import("@tauri-apps/api/core");
-            await invoke("download_and_install_update", { url: downloadUrl });
+            const expectedSha256 =
+                versionInfo?.checksums?.[arch] || versionInfo?.checksums?.x64 || null;
+            await invoke("download_and_install_update", {
+                url: downloadUrl,
+                expectedSha256,
+            });
             setUpdateProgress((prev) =>
                 prev?.stage === "installing"
                     ? prev
@@ -356,10 +366,10 @@ function NativeUpdateChecker({ isOnline }: UpdateCheckerProps) {
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-sm font-black text-emerald-950">
-                                        You&apos;re Running the Latest Version!
+                                        Final Standalone Release (v{currentVersion})
                                     </p>
                                     <p className="text-xs font-medium text-emerald-800 leading-relaxed">
-                                        SchMgtPortal CBT Engine <strong>v{currentVersion}</strong> is up to date. No new update is required right now.
+                                        SchMgtPortal CBT Engine <strong>v{currentVersion}</strong> is the final standalone release. All future desktop &amp; Android exam updates ship inside <strong>SchMgt UniPort</strong>.
                                     </p>
                                 </div>
                             </div>

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Globe, Loader2, Lock, Palette, Save } from "lucide-react";
+import { BookOpen, Building2, Globe, Loader2, Lock, Palette, Save } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { resolvePortalAssetUrl } from "../../lib/config";
+import { uniportSyncEngine } from "../../lib/offlineSync";
 import { portalFetch } from "../../lib/portalApi";
+import { mutateVaultSnapshot } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { DirectorAnalyticsSection } from "./DirectorAnalyticsSection";
 import { DirectorExamsHubSection } from "./DirectorExamsHubSection";
+import { DirectorSectionHero } from "./DirectorSectionHero";
 import {
     DirectorAdminsDirectorySection,
     DirectorApprovalsSection,
@@ -186,14 +189,29 @@ export function DirectorOversightWorkspace({
     }
 
     if (section === "enotes") {
+        const institutionName =
+            data?.group?.name || session.school?.schoolName || "Institution";
         return (
-            <InAppENotesManager
-                session={session}
-                mode="library"
-                directorCampuses={campuses}
-                onOpenDocument={onOpenDocument}
-                onToast={onToast}
-            />
+            <div className="space-y-6 pb-12">
+                <DirectorSectionHero
+                    badge="Cross-Campus Curriculum"
+                    badgeIcon={<BookOpen className="w-3.5 h-3.5" />}
+                    title="Digital E-Notes & Curriculum Repository"
+                    subtitle={`Audit study guides, lecture slides, and digital learning materials uploaded by teachers across ${institutionName}'s campuses.`}
+                    metaPills={
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                            <Building2 className="w-3.5 h-3.5 text-primary" /> {campuses.length} Campuses Indexed
+                        </span>
+                    }
+                />
+                <InAppENotesManager
+                    session={session}
+                    mode="library"
+                    directorCampuses={campuses}
+                    onOpenDocument={onOpenDocument}
+                    onToast={onToast}
+                />
+            </div>
         );
     }
 
@@ -222,25 +240,66 @@ export function DirectorOversightWorkspace({
                 onSubmit={async (e) => {
                     e.preventDefault();
                     setSavingBranding(true);
+                    const directorScope = `director:${session.user.id}`;
+                    const payload = {
+                        action: "UPDATE_GROUP_BRANDING",
+                        name: groupNameDraft.trim(),
+                        email: groupEmailDraft.trim(),
+                        themePrimary: primaryDraft,
+                        themeSecondary: secondaryDraft,
+                        cascadeToCampuses: cascadeCampuses,
+                        ...(logoBase64 && logoMeta
+                            ? {
+                                logoBase64,
+                                logoMimeType: logoMeta.mimeType,
+                                logoFileName: logoMeta.fileName,
+                            }
+                            : {}),
+                    };
+                    const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
                     try {
+                        if (offlineNow) {
+                            const optimisticGroup = {
+                                ...(data?.group || {}),
+                                name: payload.name,
+                                email: payload.email,
+                                themePrimary: primaryDraft,
+                                themeSecondary: secondaryDraft,
+                                ...(logoBase64 ? { logoUrl: logoBase64 } : {}),
+                            };
+                            await mutateVaultSnapshot<any>(directorScope, "bootstrap", (prev) =>
+                                prev ? { ...prev, group: optimisticGroup } : prev
+                            );
+                            await uniportSyncEngine.enqueueAndMaybeSync({
+                                userId: session.user.id,
+                                role: session.user.role,
+                                action: "DIRECTOR_UPDATE_GROUP_BRANDING",
+                                label: "Update group branding settings",
+                                payload,
+                                token: session.token,
+                                snapshotPatches: [{ scope: directorScope, key: "bootstrap" }],
+                            });
+                            if (onSchoolBrandingUpdated) {
+                                onSchoolBrandingUpdated({
+                                    ...session.school,
+                                    name: optimisticGroup.name,
+                                    groupName: optimisticGroup.name,
+                                    schoolName: optimisticGroup.name,
+                                    themePrimary: primaryDraft,
+                                    themeSecondary: secondaryDraft,
+                                    logoUrl: optimisticGroup.logoUrl,
+                                });
+                            }
+                            setLogoBase64(null);
+                            setLogoMeta(null);
+                            onToast("Group branding saved offline & queued for automatic sync.");
+                            return;
+                        }
+
                         const res = await portalFetch<any>(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
                             method: "POST",
                             token: session.token,
-                            body: JSON.stringify({
-                                action: "UPDATE_GROUP_BRANDING",
-                                name: groupNameDraft.trim(),
-                                email: groupEmailDraft.trim(),
-                                themePrimary: primaryDraft,
-                                themeSecondary: secondaryDraft,
-                                cascadeToCampuses: cascadeCampuses,
-                                ...(logoBase64 && logoMeta
-                                    ? {
-                                        logoBase64,
-                                        logoMimeType: logoMeta.mimeType,
-                                        logoFileName: logoMeta.fileName,
-                                    }
-                                    : {}),
-                            }),
+                            body: JSON.stringify(payload),
                         });
                         if (res?.group && onSchoolBrandingUpdated) {
                             onSchoolBrandingUpdated({
@@ -267,8 +326,34 @@ export function DirectorOversightWorkspace({
                         setSavingBranding(false);
                     }
                 }}
-                className="space-y-6 max-w-3xl text-xs pb-12"
+                className="space-y-6 text-xs pb-12"
             >
+                <DirectorSectionHero
+                    badge="Group Identity & Security"
+                    badgeIcon={<Palette className="w-3.5 h-3.5" />}
+                    extraBadges={
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                            <Globe className="w-3.5 h-3.5 text-primary" />
+                            <span>{groupSubdomain}.schmgtportal.com</span>
+                        </span>
+                    }
+                    title="Group Branding & Access Settings"
+                    subtitle={`Configure official crest imagery, institutional color theme, and executive security credentials across ${data?.group?.name || session.school?.schoolName || "your institution"}.`}
+                    actions={
+                        <button
+                            type="submit"
+                            disabled={savingBranding}
+                            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-colors disabled:opacity-60"
+                        >
+                            {savingBranding ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                                <Save className="w-3.5 h-3.5" />
+                            )}
+                            Save Branding
+                        </button>
+                    }
+                />
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-6 space-y-5 shadow-sm">
                     <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-2">
@@ -413,8 +498,8 @@ export function DirectorOversightWorkspace({
                                         type="button"
                                         onClick={() => setPrimaryDraft(col.value)}
                                         className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${primaryDraft.toLowerCase() === col.value.toLowerCase()
-                                                ? "border-primary scale-110 ring-2 ring-primary/30"
-                                                : "border-transparent"
+                                            ? "border-primary scale-110 ring-2 ring-primary/30"
+                                            : "border-transparent"
                                             }`}
                                         style={{ backgroundColor: col.value }}
                                         title={col.name}
@@ -447,8 +532,8 @@ export function DirectorOversightWorkspace({
                                         type="button"
                                         onClick={() => setSecondaryDraft(col.value)}
                                         className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${secondaryDraft.toLowerCase() === col.value.toLowerCase()
-                                                ? "border-primary scale-110 ring-2 ring-primary/30"
-                                                : "border-transparent"
+                                            ? "border-primary scale-110 ring-2 ring-primary/30"
+                                            : "border-transparent"
                                             }`}
                                         style={{ backgroundColor: col.value }}
                                         title={col.name}

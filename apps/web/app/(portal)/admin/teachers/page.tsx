@@ -7,6 +7,7 @@ import Link from "next/link";
 import { BulkUploadButton } from "./bulk-upload";
 import { TeacherExportPdf } from "./teacher-export-pdf";
 import { TeacherDirectoryTable } from "./teacher-directory-table";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function TeachersDirectoryPage() {
     const session = await getServerSession(authOptions);
@@ -71,35 +72,42 @@ export default async function TeachersDirectoryPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        School Faculty &amp; Personnel
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Teachers &amp; Academic Staff
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
+            <PortalHeroHeader
+                badge="School Faculty & Personnel"
+                title="Teachers & Academic Staff"
+                subtitle={
+                    <>
                         Manage faculty accounts, class teacher appointments, and subject allocations for{" "}
                         <span className="font-bold text-primary">{school?.name || "your school"}</span>.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <TeacherExportPdf
-                        teachers={teachers}
-                        schoolName={school?.name || "School Portal"}
-                        themePrimary={schoolThemeColor}
-                    />
-                    <BulkUploadButton />
-                    <Button
-                        asChild
-                        className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
-                    >
-                        <Link href="/admin/teachers/new">Add Teacher</Link>
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Total Staff: {totalTeachers}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Class Teachers: {classTeachersCount}
+                        </span>
+                    </>
+                }
+                actions={
+                    <>
+                        <TeacherExportPdf
+                            teachers={teachers}
+                            schoolName={school?.name || "School Portal"}
+                            themePrimary={schoolThemeColor}
+                        />
+                        <BulkUploadButton />
+                        <Button
+                            asChild
+                            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
+                        >
+                            <Link href="/admin/teachers/new">Add Teacher</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Staff Overview Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

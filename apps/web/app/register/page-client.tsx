@@ -130,7 +130,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">13. Contact & Support</h3>
-                        <p className="text-[13px] leading-relaxed font-medium">For support or inquiries, please contact: <strong>support@schmgtportal.app</strong></p>
+                        <p className="text-[13px] leading-relaxed font-medium">For support or inquiries, please contact: <strong>genalphaedtechltd@gmail.com</strong></p>
                     </section>
 
                     <div className="pt-6 border-t text-center">

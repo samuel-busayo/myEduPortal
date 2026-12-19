@@ -1,5 +1,6 @@
 import { prisma as db } from "@/lib/db";
 import { calculateGrade, type GradingSystem } from "@/lib/grading";
+import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
 
 export interface BroadsheetSubjectCol {
     id: string;
@@ -30,9 +31,26 @@ export interface BroadsheetArmMatrixData {
     students: BroadsheetStudentRow[];
 }
 
+export interface SchoolBroadsheetBranding {
+    schoolName: string;
+    reportSchoolName?: string | null;
+    campusName?: string | null;
+    motto?: string | null;
+    address?: string | null;
+    telephone?: string | null;
+    email?: string | null;
+    logoUrl?: string | null;
+    logoDataUrl?: string | null;
+    themePrimary?: string | null;
+    themeSecondary?: string | null;
+    promotionThreshold?: number | null;
+}
+
 export interface CompiledBroadsheetResponse {
     schoolName: string;
     themePrimary: string;
+    themeSecondary?: string | null;
+    branding?: SchoolBroadsheetBranding;
     classId: string;
     className: string;
     sessionId: string;
@@ -55,13 +73,31 @@ export async function compileClassBroadsheet(params: {
     armId?: string | null;
     sessionId?: string | null;
     termId?: string | null;
+    includeLogoData?: boolean;
+    originFallback?: string;
 }): Promise<CompiledBroadsheetResponse | { error: string }> {
     const { schoolId, classId } = params;
 
     const [school, cls, sessions, reportSettings, gradingSystems] = await Promise.all([
         db.school.findUnique({
             where: { id: schoolId },
-            select: { name: true, themePrimary: true },
+            select: {
+                name: true,
+                campusName: true,
+                logoUrl: true,
+                email: true,
+                themePrimary: true,
+                themeSecondary: true,
+                group: {
+                    select: {
+                        name: true,
+                        logoUrl: true,
+                        themePrimary: true,
+                        themeSecondary: true,
+                        email: true,
+                    },
+                },
+            },
         }),
         db.class.findFirst({
             where: { id: classId, schoolId },
@@ -307,9 +343,38 @@ export async function compileClassBroadsheet(params: {
         };
     });
 
+    const resolvedSchoolName =
+        reportSettings?.reportSchoolName?.trim() || school?.name || "Institution";
+    const resolvedThemePrimary =
+        school?.themePrimary || school?.group?.themePrimary || "#141f52";
+    const resolvedThemeSecondary =
+        school?.themeSecondary || school?.group?.themeSecondary || "#f59e0b";
+    const resolvedLogoUrl = school?.logoUrl || school?.group?.logoUrl || null;
+    const logoDataUrl =
+        params.includeLogoData && resolvedLogoUrl
+            ? await resolveServerPdfImageSrc(resolvedLogoUrl, params.originFallback)
+            : null;
+
+    const branding: SchoolBroadsheetBranding = {
+        schoolName: resolvedSchoolName,
+        reportSchoolName: reportSettings?.reportSchoolName || null,
+        campusName: school?.campusName || null,
+        motto: reportSettings?.slogan || null,
+        address: reportSettings?.address || null,
+        telephone: reportSettings?.telephone || null,
+        email: reportSettings?.email || school?.email || school?.group?.email || null,
+        logoUrl: resolvedLogoUrl,
+        logoDataUrl,
+        themePrimary: resolvedThemePrimary,
+        themeSecondary: resolvedThemeSecondary,
+        promotionThreshold: reportSettings?.promotionThreshold ?? 40,
+    };
+
     return {
-        schoolName: school?.name || "Institution",
-        themePrimary: school?.themePrimary || "#141f52",
+        schoolName: resolvedSchoolName,
+        themePrimary: resolvedThemePrimary,
+        themeSecondary: resolvedThemeSecondary,
+        branding,
         classId: cls.id,
         className: cls.name,
         sessionId: targetSession.id,

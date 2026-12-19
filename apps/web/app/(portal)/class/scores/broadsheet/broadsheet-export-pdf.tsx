@@ -4,17 +4,26 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { formatStudentListName } from "@/lib/utils";
+import type { SchoolBroadsheetBranding } from "@/lib/portal-broadsheet";
+import { generateBrandedBroadsheetPdf } from "@/lib/broadsheet-jspdf";
 
 interface BroadsheetExportPdfProps {
-    students: any[];
-    subjects: any[];
+    students: Array<{
+        id: string;
+        admissionNumber?: string | null;
+        firstName?: string | null;
+        lastName?: string | null;
+        middleName?: string | null;
+        subjectExclusions?: Array<{ subjectId: string }>;
+    }>;
+    subjects: Array<{ id: string; name: string }>;
     scoreMap: Record<string, Record<string, number | null>>;
     approvedSubjectIds: string[];
     classTitle: string;
     termTitle: string;
     schoolName: string;
     themePrimary?: string;
+    branding?: SchoolBroadsheetBranding;
 }
 
 export function BroadsheetExportPdf({
@@ -25,27 +34,10 @@ export function BroadsheetExportPdf({
     classTitle,
     termTitle,
     schoolName,
-    themePrimary = "#3f51b5"
+    themePrimary = "#141f52",
+    branding,
 }: BroadsheetExportPdfProps) {
     const [isGenerating, setIsGenerating] = useState(false);
-
-    const loadLibrary = async () => {
-        if ((window as any).jspdf) return;
-
-        return new Promise<void>((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-            script.onload = () => {
-                const autoTableScript = document.createElement("script");
-                autoTableScript.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js";
-                autoTableScript.onload = () => resolve();
-                autoTableScript.onerror = reject;
-                document.head.appendChild(autoTableScript);
-            };
-            script.onerror = reject;
-            document.head.appendChild(script);
-        });
-    };
 
     const exportToPdf = async () => {
         if (students.length === 0) {
@@ -55,125 +47,20 @@ export function BroadsheetExportPdf({
 
         setIsGenerating(true);
         try {
-            await loadLibrary();
-            const { jsPDF } = (window as any).jspdf;
-            const doc = new jsPDF({ orientation: "landscape" });
-
-            const date = new Date().toLocaleDateString();
-
-            // Extract HEX to RGB for jsPDF compatibility
-            const hexToRgb = (hex: string): [number, number, number] => {
-                const cleanHex = hex.replace(/^#/, '');
-                const bigint = parseInt(cleanHex, 16);
-                if (isNaN(bigint)) return [63, 81, 181]; // Safefail
-                return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
-            };
-            const primaryRGB = hexToRgb(themePrimary);
-
-            // Header Section
-            doc.setFillColor(...primaryRGB);
-            doc.rect(0, 0, 297, 35, "F");
-
-            doc.setTextColor(255, 255, 255);
-            doc.setFontSize(20);
-            doc.setFont("helvetica", "bold");
-            doc.text(`${schoolName.toUpperCase()} - BROADSHEET`, 15, 18);
-
-            doc.setFontSize(10);
-            doc.setFont("helvetica", "normal");
-            doc.text(`${classTitle} | ${termTitle}`, 15, 26);
-            doc.text(`Generated on: ${date}`, 240, 26);
-
-            // Prepare Data Matrix
-            const head = [
-                ["#", "STUDENT NAME", ...subjects.map(s => s.name.substring(0, 10).toUpperCase()), "TOT", "AVG"]
-            ];
-
-            const tableRows = students.map((student, i) => {
-                let studentTotal = 0;
-                let applicableCount = 0;
-
-                const row: any[] = [
-                    i + 1,
-                    formatStudentListName(student.lastName, student.firstName, student.middleName).toUpperCase(),
-                ];
-
-                subjects.forEach((sub: any) => {
-                    const isExcluded = student.subjectExclusions?.some((e: any) => e.subjectId === sub.id) || false;
-                    const val = scoreMap[student.id]?.[sub.id];
-
-                    if (isExcluded) {
-                        row.push("N/A");
-                    } else if (!approvedSubjectIds.includes(sub.id)) {
-                        row.push("—");
-                    } else if (val != null) {
-                        studentTotal += val;
-                        applicableCount++;
-                        row.push(val.toString());
-                    } else {
-                        row.push("-");
-                    }
-                });
-
-                row.push(studentTotal > 0 ? studentTotal.toString() : "-");
-                row.push(applicableCount > 0 ? (studentTotal / applicableCount).toFixed(1) : "-");
-
-                return row;
+            await generateBrandedBroadsheetPdf({
+                students,
+                subjects,
+                scoreMap,
+                approvedSubjectIds,
+                classTitle,
+                termTitle,
+                schoolName,
+                themePrimary,
+                branding,
             });
-
-            // Calculate autoTable column styles
-            const columnStyles: any = {
-                0: { cellWidth: 8, halign: 'center' },
-                1: { cellWidth: 40, fontStyle: 'bold' } // Name column
-            };
-
-            // Subjects columns
-            subjects.forEach((_, idx) => {
-                columnStyles[idx + 2] = { halign: 'center' };
-            });
-
-            // Total/Avg columns
-            columnStyles[subjects.length + 2] = { halign: 'center', fontStyle: 'bold', textColor: primaryRGB };
-            columnStyles[subjects.length + 3] = { halign: 'center', fontStyle: 'bold' };
-
-            (doc as any).autoTable({
-                startY: 45,
-                head: head,
-                body: tableRows,
-                headStyles: {
-                    fillColor: primaryRGB,
-                    textColor: [255, 255, 255],
-                    fontSize: 7,
-                    fontStyle: "bold",
-                    halign: "center",
-                    cellPadding: 1
-                },
-                bodyStyles: {
-                    fontSize: 7,
-                    textColor: [40, 40, 40],
-                    cellPadding: 1.5
-                },
-                alternateRowStyles: {
-                    fillColor: [248, 250, 252]
-                },
-                columnStyles: columnStyles,
-                margin: { top: 40, left: 10, right: 10 },
-                didDrawPage: (data: any) => {
-                    const str = "Page " + doc.internal.getNumberOfPages();
-                    doc.setFontSize(8);
-                    doc.setTextColor(150, 150, 150);
-                    doc.text(str, data.settings.margin.left, doc.internal.pageSize.height - 10);
-                    doc.text("Official Class Academic Broadsheet Extract", 220, doc.internal.pageSize.height - 10);
-                }
-            });
-
-            // Trigger Download
-            const fileName = `Broadsheet_${classTitle.replace(/\s+/g, "_")}_${date.replace(/\//g, "-")}.pdf`;
-            doc.save(fileName);
-
             toast.success("Broadsheet Exported to PDF successfully!");
         } catch (error) {
-            console.error("Advanced Export Error:", error);
+            console.error("Broadsheet PDF Export Error:", error);
             toast.error("Failed to generate PDF. Falling back to native print...");
             window.print();
         } finally {

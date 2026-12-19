@@ -27,6 +27,12 @@ import {
     Laptop,
 } from "lucide-react";
 import { StaffCredentialControls } from "@/components/director/credential-cell";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
+import {
+    buildStructuredSubjectAllocations,
+    SubjectAllocationsCell,
+    SubjectAllocationsMatrix,
+} from "@/components/teachers/subject-allocations-cell";
 
 interface CampusItem {
     id: string;
@@ -156,20 +162,22 @@ export function TeachersDirectoryClient({
     return (
         <div className="p-4 md:p-8 space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border/60">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                        <GraduationCap className="w-4 h-4" />
-                        Faculty &amp; Form Masters Registry
-                    </div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                        Teachers &amp; Class Teachers Directory
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Full profiles, class teacher roles, subject assignments, login emails, and passwords across every campus of {institutionName}.
-                    </p>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Faculty & Form Masters Registry"
+                badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
+                title="Teachers & Class Teachers Directory"
+                subtitle={`Full profiles, class teacher roles, subject assignments, login emails, and passwords across every campus of ${institutionName}.`}
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Total Faculty: {kpis.totalTeachers}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Campuses Indexed: {campuses.length}
+                        </span>
+                    </>
+                }
+            />
 
             {/* KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -389,21 +397,13 @@ export function TeachersDirectoryClient({
                                                                 )}
 
                                                                 {teacher.subjects.length > 0 ? (
-                                                                    <div className="flex flex-wrap gap-1">
-                                                                        {teacher.subjects.slice(0, 4).map((sub) => (
-                                                                            <span
-                                                                                key={sub.id}
-                                                                                className="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200"
-                                                                            >
-                                                                                {sub.label}
-                                                                            </span>
-                                                                        ))}
-                                                                        {teacher.subjects.length > 4 && (
-                                                                            <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-primary/10 text-primary">
-                                                                                +{teacher.subjects.length - 4} more
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
+                                                                    <SubjectAllocationsCell
+                                                                        teacherName={teacher.name}
+                                                                        teacherEmail={teacher.email}
+                                                                        assignments={teacher.subjects}
+                                                                        emptyLabel=""
+                                                                        compact
+                                                                    />
                                                                 ) : (
                                                                     !teacher.isClassTeacher && (
                                                                         <span className="text-xs italic text-slate-400">
@@ -572,16 +572,11 @@ export function TeachersDirectoryClient({
                                     {selectedTeacher.subjects.length === 0 ? (
                                         <p className="text-slate-400 italic">No subjects assigned.</p>
                                     ) : (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {selectedTeacher.subjects.map((sub) => (
-                                                <span
-                                                    key={sub.id}
-                                                    className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-semibold"
-                                                >
-                                                    {sub.label}
-                                                </span>
-                                            ))}
-                                        </div>
+                                        <SubjectAllocationsMatrix
+                                            allocations={buildStructuredSubjectAllocations(
+                                                selectedTeacher.subjects
+                                            )}
+                                        />
                                     )}
                                 </div>
 

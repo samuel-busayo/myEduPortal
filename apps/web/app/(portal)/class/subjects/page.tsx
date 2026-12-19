@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ClassSubjectClient } from "./client";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -104,35 +105,38 @@ export default async function ClassSubjectManagementPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Executive Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Class Subject Management
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        {assignedClass.name} {classArm?.name ? `· ${classArm.name}` : "· All Arms"}
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
-                        {activeSession?.name ?? "No Active Session"} &bull; {activeTerm?.name ?? "No Active Term"} &bull; Inspect subject score sheets or configure individual student subject exemptions.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <Button
-                        variant="outline"
-                        asChild
-                        className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50"
-                    >
-                        <Link href="/class/scores/students">Student Scores</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href="/class">← Back to Hub</Link>
-                    </Button>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Class Subject Management"
+                title={`${assignedClass.name} ${classArm?.name ? `· ${classArm.name}` : "· All Arms"}`}
+                subtitle={`${activeSession?.name ?? "No Active Session"} • ${activeTerm?.name ?? "No Active Term"} • Inspect subject score sheets or configure individual student subject exemptions.`}
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Subjects: {subjects.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            Approved: {approvedSubjectCount}
+                        </span>
+                    </>
+                }
+                actions={
+                    <>
+                        <Button
+                            variant="outline"
+                            asChild
+                            className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                        >
+                            <Link href="/class/scores/students">Student Scores</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href="/class">← Back to Hub</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Semantic KPI Stat Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

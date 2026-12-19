@@ -51,6 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SuspendSchoolDialog } from "@/components/control-room/suspend-school-dialog";
+import { SystemAlertsPanel, SystemAlertItem } from "@/components/control-room/system-alerts-panel";
 import {
     suspendSchool,
     unsuspendSchool,
@@ -85,6 +86,7 @@ type SchoolData = {
 
 interface DashboardClientProps {
     schools: SchoolData[];
+    systemAlerts: SystemAlertItem[];
     metrics: {
         totalSchools: number;
         activeSchools: number;
@@ -97,7 +99,7 @@ interface DashboardClientProps {
 
 type DirectoryFilter = "ALL" | "ACTIVE" | "SUSPENDED" | "MULTI_CAMPUS";
 
-export function DashboardClient({ schools, metrics }: DashboardClientProps) {
+export function DashboardClient({ schools, metrics, systemAlerts }: DashboardClientProps) {
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilter>("ALL");
@@ -517,6 +519,9 @@ export function DashboardClient({ schools, metrics }: DashboardClientProps) {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Infrastructure & Provider Alerts (SuperAdmin Only) */}
+            <SystemAlertsPanel alerts={systemAlerts} />
 
             {/* Registered School Instances Directory */}
             <Card className="shadow-xs border border-slate-200/80 bg-white rounded-2xl overflow-hidden">

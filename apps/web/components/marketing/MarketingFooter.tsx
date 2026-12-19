@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Lock, ArrowUpRight, MapPin, Mail, ShieldCheck } from "lucide-react";
 import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
+import { CBT_RELEASE } from "@/lib/cbt-releases";
 
 export function MarketingFooter() {
   return (
@@ -114,11 +115,11 @@ export function MarketingFooter() {
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
                 <a
-                  href="mailto:support@schmgtportal.org"
+                  href="mailto:genalphaedtechltd@gmail.com"
                   className="hover:text-white transition-colors inline-flex items-center gap-2 break-all"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <span>support@schmgtportal.org</span>
+                  <span>genalphaedtechltd@gmail.com</span>
                 </a>
               </li>
               <li className="inline-flex items-center gap-2 text-slate-400">
@@ -135,7 +136,7 @@ export function MarketingFooter() {
             <strong className="text-white font-semibold">GenAlpha EdTech Solution LTD</strong>.
           </p>
           <p className="text-slate-400">
-            Web Portal · SchMgt UniPort v{UNIPORT_RELEASE.version} · CBT Engine v2.0.6
+            Web Portal · SchMgt UniPort v{UNIPORT_RELEASE.version} · CBT Engine v{CBT_RELEASE.version}
           </p>
         </div>
       </div>

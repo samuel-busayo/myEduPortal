@@ -26,6 +26,8 @@ function qs(params?: Record<string, string | undefined | null>): string {
  */
 export const PORTAL_ENDPOINTS = {
     ...ENDPOINTS,
+    SYNC_DIGEST: (campusId?: string, digest?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/sync/digest${qs({ campusId, digest })}`,
     PROFILE: () => `${PORTAL_ORIGIN}/api/portal/profile`,
     NOTIFICATIONS: (campusId?: string) =>
         `${PORTAL_ORIGIN}/api/portal/notifications${qs({ campusId })}`,
@@ -66,6 +68,7 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/director/announcements/presigned`,
     DIRECTOR_ANNOUNCEMENT_DOWNLOAD: (id: string, inline = false) =>
         `${PORTAL_ORIGIN}/api/director/announcements/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`,
+    STORAGE_ALERT: () => `${PORTAL_ORIGIN}/api/portal/storage-alert`,
     CBT_ANSWER_DOWNLOAD: (answerId: string, inline = false) =>
         `${PORTAL_ORIGIN}/api/cbt/answers/${encodeURIComponent(answerId)}/download${inline ? "?inline=1" : ""}`,
     EXPORT_BILL_PDF: () => `${PORTAL_ORIGIN}/api/export/bill-pdf`,

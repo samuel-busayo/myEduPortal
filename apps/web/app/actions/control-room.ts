@@ -495,3 +495,55 @@ export async function updateGroupQuota(groupId: string, newMaxCampuses: number) 
     }
 }
 
+export async function resolveSystemAlert(alertId: string) {
+    try {
+        await checkSuperAdmin();
+        const session = await getCachedSession();
+        const resolvedBy =
+            session?.user?.email || session?.user?.name || "SuperAdmin";
+
+        await prisma.systemAlert.update({
+            where: { id: alertId },
+            data: {
+                status: "RESOLVED",
+                resolvedAt: new Date(),
+                resolvedBy,
+            },
+        });
+
+        revalidatePath("/control-room/dashboard");
+        return { success: true };
+    } catch (error: unknown) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : "Failed to resolve alert.",
+        };
+    }
+}
+
+export async function resolveAllSystemAlerts() {
+    try {
+        await checkSuperAdmin();
+        const session = await getCachedSession();
+        const resolvedBy =
+            session?.user?.email || session?.user?.name || "SuperAdmin";
+
+        await prisma.systemAlert.updateMany({
+            where: { status: "OPEN" },
+            data: {
+                status: "RESOLVED",
+                resolvedAt: new Date(),
+                resolvedBy,
+            },
+        });
+
+        revalidatePath("/control-room/dashboard");
+        return { success: true };
+    } catch (error: unknown) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : "Failed to resolve alerts.",
+        };
+    }
+}
+

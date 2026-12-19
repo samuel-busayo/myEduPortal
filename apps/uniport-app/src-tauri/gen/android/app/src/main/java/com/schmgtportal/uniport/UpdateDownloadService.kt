@@ -44,6 +44,7 @@ class UpdateDownloadService : Service() {
     val url = intent?.getStringExtra(EXTRA_URL)?.trim().orEmpty()
     val fileName = intent?.getStringExtra(EXTRA_FILENAME)?.trim().orEmpty()
       .ifBlank { "schmgt-uniport-android.apk" }
+    val expectedSha256 = intent?.getStringExtra(EXTRA_SHA256)?.trim()?.lowercase().orEmpty()
 
     val notif = buildNotification("SchMgt UniPort Update", "Preparing download...", -1)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -58,7 +59,7 @@ class UpdateDownloadService : Service() {
 
     cancelRequested.set(false)
     executor.submit {
-      downloadApk(url, fileName)
+      downloadApk(url, fileName, expectedSha256)
     }
     return START_NOT_STICKY
   }
@@ -109,7 +110,20 @@ class UpdateDownloadService : Service() {
     lastStateJson = json.toString()
   }
 
-  private fun downloadApk(urlStr: String, fileName: String) {
+  private fun computeSha256Hex(file: File): String {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+      val buf = ByteArray(16384)
+      var n = input.read(buf)
+      while (n != -1) {
+        digest.update(buf, 0, n)
+        n = input.read(buf)
+      }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+  }
+
+  private fun downloadApk(urlStr: String, fileName: String, expectedSha256: String) {
     val targetFile = File(cacheDir, fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_"))
     var conn: HttpURLConnection? = null
     try {
@@ -152,6 +166,15 @@ class UpdateDownloadService : Service() {
         return
       }
 
+      if (expectedSha256.length == 64) {
+        updateState("verifying", downloaded, total, "Verifying APK SHA-256 integrity...")
+        val actualSha256 = computeSha256Hex(targetFile)
+        if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+          targetFile.delete()
+          throw SecurityException("APK SHA-256 verification failed. Please retry download.")
+        }
+      }
+
       updateState("ready", downloaded, total, "Ready to install update")
       val apkUri: Uri = FileProvider.getUriForFile(
         this,
@@ -179,6 +202,7 @@ class UpdateDownloadService : Service() {
     const val ACTION_CANCEL = "com.schmgtportal.uniport.action.CANCEL_UPDATE"
     const val EXTRA_URL = "url"
     const val EXTRA_FILENAME = "filename"
+    const val EXTRA_SHA256 = "expected_sha256"
     private const val CHANNEL_ID = "schmgt_uniport_updates"
     private const val NOTIF_ID = 4102
     @Volatile

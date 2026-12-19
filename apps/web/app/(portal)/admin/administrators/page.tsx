@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CreateAdminForm } from "./create-admin-form";
 import { AdministratorsTable } from "./administrators-table";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -73,31 +74,32 @@ export default async function AdministratorsPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        School Personnel
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Administrators
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+            <PortalHeroHeader
+                badge="School Personnel"
+                title="Administrators"
+                subtitle={
+                    <>
                         Manage administrative accounts, leadership designations, and portal access for{" "}
                         <span className="font-bold text-primary">
                             {school?.name || "your school"}
                             {school?.campusName ? ` (${school.campusName})` : ""}
                         </span>
                         .
-                    </p>
-                </div>
-
-                {isMultiCampus && (
-                    <div className="bg-primary/[0.05] border border-primary/20 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-700 font-medium self-start lg:self-center max-w-md">
-                        <span className="font-bold text-primary">Multi-Campus Governance:</span>{" "}
-                        New co-administrators require School Director approval before signing in.
-                    </div>
-                )}
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Total Administrators: {totalAdmins}
+                        </span>
+                        {isMultiCampus && (
+                            <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary font-semibold">
+                                Multi-Campus Governance: Co-admins require Director approval
+                            </span>
+                        )}
+                    </>
+                }
+            />
 
             {/* 4-Card KPI Summary Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -32,6 +32,7 @@ export default async function DirectorBroadsheetPage({ searchParams }: PageProps
         classId: sp.classId,
         armId: sp.armId,
         includePending: sp.includePending === "true",
+        includeLogoData: true,
     });
 
     if (!res.success) {

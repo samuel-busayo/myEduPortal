@@ -959,14 +959,28 @@ app.post("/api/cbt/logs", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/version", (req: Request, res: Response) => {
     res.json({
-        version: "2.0.6",
-        releaseNotes: "Release v2.0.6: Adds seamless in-app auto-updater with live progress (no CMD popup), Save Password / Remember Me for faster student sign-in, and fixes school logo rendering across portal and CBT.",
+        version: "2.0.7",
+        appName: "SchMgtPortal CBT",
+        isFinalStandaloneRelease: true,
+        recommendedApp: "uniport",
+        releaseNotes: "Final Standalone Release v2.0.7: Standalone desktop and Android CBT clients mandate transitioning to unified SchMgt UniPort (v0.0.8) after syncing pending scripts. Web CBT PWA (/cbt-app) continues uninterrupted. Signed desktop (.exe/.msi) and Android (.apk) packages with SHA-256 verification.",
         pubDate: new Date().toISOString(),
         downloads: {
-            x64: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe`,
-            x86: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe`,
-            android: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-2.0.6.apk`,
-        }
+            x64: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.7.exe`,
+            x64Msi: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x64-2.0.7.msi`,
+            x86: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.7.exe`,
+            x86Msi: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-setup-x86-2.0.7.msi`,
+            android: `${PORTAL_BASE_URL}/downloads/schmgtportal-cbt-android-2.0.7.apk`,
+            checksums: `${PORTAL_BASE_URL}/downloads/SHA256SUMS.txt`,
+            certificate: `${PORTAL_BASE_URL}/downloads/genalpha-codesign.cer`,
+        },
+        checksums: {
+            x64: "824d3b2f86e48a35ed04adb3f9c2433dab767a5600c5f8cd151df414c5883ac6",
+            x64Msi: "1d6a52e75611f56f58311622e31b8e2be6e530b196e48e2a3cce7ee84c537c65",
+            x86: "9cda567cf11e125c22e49bb4c44425e4aa86a5cab527c6d51fae9573d2dc7547",
+            x86Msi: "8f19aae86dfae0455143e9981ede38496d6f98fb0a753b5c84e83a8740a23620",
+            android: "5a18521291bc504c42a0c0b781c62342686d11ba0ca9b911bfa1aa1a27a09a83",
+        },
     });
 });
 

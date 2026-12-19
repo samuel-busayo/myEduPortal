@@ -19,10 +19,17 @@ import {
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import { executeAdminMutationWithOffline } from "../../lib/adminOfflineSync";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
+import { stageFileInOfflineBlobs } from "../../lib/offlineFiles";
 import { uniportSyncEngine } from "../../lib/offlineSync";
-import { portalFetch, portalFetchBlob, runtimeFetch } from "../../lib/portalApi";
-import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
+import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
+import { mutateVaultSnapshot } from "../../lib/portalQueryStore";
+import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import {
+    sanitizeClientUploadError,
+    uploadFileWithPresignedSlot,
+} from "../../lib/portalUpload";
 import { getInitials } from "../../lib/staffUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
@@ -229,12 +236,12 @@ export function AdminBillsAnnouncementsSettings({
         }
     }, [data?.school]);
 
-    const postAdmin = (payload: Record<string, any>) =>
-        portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
-            method: "POST",
-            token: session.token,
+    const postAdmin = (payload: Record<string, any>, attachmentBlobIds?: string[]) =>
+        executeAdminMutationWithOffline({
+            session,
             campusId,
-            body: JSON.stringify({ campusId, ...payload }),
+            payload,
+            attachmentBlobIds,
         });
 
     const previousItemSuggestions = useMemo(() => {
@@ -259,9 +266,9 @@ export function AdminBillsAnnouncementsSettings({
         const avgPublishedFee =
             publishedBills.length > 0
                 ? Math.round(
-                      publishedBills.reduce((s, b) => s + Number(b.totalAmount || 0), 0) /
-                          publishedBills.length
-                  )
+                    publishedBills.reduce((s, b) => s + Number(b.totalAmount || 0), 0) /
+                    publishedBills.length
+                )
                 : 0;
 
         const filteredBills = allBills.filter((b) => {
@@ -333,28 +340,54 @@ export function AdminBillsAnnouncementsSettings({
             setSavingBillEdit(true);
             try {
                 const nextStatus = targetStatus || editBillModal.status;
-                await uniportSyncEngine.enqueueAndMaybeSync({
+                const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+                const nextTitle = editBillModal.title.trim();
+                const nextDesc = editBillModal.description.trim() || null;
+
+                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              bills: (prev.bills || []).map((b: any) =>
+                                  b.id === editBillModal.id
+                                      ? {
+                                            ...b,
+                                            title: nextTitle,
+                                            description: nextDesc,
+                                            status: nextStatus,
+                                            items: cleanItems,
+                                        }
+                                      : b
+                              ),
+                          }
+                        : prev
+                );
+
+                const res = await uniportSyncEngine.enqueueAndMaybeSync({
                     userId: session.user.id,
                     role: session.user.role,
                     campusId: campusId || null,
                     action: "BILL_UPSERT",
-                    label: `Update bill "${editBillModal.title}"`,
+                    label: `Update bill "${nextTitle}"`,
                     payload: {
                         billId: editBillModal.id,
-                        title: editBillModal.title.trim(),
-                        description: editBillModal.description.trim() || null,
+                        title: nextTitle,
+                        description: nextDesc,
                         status: nextStatus,
                         items: cleanItems,
                     },
                     token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
                 });
                 setEditBillModal(null);
                 onToast(
-                    nextStatus === "PUBLISHED"
-                        ? "Fee schedule saved & published to parents."
-                        : "Fee schedule draft updated."
+                    res.syncedImmediately
+                        ? nextStatus === "PUBLISHED"
+                            ? "Fee schedule saved & published to parents."
+                            : "Fee schedule draft updated."
+                        : "Bill changes saved offline & queued for sync."
                 );
-                onReloadBootstrap();
+                if (res.syncedImmediately) onReloadBootstrap();
             } catch (err: any) {
                 onToast(err?.message || "Failed to save bill updates.");
             } finally {
@@ -471,11 +504,10 @@ export function AdminBillsAnnouncementsSettings({
                                 key={t.id}
                                 type="button"
                                 onClick={() => setBillTab(t.id)}
-                                className={`px-3 py-1.5 rounded-lg font-bold ${
-                                    billTab === t.id
+                                className={`px-3 py-1.5 rounded-lg font-bold ${billTab === t.id
                                         ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
                                         : "text-slate-500"
-                                }`}
+                                    }`}
                             >
                                 {t.label}
                             </button>
@@ -534,11 +566,10 @@ export function AdminBillsAnnouncementsSettings({
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="space-y-0.5">
                                         <span
-                                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                b.status === "PUBLISHED"
+                                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${b.status === "PUBLISHED"
                                                     ? "bg-emerald-100 text-emerald-700"
                                                     : "bg-amber-100 text-amber-800"
-                                            }`}
+                                                }`}
                                         >
                                             {b.status}
                                         </span>
@@ -605,7 +636,20 @@ export function AdminBillsAnnouncementsSettings({
                                             onClick={async () => {
                                                 const nextStatus =
                                                     b.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
-                                                await uniportSyncEngine.enqueueAndMaybeSync({
+                                                const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+                                                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                                                    prev
+                                                        ? {
+                                                              ...prev,
+                                                              bills: (prev.bills || []).map((bill: any) =>
+                                                                  bill.id === b.id
+                                                                      ? { ...bill, status: nextStatus }
+                                                                      : bill
+                                                              ),
+                                                          }
+                                                        : prev
+                                                );
+                                                const res = await uniportSyncEngine.enqueueAndMaybeSync({
                                                     userId: session.user.id,
                                                     role: session.user.role,
                                                     campusId: campusId || null,
@@ -617,13 +661,16 @@ export function AdminBillsAnnouncementsSettings({
                                                         status: nextStatus,
                                                     },
                                                     token: session.token,
+                                                    snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
                                                 });
                                                 onToast(
-                                                    nextStatus === "PUBLISHED"
-                                                        ? "Bill published to parents."
-                                                        : "Bill unpublished to draft."
+                                                    res.syncedImmediately
+                                                        ? nextStatus === "PUBLISHED"
+                                                            ? "Bill published to parents."
+                                                            : "Bill unpublished to draft."
+                                                        : "Bill status updated offline & queued for sync."
                                                 );
-                                                onReloadBootstrap();
+                                                if (res.syncedImmediately) onReloadBootstrap();
                                             }}
                                             className="px-2.5 py-1.5 rounded-lg bg-primary text-white font-bold"
                                         >
@@ -731,11 +778,10 @@ export function AdminBillsAnnouncementsSettings({
                                                         chk ? p.filter((x) => x !== c.id) : [...p, c.id]
                                                     )
                                                 }
-                                                className={`px-3 py-1 rounded-lg border font-bold ${
-                                                    chk
+                                                className={`px-3 py-1 rounded-lg border font-bold ${chk
                                                         ? "bg-primary text-white border-primary"
                                                         : "border-slate-200 dark:border-slate-700"
-                                                }`}
+                                                    }`}
                                             >
                                                 {c.name}
                                             </button>
@@ -873,9 +919,9 @@ export function AdminBillsAnnouncementsSettings({
                                                 setEditBillModal((p) =>
                                                     p
                                                         ? {
-                                                              ...p,
-                                                              items: [...p.items, { name: s, amount: "0" }],
-                                                          }
+                                                            ...p,
+                                                            items: [...p.items, { name: s, amount: "0" }],
+                                                        }
                                                         : p
                                                 )
                                             }
@@ -894,13 +940,13 @@ export function AdminBillsAnnouncementsSettings({
                                                     setEditBillModal((p) =>
                                                         p
                                                             ? {
-                                                                  ...p,
-                                                                  items: p.items.map((r, j) =>
-                                                                      j === idx
-                                                                          ? { ...r, name: e.target.value }
-                                                                          : r
-                                                                  ),
-                                                              }
+                                                                ...p,
+                                                                items: p.items.map((r, j) =>
+                                                                    j === idx
+                                                                        ? { ...r, name: e.target.value }
+                                                                        : r
+                                                                ),
+                                                            }
                                                             : p
                                                     )
                                                 }
@@ -915,13 +961,13 @@ export function AdminBillsAnnouncementsSettings({
                                                     setEditBillModal((p) =>
                                                         p
                                                             ? {
-                                                                  ...p,
-                                                                  items: p.items.map((r, j) =>
-                                                                      j === idx
-                                                                          ? { ...r, amount: e.target.value }
-                                                                          : r
-                                                                  ),
-                                                              }
+                                                                ...p,
+                                                                items: p.items.map((r, j) =>
+                                                                    j === idx
+                                                                        ? { ...r, amount: e.target.value }
+                                                                        : r
+                                                                ),
+                                                            }
                                                             : p
                                                     )
                                                 }
@@ -933,9 +979,9 @@ export function AdminBillsAnnouncementsSettings({
                                                     setEditBillModal((p) =>
                                                         p
                                                             ? {
-                                                                  ...p,
-                                                                  items: p.items.filter((_, j) => j !== idx),
-                                                              }
+                                                                ...p,
+                                                                items: p.items.filter((_, j) => j !== idx),
+                                                            }
                                                             : p
                                                     )
                                                 }
@@ -1008,11 +1054,10 @@ export function AdminBillsAnnouncementsSettings({
                                                     chk ? p.filter((x) => x !== c.id) : [...p, c.id]
                                                 )
                                             }
-                                            className={`px-3 py-1 rounded-lg border font-bold ${
-                                                chk
+                                            className={`px-3 py-1 rounded-lg border font-bold ${chk
                                                     ? "bg-primary text-white border-primary"
                                                     : "border-slate-200 dark:border-slate-700"
-                                            }`}
+                                                }`}
                                         >
                                             {c.name}
                                         </button>
@@ -1132,58 +1177,79 @@ export function AdminBillsAnnouncementsSettings({
                             return;
                         }
                         setSendingNotice(true);
+                        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
                         try {
                             let attachmentMeta: any = null;
+                            let stagedBlobIds: string[] | undefined;
+                            let extraPayload: Record<string, any> = {};
                             if (noticeFile) {
-                                const pres = await portalFetch<any>(PORTAL_ENDPOINTS.ANNOUNCEMENT_PRESIGNED(), {
-                                    method: "POST",
-                                    token: session.token,
-                                    campusId,
-                                    body: JSON.stringify({
+                                if (offlineNow) {
+                                    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+                                    const staged = await stageFileInOfflineBlobs({
+                                        scope: adminScope,
+                                        file: noticeFile,
+                                        kind: "OUTBOX_UPLOAD",
+                                    });
+                                    stagedBlobIds = [staged.blobId];
+                                    extraPayload = { stagedBlobId: staged.blobId };
+                                } else {
+                                    const pres = await portalFetch<any>(PORTAL_ENDPOINTS.ANNOUNCEMENT_PRESIGNED(), {
+                                        method: "POST",
+                                        token: session.token,
                                         campusId,
+                                        body: JSON.stringify({
+                                            campusId,
+                                            fileName: noticeFile.name,
+                                            fileSize: noticeFile.size,
+                                            supportsBlobFailover: true,
+                                        }),
+                                    });
+                                    const finalPath = await uploadFileWithPresignedSlot({
+                                        provider: pres.provider,
+                                        slot: pres,
+                                        file: noticeFile,
+                                        token: session.token,
+                                        campusId,
+                                        context: "announcement",
+                                        route: "/api/announcements/presigned",
+                                    });
+                                    attachmentMeta = {
+                                        storagePath: finalPath,
                                         fileName: noticeFile.name,
                                         fileSize: noticeFile.size,
-                                    }),
-                                });
-                                const putUrl = resolveAbsolutePortalUrl(pres.signedUrl);
-                                const putRes = await runtimeFetch(putUrl, {
-                                    method: "PUT",
-                                    headers: {
-                                        "Content-Type": noticeFile.type || "application/octet-stream",
-                                        ...(pres.signedUrl.startsWith("/") || putUrl.includes("/local-upload")
-                                            ? { Authorization: `Bearer ${session.token}` }
-                                            : {}),
-                                    },
-                                    body: noticeFile,
-                                });
-                                if (!putRes.ok) throw new Error("Failed to upload attachment");
-                                let finalPath = pres.storagePath;
-                                if (putRes.headers.get("content-type")?.includes("application/json")) {
-                                    const j = await putRes.json().catch(() => null);
-                                    if (j?.storagePath) finalPath = j.storagePath;
+                                        mimeType: noticeFile.type || "application/octet-stream",
+                                    };
                                 }
-                                attachmentMeta = {
-                                    storagePath: finalPath,
-                                    fileName: noticeFile.name,
-                                    fileSize: noticeFile.size,
-                                    mimeType: noticeFile.type || "application/octet-stream",
-                                };
                             }
 
-                            await postAdmin({
-                                action: "CREATE_ANNOUNCEMENT",
-                                title: noticeTitle.trim(),
-                                content: noticeBody.trim(),
-                                targets: noticeTargets,
-                                attachment: attachmentMeta,
-                            });
+                            const res = await postAdmin(
+                                {
+                                    action: "CREATE_ANNOUNCEMENT",
+                                    title: noticeTitle.trim(),
+                                    content: noticeBody.trim(),
+                                    targets: noticeTargets,
+                                    attachment: attachmentMeta,
+                                    ...extraPayload,
+                                },
+                                stagedBlobIds
+                            );
                             setNoticeTitle("");
                             setNoticeBody("");
                             setNoticeFile(null);
-                            onToast("Announcement published.");
-                            onReloadBootstrap();
+                            onToast(
+                                res?.queuedOffline
+                                    ? "Announcement saved offline & queued to publish automatically."
+                                    : "Announcement published."
+                            );
+                            if (!res?.queuedOffline) onReloadBootstrap();
                         } catch (err: any) {
-                            onToast(err?.message || "Failed to publish announcement.");
+                            onToast(
+                                sanitizeClientUploadError({
+                                    error: err,
+                                    fileSizeBytes: noticeFile?.size ?? null,
+                                    context: "announcement",
+                                })
+                            );
                         } finally {
                             setSendingNotice(false);
                         }
@@ -1246,11 +1312,10 @@ export function AdminBillsAnnouncementsSettings({
                                             active ? p.filter((x) => x !== id) : [...p, id]
                                         )
                                     }
-                                    className={`px-3 py-1 rounded-lg border font-bold ${
-                                        active
+                                    className={`px-3 py-1 rounded-lg border font-bold ${active
                                             ? "bg-primary text-white border-primary"
                                             : "border-slate-200 dark:border-slate-700"
-                                    }`}
+                                        }`}
                                 >
                                     {lbl}
                                 </button>
@@ -1508,11 +1573,10 @@ export function AdminBillsAnnouncementsSettings({
                                 disabled={isLockedMultiCampusAdmin}
                                 title={sw.name}
                                 onClick={() => setThemePrimaryDraft(sw.value)}
-                                className={`w-7 h-7 rounded-lg border-2 transition disabled:opacity-50 ${
-                                    themePrimaryDraft.toLowerCase() === sw.value.toLowerCase()
+                                className={`w-7 h-7 rounded-lg border-2 transition disabled:opacity-50 ${themePrimaryDraft.toLowerCase() === sw.value.toLowerCase()
                                         ? "border-slate-900 dark:border-white scale-110 shadow"
                                         : "border-transparent"
-                                }`}
+                                    }`}
                                 style={{ backgroundColor: sw.value }}
                             />
                         ))}
@@ -1539,11 +1603,10 @@ export function AdminBillsAnnouncementsSettings({
                                 disabled={isLockedMultiCampusAdmin}
                                 title={sw.name}
                                 onClick={() => setThemeSecondaryDraft(sw.value)}
-                                className={`w-7 h-7 rounded-lg border-2 transition disabled:opacity-50 ${
-                                    themeSecondaryDraft.toLowerCase() === sw.value.toLowerCase()
+                                className={`w-7 h-7 rounded-lg border-2 transition disabled:opacity-50 ${themeSecondaryDraft.toLowerCase() === sw.value.toLowerCase()
                                         ? "border-slate-900 dark:border-white scale-110 shadow"
                                         : "border-transparent"
-                                }`}
+                                    }`}
                                 style={{ backgroundColor: sw.value }}
                             />
                         ))}
@@ -1585,6 +1648,34 @@ export function AdminBillsAnnouncementsSettings({
                                         payload.logoBase64 = b64;
                                         payload.logoMimeType = logoFile.type || "image/png";
                                         payload.logoFileName = logoFile.name;
+                                    }
+                                    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                                        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+                                        const optimisticSchool = {
+                                            ...(data?.school || {}),
+                                            name: schoolNameDraft,
+                                            campusName: campusNameDraft,
+                                            themePrimary: themePrimaryDraft,
+                                            themeSecondary: themeSecondaryDraft,
+                                            ...(payload.logoBase64 ? { logoUrl: payload.logoBase64 } : {}),
+                                        };
+                                        await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                                            prev ? { ...prev, school: optimisticSchool } : prev
+                                        );
+                                        await uniportSyncEngine.enqueueAndMaybeSync({
+                                            userId: session.user.id,
+                                            role: session.user.role,
+                                            campusId: campusId || null,
+                                            action: "SCHOOL_SETTINGS_UPDATE",
+                                            label: "Update school branding & identity",
+                                            payload,
+                                            token: session.token,
+                                            snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
+                                        });
+                                        onSchoolBrandingUpdated?.(optimisticSchool);
+                                        setLogoFile(null);
+                                        onToast("School branding saved offline & queued for sync.");
+                                        return;
                                     }
                                     const res = await portalFetch<any>(ENDPOINTS.ADMIN_SCHOOL(), {
                                         method: "PATCH",

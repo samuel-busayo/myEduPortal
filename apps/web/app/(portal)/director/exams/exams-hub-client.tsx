@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getAssessmentWindowState } from "@/lib/cbt-category";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusOption {
     id: string;
@@ -197,68 +198,60 @@ export function ExamsHubClient({
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-12">
             {/* Executive Header */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-                <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-indigo-500/15 blur-2xl pointer-events-none" />
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-widest text-indigo-200 mb-3">
-                            <MonitorCheck className="h-3.5 w-3.5" /> Executive Academic Oversight • Read-Only
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-                            Cross-Campus Exams &amp; CBT Analytics
-                        </h1>
-                        <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-                            Inspect every exam created across {institutionName}&apos;s campuses, audit complete question papers &amp; answer keys, and review read-only statistical performance breakdowns.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
-                            <Lock className="h-3.5 w-3.5" /> Strict Read-Only Audit Mode
-                        </span>
-                        <Button
-                            onClick={exportCsv}
-                            variant="secondary"
-                            className="rounded-xl font-bold text-xs gap-2 bg-white text-slate-900 hover:bg-slate-100"
-                        >
-                            <Download className="h-4 w-4" /> Export Summary CSV
-                        </Button>
-                    </div>
-                </div>
-
+            <PortalHeroHeader
+                badge="Executive Academic Oversight • Read-Only"
+                badgeIcon={<MonitorCheck className="h-3.5 w-3.5" />}
+                title="Cross-Campus Exams & CBT Analytics"
+                subtitle={`Inspect every exam created across ${institutionName}'s campuses, audit complete question papers & answer keys, and review read-only statistical performance breakdowns.`}
+                metaPills={
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                        <Lock className="h-3.5 w-3.5" /> Strict Read-Only Audit Mode
+                    </span>
+                }
+                actions={
+                    <Button
+                        onClick={exportCsv}
+                        variant="outline"
+                        className="rounded-xl font-bold text-xs gap-2 bg-white hover:bg-slate-50 border-slate-200 h-10"
+                    >
+                        <Download className="h-4 w-4" /> Export Summary CSV
+                    </Button>
+                }
+            >
                 {/* Top KPIs */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-white/10">
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Exams</p>
-                        <p className="text-2xl font-black mt-1">{kpis.totalExams}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{campuses.length} Campuses</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Exams</p>
+                        <p className="text-2xl font-black text-slate-900 mt-1">{kpis.totalExams}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{campuses.length} Campuses</p>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Live / Published</p>
-                        <p className="text-2xl font-black text-emerald-300 mt-1">{kpis.activeOrPublished}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Active windows</p>
+                    <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Live / Published</p>
+                        <p className="text-2xl font-black text-emerald-700 mt-1">{kpis.activeOrPublished}</p>
+                        <p className="text-[11px] text-emerald-700/75 mt-0.5">Active windows</p>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-sky-300">Question Bank</p>
-                        <p className="text-2xl font-black text-sky-300 mt-1">{kpis.totalQuestions}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Authored items</p>
+                    <div className="bg-sky-50/60 border border-sky-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-sky-700">Question Bank</p>
+                        <p className="text-2xl font-black text-sky-700 mt-1">{kpis.totalQuestions}</p>
+                        <p className="text-[11px] text-sky-700/75 mt-0.5">Authored items</p>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-purple-300">Scripts Submitted</p>
-                        <p className="text-2xl font-black text-purple-300 mt-1">{kpis.totalSubmissions}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Synced &amp; recorded</p>
+                    <div className="bg-purple-50/60 border border-purple-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-purple-700">Scripts Submitted</p>
+                        <p className="text-2xl font-black text-purple-700 mt-1">{kpis.totalSubmissions}</p>
+                        <p className="text-[11px] text-purple-700/75 mt-0.5">Synced &amp; recorded</p>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Group Mean Score</p>
-                        <p className="text-2xl font-black text-amber-300 mt-1">{kpis.overallMeanPct}%</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Graded exams avg</p>
+                    <div className="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Group Mean Score</p>
+                        <p className="text-2xl font-black text-amber-700 mt-1">{kpis.overallMeanPct}%</p>
+                        <p className="text-[11px] text-amber-700/75 mt-0.5">Graded exams avg</p>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">Overall Pass Rate</p>
-                        <p className="text-2xl font-black text-indigo-200 mt-1">{kpis.overallPassRate}%</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Across graded scripts</p>
+                    <div className="bg-indigo-50/60 border border-indigo-200/80 rounded-2xl p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-700">Overall Pass Rate</p>
+                        <p className="text-2xl font-black text-indigo-700 mt-1">{kpis.overallPassRate}%</p>
+                        <p className="text-[11px] text-indigo-700/75 mt-0.5">Across graded scripts</p>
                     </div>
                 </div>
-            </div>
+            </PortalHeroHeader>
 
             {/* Campus Statistical Breakdown Cards */}
             <div>

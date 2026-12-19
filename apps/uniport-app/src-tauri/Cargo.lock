@@ -3863,13 +3863,14 @@ dependencies = [
 
 [[package]]
 name = "schmgt-uniport"
-version = "0.0.7"
+version = "0.0.8"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-http",

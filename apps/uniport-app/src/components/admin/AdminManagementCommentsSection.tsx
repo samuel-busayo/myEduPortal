@@ -11,8 +11,11 @@ import {
     Upload,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
-import { portalFetch } from "../../lib/portalApi";
+import { executeAdminMutationWithOffline } from "../../lib/adminOfflineSync";
+import { portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultKey, subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
 import {
     countWords,
     MAX_COMMENT_WORDS,
@@ -100,32 +103,51 @@ export function AdminManagementCommentsSection({
     const [simScore, setSimScore] = useState("94");
     const [simStudentIndex, setSimStudentIndex] = useState(1);
 
-    const postAdmin = async (payload: Record<string, any>) => {
-        return portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
-            method: "POST",
-            token: session.token,
+    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+
+    const postAdmin = (payload: Record<string, any>) =>
+        executeAdminMutationWithOffline({
+            session,
             campusId,
-            body: JSON.stringify({ campusId, ...payload }),
+            payload,
         });
-    };
 
     const loadComments = useCallback(async () => {
+        if (categories.length === 0) setLoading(true);
         try {
-            const res = await portalFetch<{ categories: CommentCategoryWithTemplates[] }>(
+            const res = await portalFetchWithVault<{ categories: CommentCategoryWithTemplates[] }>(
+                adminScope,
+                "comments",
                 PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "comments", campusId }),
-                { token: session.token, campusId }
+                { token: session.token, campusId },
+                (fresh) => setCategories(fresh?.categories || [])
             );
-            setCategories(res?.categories || []);
+            setCategories(res?.data?.categories || []);
         } catch (err: any) {
-            onToast(err?.message || "Failed to load management comments.");
+            if (categories.length === 0 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                onToast(err?.message || "Failed to load management comments.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [campusId, onToast, session.token]);
+    }, [adminScope, campusId, categories.length, onToast, session.token]);
 
     useEffect(() => {
         void loadComments();
     }, [loadComments]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(adminScope, "comments", (entry) => {
+            if (entry?.data?.categories) setCategories(entry.data.categories);
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadComments();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [adminScope, loadComments]);
 
     const openComposer = (categoryId: string, presetMin = "90", presetMax = "99") => {
         setComposerCatId(categoryId);
@@ -202,9 +224,9 @@ export function AdminManagementCommentsSection({
     const distinctBandsCount = new Set(
         allTemplates.map((t) =>
             t.minPercentage !== null &&
-            t.minPercentage !== undefined &&
-            t.maxPercentage !== null &&
-            t.maxPercentage !== undefined
+                t.minPercentage !== undefined &&
+                t.maxPercentage !== null &&
+                t.maxPercentage !== undefined
                 ? `${t.minPercentage}-${t.maxPercentage}`
                 : "fallback"
         )
@@ -220,11 +242,10 @@ export function AdminManagementCommentsSection({
                             Grades &amp; Reports
                         </span>
                         <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                principalCommentsEnabled
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${principalCommentsEnabled
                                     ? "bg-emerald-100 text-emerald-700"
                                     : "bg-amber-100 text-amber-800"
-                            }`}
+                                }`}
                         >
                             {principalCommentsEnabled
                                 ? "Enabled on Report Sheets"
@@ -328,11 +349,10 @@ export function AdminManagementCommentsSection({
                             key={preset}
                             type="button"
                             onClick={() => setCatName(preset)}
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                                catName === preset
+                            className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${catName === preset
                                     ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
                                     : "bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                            }`}
+                                }`}
                         >
                             {preset}
                         </button>
@@ -374,11 +394,10 @@ export function AdminManagementCommentsSection({
                                     key={s}
                                     type="button"
                                     onClick={() => setSimScore(String(s))}
-                                    className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${
-                                        Math.abs(numericSimScore - s) < 0.05
+                                    className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${Math.abs(numericSimScore - s) < 0.05
                                             ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
                                             : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    }`}
+                                        }`}
                                 >
                                     {s}%
                                 </button>
@@ -447,10 +466,14 @@ export function AdminManagementCommentsSection({
                 </div>
             )}
 
-            {loading ? (
-                <div className="flex justify-center py-8">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                </div>
+            {loading && categories.length === 0 ? (
+                <SectionSkeleton variant="directory" label="Loading Management Comments" />
+            ) : categories.length === 0 && typeof navigator !== "undefined" && !navigator.onLine ? (
+                <OfflineColdNotice
+                    title="Management Comments Not Cached Offline Yet"
+                    onRetry={() => void loadComments()}
+                    isOnline={false}
+                />
             ) : (
                 categories.map((cat) => {
                     const rangeGroups: RangePoolGroup[] = groupTemplatesByRange(cat.templates || []);
@@ -467,11 +490,10 @@ export function AdminManagementCommentsSection({
                                     <div className="flex items-center gap-2">
                                         <h4 className="text-sm font-black">{cat.name}</h4>
                                         <span
-                                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                cat.isActive
+                                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${cat.isActive
                                                     ? "bg-emerald-100 text-emerald-700"
                                                     : "bg-slate-100 dark:bg-slate-800 text-slate-500"
-                                            }`}
+                                                }`}
                                         >
                                             {cat.isActive ? "Printed On Sheet" : "Paused"}
                                         </span>
@@ -510,11 +532,10 @@ export function AdminManagementCommentsSection({
                                             });
                                             await loadComments();
                                         }}
-                                        className={`px-3 py-1 rounded-lg font-bold ${
-                                            cat.isActive
+                                        className={`px-3 py-1 rounded-lg font-bold ${cat.isActive
                                                 ? "bg-emerald-100 text-emerald-700"
                                                 : "bg-slate-100 dark:bg-slate-800"
-                                        }`}
+                                            }`}
                                     >
                                         {cat.isActive ? "Active" : "Inactive"}
                                     </button>
@@ -628,11 +649,10 @@ export function AdminManagementCommentsSection({
                                                     setMinPct(p.min);
                                                     setMaxPct(p.max);
                                                 }}
-                                                className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${
-                                                    minPct === p.min && maxPct === p.max
+                                                className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${minPct === p.min && maxPct === p.max
                                                         ? "bg-primary text-white border-primary"
                                                         : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                                }`}
+                                                    }`}
                                             >
                                                 {p.label}
                                             </button>
@@ -680,11 +700,10 @@ export function AdminManagementCommentsSection({
                                                         className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                                                     />
                                                     <span
-                                                        className={`text-[10px] font-bold ${
-                                                            wc > MAX_COMMENT_WORDS
+                                                        className={`text-[10px] font-bold ${wc > MAX_COMMENT_WORDS
                                                                 ? "text-rose-600"
                                                                 : "text-slate-400"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {wc}/{MAX_COMMENT_WORDS} words
                                                     </span>
@@ -867,11 +886,10 @@ export function AdminManagementCommentsSection({
                                                 return (
                                                     <div
                                                         key={t.id}
-                                                        className={`rounded-lg border px-2.5 py-2 bg-white dark:bg-slate-900 ${
-                                                            t.isActive
+                                                        className={`rounded-lg border px-2.5 py-2 bg-white dark:bg-slate-900 ${t.isActive
                                                                 ? "border-emerald-300 dark:border-emerald-700"
                                                                 : "border-slate-200 dark:border-slate-700 opacity-75"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {isEditingThis ? (
                                                             <div className="space-y-2">
@@ -998,12 +1016,12 @@ export function AdminManagementCommentsSection({
                                                                                 content: t.content,
                                                                                 minPct:
                                                                                     t.minPercentage === null ||
-                                                                                    t.minPercentage === undefined
+                                                                                        t.minPercentage === undefined
                                                                                         ? ""
                                                                                         : String(t.minPercentage),
                                                                                 maxPct:
                                                                                     t.maxPercentage === null ||
-                                                                                    t.maxPercentage === undefined
+                                                                                        t.maxPercentage === undefined
                                                                                         ? ""
                                                                                         : String(t.maxPercentage),
                                                                             })

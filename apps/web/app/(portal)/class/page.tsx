@@ -9,6 +9,7 @@ import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { ClassSwitcher } from "@/components/class-switcher";
 import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function ClassTeacherDashboardPage() {
     const session = await getServerSession(authOptions);
@@ -93,59 +94,75 @@ export default async function ClassTeacherDashboardPage() {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-12">
-            {/* Executive Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Class Teacher Hub
+            {/* Executive Hero Banner (Left-to-Right) */}
+            <PortalHeroHeader
+                badge="Class Teacher Hub"
+                extraBadges={
+                    (activeTerm?.name || activeSession?.name) ? (
+                        <span className="text-xs font-semibold text-slate-500">
+                            {[activeTerm?.name, activeSession?.name].filter(Boolean).join(" • ")}
                         </span>
-                        {(activeTerm?.name || activeSession?.name) && (
-                            <span className="text-xs font-semibold text-slate-500">
-                                {[activeTerm?.name, activeSession?.name].filter(Boolean).join(" • ")}
-                            </span>
-                        )}
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 leading-tight uppercase">
+                    ) : undefined
+                }
+                title={
+                    <span className="uppercase">
                         {assignedClass.name}{" "}
                         <span className="text-primary">{classArm?.name || "Global Arm"}</span>
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                    </span>
+                }
+                subtitle={
+                    <>
                         Academic overview for{" "}
                         <span className="text-slate-900 font-bold">
                             {students.length} active student{students.length === 1 ? "" : "s"}
                         </span>{" "}
                         across {totalSubjects} scheduled subject{totalSubjects === 1 ? "" : "s"}.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                    <ClassSwitcher
-                        assignments={allAssignments}
-                        activeId={classTeacherRole.id}
-                    />
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                        <Link href="/class/scores/students">Student Scores</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                        <Link href="/class/report-sheet">Report Sheets</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href="/class/students">Manage Roster</Link>
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Class Size: {students.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Subjects: {totalSubjects}
+                        </span>
+                        {(activeTerm?.name || activeSession?.name) && (
+                            <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                                {[activeTerm?.name, activeSession?.name].filter(Boolean).join(" · ")}
+                            </span>
+                        )}
+                    </>
+                }
+                actions={
+                    <>
+                        <ClassSwitcher
+                            assignments={allAssignments}
+                            activeId={classTeacherRole.id}
+                        />
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                            <Link href="/class/scores/students">Student Scores</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-10 px-4 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                            <Link href="/class/report-sheet">Report Sheets</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href="/class/students">Manage Roster</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Class KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

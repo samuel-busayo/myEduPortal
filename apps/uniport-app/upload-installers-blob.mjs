@@ -196,6 +196,25 @@ async function main() {
     }
 
     const keepPathnames = new Set(artifacts.map((item) => `releases/uniport/${item.file}`));
+
+    const extraFiles = [
+        { file: "SHA256SUMS.txt", contentType: "text/plain; charset=utf-8" },
+        { file: "genalpha-codesign.cer", contentType: "application/pkix-cert" },
+    ];
+    for (const extra of extraFiles) {
+        const localExtra = path.join(DOWNLOADS_DIR, extra.file);
+        if (fs.existsSync(localExtra)) {
+            const extraPath = `releases/uniport/${extra.file}`;
+            const uploaded = await uploadArtifact({
+                token,
+                localPath: localExtra,
+                blobPathname: extraPath,
+                contentType: extra.contentType,
+            });
+            manifest[extra.file] = uploaded.url;
+        }
+    }
+
     const cleanup = await prunePreviousInstallers({ token, keepPathnames });
     manifest.prunedPreviousReleases = cleanup;
 

@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, User } from "lucide-react";
-import type { PortalSessionState } from "../lib/auth";
-import { portalFetch } from "../lib/portalApi";
+import { updateActivePortalSession, type PortalSessionState } from "../lib/auth";
+import { uniportSyncEngine } from "../lib/offlineSync";
+import { portalFetch, portalFetchWithVault } from "../lib/portalApi";
+import { commitVaultSnapshot } from "../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../lib/portalEndpoints";
+import { PortalHeroHeader } from "./shared/PortalHeroHeader";
 
 interface UserProfilePanelProps {
     session: PortalSessionState;
@@ -38,17 +41,33 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
     const roleUpper = String(session.user.role || "").toUpperCase();
     const isStaff = ["ADMIN", "TEACHER", "DIRECTOR", "SUPERADMIN"].includes(roleUpper);
 
+    const profileScope = `profile:${session.user.id}`;
+
     useEffect(() => {
         let cancelled = false;
         setLoadingProfile(true);
-        portalFetch<any>(PORTAL_ENDPOINTS.PROFILE(), { token: session.token })
+        portalFetchWithVault<any>(
+            profileScope,
+            "profile",
+            PORTAL_ENDPOINTS.PROFILE(),
+            { token: session.token },
+            (fresh) => {
+                if (cancelled || !fresh?.profile) return;
+                setName(fresh.profile.name || session.user.name || "");
+                setEmail(fresh.profile.email || session.user.email || "");
+                setRoleTitle(fresh.profile.roleTitle || "");
+                setIsDemoLocked(Boolean(fresh.profile.isDemoLocked));
+                setMustChangePassword(Boolean(fresh.profile.mustChangePassword));
+            }
+        )
             .then((res) => {
-                if (cancelled || !res?.profile) return;
-                setName(res.profile.name || session.user.name || "");
-                setEmail(res.profile.email || session.user.email || "");
-                setRoleTitle(res.profile.roleTitle || "");
-                setIsDemoLocked(Boolean(res.profile.isDemoLocked));
-                setMustChangePassword(Boolean(res.profile.mustChangePassword));
+                const p = res?.data?.profile;
+                if (cancelled || !p) return;
+                setName(p.name || session.user.name || "");
+                setEmail(p.email || session.user.email || "");
+                setRoleTitle(p.roleTitle || "");
+                setIsDemoLocked(Boolean(p.isDemoLocked));
+                setMustChangePassword(Boolean(p.mustChangePassword));
             })
             .catch(() => {
                 // Offline fallback uses cached session fields cleanly
@@ -59,7 +78,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
         return () => {
             cancelled = true;
         };
-    }, [session.token, session.user.email, session.user.name]);
+    }, [profileScope, session.token, session.user.email, session.user.name]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -71,20 +90,89 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
             return;
         }
 
+        const cleanName = name.trim();
+        const cleanEmail = email.trim();
+        const cleanRoleTitle = roleUpper === "ADMIN" && roleTitle.trim() ? roleTitle.trim() : undefined;
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+        if (offlineNow && password) {
+            setError("Changing your password requires an internet connection. You can still update your display name offline.");
+            return;
+        }
+
         setSaving(true);
         try {
+            if (offlineNow) {
+                const nextProfile = {
+                    profile: {
+                        id: session.user.id,
+                        name: cleanName,
+                        email: cleanEmail,
+                        role: session.user.role,
+                        roleTitle: cleanRoleTitle ?? roleTitle,
+                        mustChangePassword,
+                        isDemoLocked,
+                    },
+                };
+                await commitVaultSnapshot(profileScope, "profile", nextProfile, { source: "ram" });
+                await updateActivePortalSession({
+                    user: {
+                        ...session.user,
+                        name: cleanName,
+                        ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
+                    },
+                });
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: session.activeCampusId,
+                    action: "PROFILE_NAME_UPDATE",
+                    label: `Update profile name to ${cleanName}`,
+                    payload: {
+                        name: cleanName,
+                        ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
+                    },
+                    token: session.token,
+                    snapshotPatches: [{ scope: profileScope, key: "profile" }],
+                });
+                setSuccess("Profile changes saved offline and queued for automatic sync.");
+                onProfileUpdated?.({
+                    name: cleanName,
+                    email: cleanEmail,
+                    roleTitle: cleanRoleTitle ?? (roleTitle || null),
+                    mustChangePassword,
+                });
+                return;
+            }
+
             const res = await portalFetch<any>(PORTAL_ENDPOINTS.PROFILE(), {
                 method: "PATCH",
                 token: session.token,
                 body: JSON.stringify({
-                    name: name.trim(),
-                    email: email.trim(),
-                    ...(roleUpper === "ADMIN" && roleTitle.trim() ? { roleTitle: roleTitle.trim() } : {}),
+                    name: cleanName,
+                    email: cleanEmail,
+                    ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
                     ...(password ? { password } : {}),
                 }),
             });
 
             if (res?.user) {
+                await commitVaultSnapshot(
+                    profileScope,
+                    "profile",
+                    {
+                        profile: {
+                            id: res.user.id || session.user.id,
+                            name: res.user.name,
+                            email: res.user.email,
+                            role: session.user.role,
+                            roleTitle: res.user.roleTitle ?? null,
+                            mustChangePassword: Boolean(res.user.mustChangePassword),
+                            isDemoLocked,
+                        },
+                    },
+                    { source: "network" }
+                );
                 setPassword("");
                 setConfirmPassword("");
                 setMustChangePassword(Boolean(res.user.mustChangePassword));
@@ -105,36 +193,30 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
 
     return (
         <div className="max-w-3xl space-y-6">
-            <div className="rounded-2xl border-2 border-primary/20 bg-white dark:bg-[#090f24] p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="h-14 w-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shrink-0">
+            <PortalHeroHeader
+                badge={roleUpper}
+                extraBadges={
+                    roleTitle ? (
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            • {roleTitle}
+                        </span>
+                    ) : undefined
+                }
+                topRight={
+                    loadingProfile ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Syncing...
+                        </span>
+                    ) : undefined
+                }
+                avatarSlot={
+                    <div className="h-14 w-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl">
                         {(name || "U").trim().charAt(0).toUpperCase()}
                     </div>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20 dark:border-primary/40">
-                                {roleUpper}
-                            </span>
-                            {roleTitle && (
-                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                                    • {roleTitle}
-                                </span>
-                            )}
-                        </div>
-                        <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 mt-1 truncate">
-                            {name || session.user.name}
-                        </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                            {email || session.user.email}
-                        </p>
-                    </div>
-                </div>
-                {loadingProfile && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Syncing...
-                    </span>
-                )}
-            </div>
+                }
+                title={name || session.user.name}
+                subtitle={email || session.user.email}
+            />
 
             {mustChangePassword && (
                 <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">

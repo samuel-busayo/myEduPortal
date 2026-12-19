@@ -17,7 +17,7 @@ set "SRC_APK_2=%ROOT_APP%\src-tauri\gen\android\app\build\outputs\apk\universal\
 set "DEST=%ROOT_APP%\..\web\public\downloads"
 if not exist "%DEST%" mkdir "%DEST%"
 
-echo Staging SchMgt UniPort v%VERSION% installers (preserving cbt-app v2.0.6)...
+echo Staging SchMgt UniPort v%VERSION% installers...
 if exist "%SRC_X64_EXE%" (
     for %%F in ("%DEST%\schmgt-uniport-setup-x64-*.exe") do (
         if /I not "%%~nxF"=="schmgt-uniport-setup-x64-%VERSION%.exe" del /Q "%%~fF"

@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { CBT_RELEASE } from "@/lib/cbt-releases";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
     const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com")
@@ -9,19 +12,34 @@ export async function GET() {
 
     return NextResponse.json(
         {
-            version: "2.0.6",
-            releaseNotes:
-                "Release v2.0.6: Adds seamless in-app auto-updater with live progress (no CMD popup), Save Password / Remember Me for faster student sign-in, and fixes school logo rendering across portal and CBT.",
+            version: CBT_RELEASE.version,
+            appName: "SchMgtPortal CBT",
+            isFinalStandaloneRelease: CBT_RELEASE.isFinalStandaloneRelease,
+            recommendedApp: CBT_RELEASE.recommendedApp,
+            releaseNotes: `Final Standalone Release v${CBT_RELEASE.version}: ${CBT_RELEASE.changelog.join("; ")}.`,
+            changelog: CBT_RELEASE.changelog,
             pubDate: new Date().toISOString(),
             downloads: {
-                x64: `${portalBase}/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe`,
-                x86: `${portalBase}/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe`,
-                android: `${portalBase}/downloads/schmgtportal-cbt-android-2.0.6.apk`,
+                x64: `${portalBase}${CBT_RELEASE.downloads.x64Exe}`,
+                x64Msi: `${portalBase}${CBT_RELEASE.downloads.x64Msi}`,
+                x86: `${portalBase}${CBT_RELEASE.downloads.x86Exe}`,
+                x86Msi: `${portalBase}${CBT_RELEASE.downloads.x86Msi}`,
+                android: `${portalBase}${CBT_RELEASE.downloads.android}`,
+                checksums: `${portalBase}${CBT_RELEASE.downloads.checksums}`,
+                certificate: `${portalBase}${CBT_RELEASE.downloads.certificate}`,
+            },
+            checksums: {
+                x64: CBT_RELEASE.checksums.x64Exe,
+                x64Msi: CBT_RELEASE.checksums.x64Msi,
+                x86: CBT_RELEASE.checksums.x86Exe,
+                x86Msi: CBT_RELEASE.checksums.x86Msi,
+                android: CBT_RELEASE.checksums.android,
             },
         },
         {
             headers: {
                 "Access-Control-Allow-Origin": "*",
+                "Cache-Control": "no-store, no-cache, must-revalidate",
             },
         }
     );

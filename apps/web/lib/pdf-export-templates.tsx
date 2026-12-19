@@ -1,6 +1,15 @@
 import React from "react";
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, Text, View, Image, StyleSheet } from "@react-pdf/renderer";
 import type { CompiledBroadsheetResponse } from "@/lib/portal-broadsheet";
+import {
+    buildBrandingContactParts,
+    buildCompactSubjectCodes,
+    formatOrdinalRank,
+    getSchoolMonogram,
+    isReactPdfRasterImage,
+    mixHexWithWhite,
+    normalizeHexColor,
+} from "@/lib/broadsheet-format";
 
 const billStyles = StyleSheet.create({
     page: { padding: 36, fontFamily: "Helvetica", fontSize: 10, color: "#1e293b" },
@@ -47,23 +56,190 @@ const billStyles = StyleSheet.create({
 });
 
 const broadsheetStyles = StyleSheet.create({
-    page: { padding: 24, fontFamily: "Helvetica", fontSize: 7.5, color: "#0f172a" },
-    header: { marginBottom: 10, borderBottomWidth: 2, paddingBottom: 8 },
-    title: { fontSize: 13, fontWeight: "bold" },
-    subtitle: { fontSize: 8.5, color: "#475569", marginTop: 2 },
-    row: { flexDirection: "row", borderBottomWidth: 0.75, borderColor: "#e2e8f0", paddingVertical: 4 },
-    headRow: {
+    page: {
+        paddingTop: 18,
+        paddingBottom: 28,
+        paddingHorizontal: 20,
+        fontFamily: "Helvetica",
+        fontSize: 7,
+        color: "#0f172a",
+    },
+    brandBanner: {
+        borderRadius: 4,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
         flexDirection: "row",
-        backgroundColor: "#f1f5f9",
-        borderBottomWidth: 1,
-        borderColor: "#94a3b8",
-        paddingVertical: 5,
+        alignItems: "center",
+        gap: 12,
+    },
+    crestBox: {
+        width: 44,
+        height: 44,
+        borderRadius: 8,
+        backgroundColor: "#ffffff",
+        borderWidth: 1.5,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+    },
+    crestImg: {
+        width: 38,
+        height: 38,
+        objectFit: "contain",
+    },
+    crestMonogram: {
+        fontSize: 15,
         fontWeight: "bold",
     },
-    cellName: { width: 115, paddingHorizontal: 4 },
-    cellAdm: { width: 62, paddingHorizontal: 3 },
-    cellSub: { flex: 1, minWidth: 28, textAlign: "center", paddingHorizontal: 2 },
-    cellSummary: { width: 34, textAlign: "center", fontWeight: "bold" },
+    brandTextWrap: {
+        flex: 1,
+    },
+    brandSchoolRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 6,
+    },
+    brandSchoolName: {
+        fontSize: 14,
+        fontWeight: "bold",
+        color: "#ffffff",
+        letterSpacing: 0.4,
+    },
+    campusPill: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 4,
+        fontSize: 7,
+        fontWeight: "bold",
+        color: "#0f172a",
+    },
+    brandMotto: {
+        fontSize: 7.5,
+        fontStyle: "italic",
+        color: "#e2e8f0",
+        marginTop: 2,
+    },
+    brandContact: {
+        fontSize: 7,
+        color: "#cbd5e1",
+        marginTop: 2,
+    },
+    accentStripe: {
+        height: 2.5,
+        marginTop: 2,
+        marginBottom: 7,
+        borderRadius: 2,
+    },
+    metaStrip: {
+        borderLeftWidth: 3.5,
+        borderRadius: 3,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        marginBottom: 8,
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+    },
+    docTitle: {
+        fontSize: 10,
+        fontWeight: "bold",
+        color: "#0f172a",
+    },
+    docSubtitle: {
+        fontSize: 7.5,
+        color: "#475569",
+        marginTop: 1.5,
+    },
+    kpiWrap: {
+        flexDirection: "row",
+        gap: 8,
+        alignItems: "center",
+    },
+    kpiText: {
+        fontSize: 7,
+        fontWeight: "bold",
+        color: "#1e293b",
+        backgroundColor: "#ffffff",
+        borderWidth: 0.75,
+        borderColor: "#cbd5e1",
+        borderRadius: 3,
+        paddingHorizontal: 6,
+        paddingVertical: 3,
+    },
+    headRow: {
+        flexDirection: "row",
+        borderTopLeftRadius: 3,
+        borderTopRightRadius: 3,
+        paddingVertical: 5,
+        fontWeight: "bold",
+        color: "#ffffff",
+        alignItems: "center",
+    },
+    row: {
+        flexDirection: "row",
+        borderBottomWidth: 0.6,
+        borderColor: "#e2e8f0",
+        paddingVertical: 3.5,
+        alignItems: "center",
+    },
+    rowAlt: {
+        flexDirection: "row",
+        backgroundColor: "#f8fafc",
+        borderBottomWidth: 0.6,
+        borderColor: "#e2e8f0",
+        paddingVertical: 3.5,
+        alignItems: "center",
+    },
+    meanRow: {
+        flexDirection: "row",
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        paddingVertical: 4.5,
+        fontWeight: "bold",
+        alignItems: "center",
+    },
+    cSn: { width: 20, textAlign: "center" },
+    cAdm: { width: 52, paddingHorizontal: 3 },
+    cName: { width: 96, paddingHorizontal: 3, fontWeight: "bold" },
+    cSub: { flex: 1, minWidth: 18, textAlign: "center", paddingHorizontal: 1 },
+    cTot: { width: 30, textAlign: "center", fontWeight: "bold" },
+    cAvg: { width: 28, textAlign: "center", fontWeight: "bold" },
+    cGrd: { width: 22, textAlign: "center", fontWeight: "bold" },
+    cPos: { width: 24, textAlign: "center", fontWeight: "bold" },
+    legendBox: {
+        marginTop: 7,
+        paddingVertical: 5,
+        paddingHorizontal: 8,
+        backgroundColor: "#f8fafc",
+        borderWidth: 0.6,
+        borderColor: "#e2e8f0",
+        borderRadius: 3,
+    },
+    legendTitle: { fontSize: 6.5, fontWeight: "bold", color: "#334155", marginBottom: 2 },
+    legendText: { fontSize: 6, color: "#475569", lineHeight: 1.35 },
+    signRow: {
+        marginTop: 14,
+        flexDirection: "row",
+        justifyContent: "space-between",
+        paddingHorizontal: 12,
+    },
+    signBlock: { width: "36%", alignItems: "center" },
+    signLine: { width: "100%", borderTopWidth: 0.8, borderColor: "#64748b", paddingTop: 3 },
+    signLabel: { fontSize: 6.8, color: "#475569", textAlign: "center", fontWeight: "bold" },
+    footerBar: {
+        position: "absolute",
+        bottom: 12,
+        left: 20,
+        right: 20,
+        borderTopWidth: 0.6,
+        borderColor: "#cbd5e1",
+        paddingTop: 4,
+        flexDirection: "row",
+        justifyContent: "space-between",
+        fontSize: 6.5,
+        color: "#64748b",
+    },
 });
 
 export function BillInvoiceDoc({
@@ -160,55 +336,385 @@ export function BillInvoiceDoc({
 }
 
 export function BroadsheetPdfDoc({ data }: { data: CompiledBroadsheetResponse }) {
+    const branding = data.branding;
+    const schoolTitle = (branding?.schoolName || data.schoolName || "Institution").trim();
+    const primary = normalizeHexColor(branding?.themePrimary || data.themePrimary, "#141f52");
+    const secondary = normalizeHexColor(
+        branding?.themeSecondary || data.themeSecondary,
+        "#f59e0b"
+    );
+    const softTint = mixHexWithWhite(primary, 0.92);
+    const meanRowTint = mixHexWithWhite(primary, 0.88);
+    const monogram = getSchoolMonogram(schoolTitle);
+    const contactLine = buildBrandingContactParts(branding).join("  |  ");
+    const hasRasterLogo = isReactPdfRasterImage(branding?.logoDataUrl);
+    const threshold = branding?.promotionThreshold ?? 40;
+    const generatedAt = new Date().toLocaleDateString();
+
     return (
         <Document>
             {data.matrices.map((matrix, mIdx) => {
-                const subjects = matrix.subjects.slice(0, 16);
+                const subjectCols = buildCompactSubjectCodes(
+                    matrix.subjects,
+                    matrix.subjects.length > 16 ? 5 : 7
+                );
+                const approvedSet = new Set(matrix.approvedSubjectIds);
+                const isDense = subjectCols.length > 15;
+                const cellFontSize = subjectCols.length > 18 ? 5.6 : isDense ? 6.2 : 7;
+
+                const evaluated = matrix.students.filter((s) => s.subjectsTaken > 0);
+                const classMean =
+                    evaluated.length > 0
+                        ? (
+                              evaluated.reduce((sum, s) => sum + s.average, 0) /
+                              evaluated.length
+                          ).toFixed(1)
+                        : null;
+                const passCount = evaluated.filter((s) => s.average >= threshold).length;
+                const passRate =
+                    evaluated.length > 0
+                        ? Math.round((passCount / evaluated.length) * 100)
+                        : null;
+
+                const subjectMeans = subjectCols.map((sub) => {
+                    if (!approvedSet.has(sub.id)) return "—";
+                    let sum = 0;
+                    let cnt = 0;
+                    for (const st of matrix.students) {
+                        const score = st.scores[sub.id]?.total;
+                        if (score !== null && score !== undefined) {
+                            sum += score;
+                            cnt += 1;
+                        }
+                    }
+                    return cnt > 0 ? (sum / cnt).toFixed(1) : "—";
+                });
+
+                const abbreviatedItems = subjectCols.filter((c) => c.isAbbreviated);
+                const armSuffix =
+                    matrix.armName && matrix.armName !== "General" ? ` — ${matrix.armName}` : "";
+
                 return (
-                    <Page key={matrix.armId || mIdx} size="A4" orientation="landscape" style={broadsheetStyles.page}>
-                        <View style={[broadsheetStyles.header, { borderBottomColor: data.themePrimary }]}>
-                            <Text style={[broadsheetStyles.title, { color: data.themePrimary }]}>
-                                {data.schoolName} — Master Broadsheet
-                            </Text>
-                            <Text style={broadsheetStyles.subtitle}>
-                                {data.className} ({matrix.armName}) • {data.termTitle}
-                            </Text>
-                        </View>
+                    <Page
+                        key={matrix.armId || mIdx}
+                        size="A4"
+                        orientation="landscape"
+                        style={broadsheetStyles.page}
+                    >
+                        {/* Top School Branding Banner */}
+                        <View style={[broadsheetStyles.brandBanner, { backgroundColor: primary }]}>
+                            <View style={[broadsheetStyles.crestBox, { borderColor: secondary }]}>
+                                {hasRasterLogo ? (
+                                    <Image
+                                        src={branding!.logoDataUrl!}
+                                        style={broadsheetStyles.crestImg}
+                                    />
+                                ) : (
+                                    <Text style={[broadsheetStyles.crestMonogram, { color: primary }]}>
+                                        {monogram}
+                                    </Text>
+                                )}
+                            </View>
 
-                        <View style={broadsheetStyles.headRow}>
-                            <Text style={broadsheetStyles.cellAdm}>Adm No.</Text>
-                            <Text style={broadsheetStyles.cellName}>Student Name</Text>
-                            {subjects.map((sub) => (
-                                <Text key={sub.id} style={broadsheetStyles.cellSub}>
-                                    {sub.name.slice(0, 8)}
-                                </Text>
-                            ))}
-                            <Text style={broadsheetStyles.cellSummary}>Total</Text>
-                            <Text style={broadsheetStyles.cellSummary}>Avg%</Text>
-                            <Text style={broadsheetStyles.cellSummary}>Pos</Text>
-                        </View>
-
-                        {matrix.students.map((st) => (
-                            <View key={st.studentId} style={broadsheetStyles.row}>
-                                <Text style={broadsheetStyles.cellAdm}>{st.admissionNumber}</Text>
-                                <Text style={broadsheetStyles.cellName}>{st.fullName.slice(0, 26)}</Text>
-                                {subjects.map((sub) => {
-                                    const entry = st.scores[sub.id];
-                                    return (
-                                        <Text key={sub.id} style={broadsheetStyles.cellSub}>
-                                            {entry?.total !== null && entry?.total !== undefined
-                                                ? String(Math.round(entry.total))
-                                                : "-"}
+                            <View style={broadsheetStyles.brandTextWrap}>
+                                <View style={broadsheetStyles.brandSchoolRow}>
+                                    <Text style={broadsheetStyles.brandSchoolName}>
+                                        {schoolTitle.toUpperCase()}
+                                    </Text>
+                                    {branding?.campusName && (
+                                        <Text
+                                            style={[
+                                                broadsheetStyles.campusPill,
+                                                { backgroundColor: secondary },
+                                            ]}
+                                        >
+                                            {branding.campusName.toUpperCase()}
                                         </Text>
-                                    );
-                                })}
-                                <Text style={broadsheetStyles.cellSummary}>{st.grandTotal}</Text>
-                                <Text style={broadsheetStyles.cellSummary}>{st.average.toFixed(1)}</Text>
-                                <Text style={broadsheetStyles.cellSummary}>
-                                    {st.position ? `#${st.position}` : "-"}
+                                    )}
+                                </View>
+                                {branding?.motto && (
+                                    <Text style={broadsheetStyles.brandMotto}>
+                                        &ldquo;{branding.motto}&rdquo;
+                                    </Text>
+                                )}
+                                {contactLine ? (
+                                    <Text style={broadsheetStyles.brandContact}>{contactLine}</Text>
+                                ) : (
+                                    <Text style={broadsheetStyles.brandContact}>
+                                        Official Institutional Academic Record
+                                    </Text>
+                                )}
+                            </View>
+                        </View>
+                        <View style={[broadsheetStyles.accentStripe, { backgroundColor: secondary }]} />
+
+                        {/* Document Title & KPI Strip */}
+                        <View
+                            style={[
+                                broadsheetStyles.metaStrip,
+                                { backgroundColor: softTint, borderLeftColor: primary },
+                            ]}
+                        >
+                            <View>
+                                <Text style={broadsheetStyles.docTitle}>
+                                    MASTER ACADEMIC BROADSHEET • {data.className}
+                                    {armSuffix}
+                                </Text>
+                                <Text style={broadsheetStyles.docSubtitle}>
+                                    {data.termTitle} • Generated {generatedAt}
                                 </Text>
                             </View>
-                        ))}
+                            <View style={broadsheetStyles.kpiWrap}>
+                                <Text style={broadsheetStyles.kpiText}>
+                                    Students: {matrix.students.length}
+                                </Text>
+                                <Text style={broadsheetStyles.kpiText}>
+                                    Approved: {matrix.approvedSubjectIds.length}/
+                                    {subjectCols.length} Subj
+                                </Text>
+                                <Text style={broadsheetStyles.kpiText}>
+                                    Class Mean: {classMean !== null ? `${classMean}%` : "—"}
+                                </Text>
+                                <Text style={broadsheetStyles.kpiText}>
+                                    Pass Rate: {passRate !== null ? `${passRate}%` : "—"}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {/* Matrix Header */}
+                        <View style={[broadsheetStyles.headRow, { backgroundColor: primary }]}>
+                            <Text style={[broadsheetStyles.cSn, { fontSize: cellFontSize }]}>
+                                S/N
+                            </Text>
+                            <Text style={[broadsheetStyles.cAdm, { fontSize: cellFontSize }]}>
+                                Adm No.
+                            </Text>
+                            <Text style={[broadsheetStyles.cName, { fontSize: cellFontSize }]}>
+                                Student Name
+                            </Text>
+                            {subjectCols.map((sub) => (
+                                <Text
+                                    key={sub.id}
+                                    style={[broadsheetStyles.cSub, { fontSize: cellFontSize }]}
+                                >
+                                    {sub.code}
+                                </Text>
+                            ))}
+                            <Text style={[broadsheetStyles.cTot, { fontSize: cellFontSize }]}>
+                                TOT
+                            </Text>
+                            <Text style={[broadsheetStyles.cAvg, { fontSize: cellFontSize }]}>
+                                AVG%
+                            </Text>
+                            <Text style={[broadsheetStyles.cGrd, { fontSize: cellFontSize }]}>
+                                GRD
+                            </Text>
+                            <Text style={[broadsheetStyles.cPos, { fontSize: cellFontSize }]}>
+                                POS
+                            </Text>
+                        </View>
+
+                        {/* Matrix Rows */}
+                        {matrix.students.map((st, idx) => {
+                            const exclSet = new Set(st.excludedSubjectIds || []);
+                            return (
+                                <View
+                                    key={st.studentId}
+                                    style={
+                                        idx % 2 === 1 ? broadsheetStyles.rowAlt : broadsheetStyles.row
+                                    }
+                                    wrap={false}
+                                >
+                                    <Text style={[broadsheetStyles.cSn, { fontSize: cellFontSize }]}>
+                                        {idx + 1}
+                                    </Text>
+                                    <Text
+                                        style={[broadsheetStyles.cAdm, { fontSize: cellFontSize }]}
+                                    >
+                                        {st.admissionNumber}
+                                    </Text>
+                                    <Text
+                                        style={[broadsheetStyles.cName, { fontSize: cellFontSize }]}
+                                    >
+                                        {st.fullName.slice(0, 26)}
+                                    </Text>
+                                    {subjectCols.map((sub) => {
+                                        if (exclSet.has(sub.id)) {
+                                            return (
+                                                <Text
+                                                    key={sub.id}
+                                                    style={[
+                                                        broadsheetStyles.cSub,
+                                                        { fontSize: cellFontSize, color: "#94a3b8" },
+                                                    ]}
+                                                >
+                                                    N/A
+                                                </Text>
+                                            );
+                                        }
+                                        if (!approvedSet.has(sub.id)) {
+                                            return (
+                                                <Text
+                                                    key={sub.id}
+                                                    style={[
+                                                        broadsheetStyles.cSub,
+                                                        { fontSize: cellFontSize, color: "#b45309" },
+                                                    ]}
+                                                >
+                                                    —
+                                                </Text>
+                                            );
+                                        }
+                                        const entry = st.scores[sub.id];
+                                        const scoreVal = entry?.total;
+                                        const textColor =
+                                            scoreVal !== null && scoreVal !== undefined
+                                                ? scoreVal < threshold
+                                                    ? "#be123c"
+                                                    : scoreVal >= 75
+                                                      ? "#047857"
+                                                      : "#0f172a"
+                                                : "#94a3b8";
+                                        return (
+                                            <Text
+                                                key={sub.id}
+                                                style={[
+                                                    broadsheetStyles.cSub,
+                                                    { fontSize: cellFontSize, color: textColor },
+                                                ]}
+                                            >
+                                                {scoreVal !== null && scoreVal !== undefined
+                                                    ? String(Math.round(scoreVal))
+                                                    : "-"}
+                                            </Text>
+                                        );
+                                    })}
+                                    <Text
+                                        style={[
+                                            broadsheetStyles.cTot,
+                                            { fontSize: cellFontSize, color: primary },
+                                        ]}
+                                    >
+                                        {st.subjectsTaken > 0 ? st.grandTotal : "-"}
+                                    </Text>
+                                    <Text
+                                        style={[broadsheetStyles.cAvg, { fontSize: cellFontSize }]}
+                                    >
+                                        {st.subjectsTaken > 0 ? st.average.toFixed(1) : "-"}
+                                    </Text>
+                                    <Text
+                                        style={[broadsheetStyles.cGrd, { fontSize: cellFontSize }]}
+                                    >
+                                        {st.subjectsTaken > 0 ? st.overallGrade || "-" : "-"}
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            broadsheetStyles.cPos,
+                                            { fontSize: cellFontSize, color: primary },
+                                        ]}
+                                    >
+                                        {st.position ? formatOrdinalRank(st.position) : "-"}
+                                    </Text>
+                                </View>
+                            );
+                        })}
+
+                        {/* Subject Means Footer Row */}
+                        <View
+                            style={[
+                                broadsheetStyles.meanRow,
+                                { backgroundColor: meanRowTint, borderColor: primary },
+                            ]}
+                            wrap={false}
+                        >
+                            <Text style={[broadsheetStyles.cSn, { fontSize: cellFontSize }]}>
+                                —
+                            </Text>
+                            <Text style={[broadsheetStyles.cAdm, { fontSize: cellFontSize }]}>
+                                SUMMARY
+                            </Text>
+                            <Text
+                                style={[
+                                    broadsheetStyles.cName,
+                                    { fontSize: cellFontSize, color: primary },
+                                ]}
+                            >
+                                Subject Class Mean
+                            </Text>
+                            {subjectCols.map((sub, sIdx) => (
+                                <Text
+                                    key={sub.id}
+                                    style={[
+                                        broadsheetStyles.cSub,
+                                        { fontSize: cellFontSize, color: primary },
+                                    ]}
+                                >
+                                    {subjectMeans[sIdx]}
+                                </Text>
+                            ))}
+                            <Text style={[broadsheetStyles.cTot, { fontSize: cellFontSize }]}>
+                                —
+                            </Text>
+                            <Text
+                                style={[
+                                    broadsheetStyles.cAvg,
+                                    { fontSize: cellFontSize, color: primary },
+                                ]}
+                            >
+                                {classMean !== null ? `${classMean}%` : "—"}
+                            </Text>
+                            <Text style={[broadsheetStyles.cGrd, { fontSize: cellFontSize }]}>
+                                —
+                            </Text>
+                            <Text style={[broadsheetStyles.cPos, { fontSize: cellFontSize }]}>
+                                —
+                            </Text>
+                        </View>
+
+                        {/* Subject Abbreviations Legend */}
+                        {abbreviatedItems.length > 0 && (
+                            <View style={broadsheetStyles.legendBox} wrap={false}>
+                                <Text style={broadsheetStyles.legendTitle}>SUBJECT KEY</Text>
+                                <Text style={broadsheetStyles.legendText}>
+                                    {abbreviatedItems
+                                        .map((c) => `${c.code} = ${c.name}`)
+                                        .join("   •   ")}
+                                </Text>
+                            </View>
+                        )}
+
+                        {/* Official Verification Sign-off */}
+                        <View style={broadsheetStyles.signRow} wrap={false}>
+                            <View style={broadsheetStyles.signBlock}>
+                                <View style={broadsheetStyles.signLine}>
+                                    <Text style={broadsheetStyles.signLabel}>
+                                        Class Teacher / Examination Officer Signature &amp; Date
+                                    </Text>
+                                </View>
+                            </View>
+                            <View style={broadsheetStyles.signBlock}>
+                                <View style={broadsheetStyles.signLine}>
+                                    <Text style={broadsheetStyles.signLabel}>
+                                        Principal / Head of School Signature, Stamp &amp; Date
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+
+                        {/* Branded Footer */}
+                        <View style={broadsheetStyles.footerBar} fixed>
+                            <Text>
+                                {schoolTitle}
+                                {branding?.campusName ? ` (${branding.campusName})` : ""} • Official
+                                Academic Broadsheet
+                            </Text>
+                            <Text>{branding?.motto || data.termTitle}</Text>
+                            <Text
+                                render={({ pageNumber, totalPages }) =>
+                                    `Page ${pageNumber} of ${totalPages}`
+                                }
+                            />
+                        </View>
                     </Page>
                 );
             })}

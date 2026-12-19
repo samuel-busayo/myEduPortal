@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -110,35 +111,38 @@ export default async function TeacherClassesPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Executive Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Subject Teaching Allocations
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        My Classes &amp; Subjects
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
-                        {activeSession?.name ?? "Active Session"} &bull; {activeTerm?.name ?? "Active Term"} &bull; Select any subject allocation below to record continuous assessment and examination scores.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <Button
-                        variant="outline"
-                        asChild
-                        className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50"
-                    >
-                        <Link href="/teacher/cbt">Assessment Hub</Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href="/teacher/scores">Score Sheets Overview →</Link>
-                    </Button>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Subject Teaching Allocations"
+                title="My Classes & Subjects"
+                subtitle={`${activeSession?.name ?? "Active Session"} • ${activeTerm?.name ?? "Active Term"} • Select any subject allocation below to record continuous assessment and examination scores.`}
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Allocations: {assignments.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Students: {totalStudentsAcrossClasses}
+                        </span>
+                    </>
+                }
+                actions={
+                    <>
+                        <Button
+                            variant="outline"
+                            asChild
+                            className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                        >
+                            <Link href="/teacher/cbt">Assessment Hub</Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href="/teacher/scores">Score Sheets Overview →</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Semantic KPI Stat Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

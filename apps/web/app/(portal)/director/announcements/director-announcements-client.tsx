@@ -26,6 +26,9 @@ import {
     deleteDirectorAnnouncement,
     sendDirectorAnnouncement,
 } from "@/app/actions/director-announcements";
+import { uploadFileViaPresignedSlot } from "@/lib/client-upload";
+import { sanitizeUploadErrorForClient } from "@/lib/storage-error-utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusInfo {
     id: string;
@@ -192,32 +195,29 @@ export function DirectorAnnouncementsClient({
                     body: JSON.stringify({
                         fileName: selectedFile.name,
                         fileSize: selectedFile.size,
+                        supportsBlobFailover: true,
                     }),
                 });
                 const presignData = await presignRes.json();
                 if (!presignRes.ok) {
-                    throw new Error(presignData.error || "Failed to initialize file upload.");
+                    throw new Error(
+                        sanitizeUploadErrorForClient({
+                            error: presignData.error,
+                            fileSizeBytes: selectedFile.size,
+                            context: "announcement",
+                            statusCode: presignRes.status,
+                        })
+                    );
                 }
 
                 setUploadStatus("Uploading attachment...");
-                const putRes = await fetch(presignData.signedUrl, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": selectedFile.type || "application/octet-stream",
-                    },
-                    body: selectedFile,
+                const resolvedPath = await uploadFileViaPresignedSlot({
+                    provider: presignData.provider,
+                    slot: presignData,
+                    file: selectedFile,
+                    context: "announcement",
+                    route: "/api/director/announcements/presigned",
                 });
-
-                if (!putRes.ok) {
-                    const errJson = await putRes.json().catch(() => ({}));
-                    throw new Error(errJson.error || "Failed to upload attachment.");
-                }
-
-                let resolvedPath = presignData.storagePath as string;
-                if (presignData.provider === "local") {
-                    const localJson = await putRes.json();
-                    resolvedPath = localJson.storagePath;
-                }
 
                 attachmentPayload = {
                     fileName: selectedFile.name,
@@ -280,8 +280,15 @@ export function DirectorAnnouncementsClient({
                 }.`
             );
             router.refresh();
-        } catch (err: any) {
-            setErrorMsg(err?.message || "Something went wrong while sending announcement.");
+        } catch (err: unknown) {
+            setErrorMsg(
+                sanitizeUploadErrorForClient({
+                    error: err,
+                    fileSizeBytes: selectedFile?.size ?? null,
+                    context: "announcement",
+                    preserveSafeValidation: true,
+                })
+            );
         } finally {
             setSubmitting(false);
             setUploadStatus("");
@@ -308,39 +315,28 @@ export function DirectorAnnouncementsClient({
     return (
         <div className="space-y-6 pb-12">
             {/* Header */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-700/60">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-semibold uppercase tracking-wider mb-3">
-                            <Megaphone className="w-3.5 h-3.5" />
-                            Executive Directives
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                            Director Announcements
-                        </h1>
-                        <p className="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl">
-                            Send official directives, memos, or attached briefings across{" "}
-                            <span className="font-semibold text-white">{institutionName}</span>.
-                            Delivered directly into each selected Campus Administrator&apos;s
-                            Notification Center.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3">
-                            <p className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">
-                                Campus Admins
-                            </p>
-                            <p className="text-2xl font-extrabold mt-0.5">{admins.length}</p>
-                        </div>
-                        <div className="bg-indigo-500/20 backdrop-blur-md border border-indigo-400/30 rounded-2xl px-4 py-3">
-                            <p className="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">
-                                Sent Directives
-                            </p>
-                            <p className="text-2xl font-extrabold mt-0.5">{announcements.length}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Executive Directives"
+                badgeIcon={<Megaphone className="w-3.5 h-3.5" />}
+                title="Director Announcements"
+                subtitle={
+                    <>
+                        Send official directives, memos, or attached briefings across{" "}
+                        <span className="font-bold text-slate-900">{institutionName}</span>.
+                        Delivered directly into each selected Campus Administrator&apos;s Notification Center.
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Campus Admins: {admins.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Sent Directives: {announcements.length}
+                        </span>
+                    </>
+                }
+            />
 
             {/* Two-column layout: Compose (left) + Published Archive (right) */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

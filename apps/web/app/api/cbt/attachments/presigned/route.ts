@@ -4,6 +4,11 @@ import {
     createSignedCbtAttachmentUpload,
     MAX_CBT_ATTACHMENT_BYTES,
 } from "@/lib/cbt-storage";
+import { SERVER_DIRECT_UPLOAD_MAX_BYTES } from "@/lib/file-asset-storage";
+import {
+    presignBatchWithFailover,
+    reportAndSanitizeStorageFailure,
+} from "@/lib/storage-alerts";
 
 const CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
@@ -16,9 +21,15 @@ export async function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
+    let examIdStr = "";
+    let studentIdStr = "";
+    let fileNameStr = "";
+    let fileSizeNum: number | null = null;
+    let schoolIdForAlert: string | null = null;
+
     try {
         const body = await req.json();
-        const { examId, studentId, fileName, fileSize } = body || {};
+        const { examId, studentId, fileName, fileSize, supportsBlobFailover } = body || {};
 
         if (!examId || !studentId || !fileName) {
             return NextResponse.json(
@@ -27,7 +38,12 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        if (typeof fileSize === "number" && fileSize > MAX_CBT_ATTACHMENT_BYTES) {
+        examIdStr = String(examId);
+        studentIdStr = String(studentId);
+        fileNameStr = String(fileName);
+        fileSizeNum = typeof fileSize === "number" ? fileSize : null;
+
+        if (fileSizeNum !== null && fileSizeNum > MAX_CBT_ATTACHMENT_BYTES) {
             return NextResponse.json(
                 { error: "Attachment exceeds maximum allowed size." },
                 { status: 400, headers: CORS_HEADERS }
@@ -36,11 +52,11 @@ export async function POST(req: NextRequest) {
 
         const [student, exam] = await Promise.all([
             prisma.studentProfile.findUnique({
-                where: { id: String(studentId) },
-                select: { id: true, schoolId: true },
+                where: { id: studentIdStr },
+                select: { id: true, schoolId: true, userId: true },
             }),
             prisma.exam.findUnique({
-                where: { id: String(examId) },
+                where: { id: examIdStr },
                 select: { id: true, schoolId: true },
             }),
         ]);
@@ -52,34 +68,82 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const signed = await createSignedCbtAttachmentUpload({
-            schoolId: student.schoolId,
-            examId: exam.id,
-            fileName: String(fileName),
-        });
+        schoolIdForAlert = student.schoolId;
 
-        let resolvedSignedUrl = signed.signedUrl;
-        if (resolvedSignedUrl.startsWith("/")) {
-            const host = req.headers.get("host") || "localhost:3000";
-            const proto = req.headers.get("x-forwarded-proto") || "http";
-            resolvedSignedUrl = `${proto}://${host}${resolvedSignedUrl}`;
+        const host = req.headers.get("host") || "localhost:3000";
+        const proto = req.headers.get("x-forwarded-proto") || "http";
+        const toAbsolute = (url: string) => (url.startsWith("/") ? `${proto}://${host}${url}` : url);
+
+        // Prefer direct server fallback for <= 4 MB files to avoid cloud storage egress
+        if (fileSizeNum !== null && fileSizeNum > 0 && fileSizeNum <= SERVER_DIRECT_UPLOAD_MAX_BYTES) {
+            const localPath = `/api/cbt/attachments/local-upload?schoolId=${encodeURIComponent(
+                student.schoolId
+            )}&examId=${encodeURIComponent(exam.id)}&fileName=${encodeURIComponent(fileNameStr)}`;
+            return NextResponse.json(
+                {
+                    provider: "local",
+                    storagePath: "local",
+                    signedUrl: toAbsolute(localPath),
+                    publicUrl: "",
+                },
+                { status: 200, headers: CORS_HEADERS }
+            );
         }
 
+        const result = await presignBatchWithFailover({
+            route: "/api/cbt/attachments/presigned",
+            context: "cbt",
+            schoolId: student.schoolId,
+            userId: student.userId,
+            blobFolder: `cbt/${student.schoolId}/exam-${exam.id}`,
+            files: [{ name: fileNameStr, size: fileSizeNum }],
+            maxBlobBytes: MAX_CBT_ATTACHMENT_BYTES + 1024 * 1024,
+            supportsBlobFailover: Boolean(supportsBlobFailover),
+            createPrimarySlot: async (name) => {
+                const signed = await createSignedCbtAttachmentUpload({
+                    schoolId: student.schoolId,
+                    examId: exam.id,
+                    fileName: name,
+                });
+                return {
+                    storagePath: signed.storagePath,
+                    signedUrl: signed.signedUrl,
+                    publicUrl: signed.publicUrl,
+                };
+            },
+        });
+
+        if (!result.ok) {
+            return NextResponse.json(
+                { error: result.error },
+                { status: result.status, headers: CORS_HEADERS }
+            );
+        }
+
+        const slot = result.urls[0]!;
         return NextResponse.json(
             {
-                provider: signed.provider,
-                storagePath: signed.storagePath,
-                signedUrl: resolvedSignedUrl,
-                publicUrl: signed.publicUrl,
+                ...slot,
+                provider: result.provider,
+                signedUrl: toAbsolute(slot.signedUrl),
+                publicUrl: slot.publicUrl ?? "",
             },
             { status: 200, headers: CORS_HEADERS }
         );
     } catch (error: unknown) {
-        const message =
-            error instanceof Error ? error.message : "Failed to create upload URL.";
+        const safeMessage = await reportAndSanitizeStorageFailure({
+            error,
+            provider: "supabase",
+            route: "/api/cbt/attachments/presigned",
+            context: "cbt",
+            schoolId: schoolIdForAlert,
+            userId: studentIdStr || null,
+            fileName: fileNameStr || null,
+            fileSizeBytes: fileSizeNum,
+        });
         return NextResponse.json(
-            { error: message },
-            { status: 500, headers: CORS_HEADERS }
+            { error: safeMessage },
+            { status: 503, headers: CORS_HEADERS }
         );
     }
 }

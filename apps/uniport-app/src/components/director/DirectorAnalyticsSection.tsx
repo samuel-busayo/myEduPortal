@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+    BarChart3,
     BookMarked,
     Building2,
     Calendar,
     Clock,
     Eye,
     KeyRound,
-    Loader2,
     Mail,
     Phone,
     RefreshCw,
@@ -15,8 +15,11 @@ import {
     UserCheck,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
-import { portalFetch } from "../../lib/portalApi";
+import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
+import { DirectorSectionHero } from "./DirectorSectionHero";
 
 type AnalyticsTabId = "students" | "academics" | "cbt" | "reports" | "staff";
 
@@ -71,30 +74,51 @@ export function DirectorAnalyticsSection({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [tabDataCache, setTabDataCache] = useState<Record<string, any>>({});
 
+    const directorScope = `director:${session.user.id}`;
+
     const fetchTab = useCallback(
         async (tab: AnalyticsTabId, force = false) => {
             if (!force && tabDataCache[tab]) return;
             setLoading(true);
             setErrorMsg(null);
             try {
-                const res = await portalFetch<any>(
-                    PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "analytics", tab }),
-                    { token: session.token }
-                );
-                setTabDataCache((prev) => ({ ...prev, [tab]: res }));
+                if (force && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                    const fresh = await portalFetch<any>(
+                        PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "analytics", tab }),
+                        { token: session.token }
+                    );
+                    setTabDataCache((prev) => ({ ...prev, [tab]: fresh }));
+                } else {
+                    const res = await portalFetchWithVault<any>(
+                        directorScope,
+                        `analytics:${tab}`,
+                        PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "analytics", tab }),
+                        { token: session.token },
+                        (fresh) => setTabDataCache((prev) => ({ ...prev, [tab]: fresh }))
+                    );
+                    setTabDataCache((prev) => ({ ...prev, [tab]: res.data }));
+                }
             } catch (err: any) {
                 const msg = err?.message || `Unable to load ${tab} analytics.`;
                 setErrorMsg(msg);
-                onToast(msg);
+                if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                    onToast(msg);
+                }
             } finally {
                 setLoading(false);
             }
         },
-        [session.token, tabDataCache, onToast]
+        [directorScope, session.token, tabDataCache, onToast]
     );
 
     useEffect(() => {
         void fetchTab(activeSubTab);
+    }, [activeSubTab, fetchTab]);
+
+    useEffect(() => {
+        return subscribeVaultReconcile(() => {
+            void fetchTab(activeSubTab, true);
+        });
     }, [activeSubTab, fetchTab]);
 
     const currentData = tabDataCache[activeSubTab];
@@ -104,24 +128,22 @@ export function DirectorAnalyticsSection({
     return (
         <div className="space-y-6 text-xs pb-12">
             {/* Header & Analytics Sub-Nav */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                            Institutional Analytics
-                        </h2>
-                        <p className="text-xs text-slate-500 mt-0.5">{tabMeta.subtitle}</p>
-                    </div>
+            <DirectorSectionHero
+                badge="Cross-Campus Intelligence"
+                badgeIcon={<BarChart3 className="w-3.5 h-3.5" />}
+                title="Institutional Analytics"
+                subtitle={tabMeta.subtitle}
+                actions={
                     <button
                         type="button"
                         onClick={() => void fetchTab(activeSubTab, true)}
-                        className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-900"
+                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Data
                     </button>
-                </div>
-
-                <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                }
+            >
+                <div className="flex flex-wrap gap-2">
                     {ANALYTICS_TABS.map((t) => {
                         const active = t.id === activeSubTab;
                         return (
@@ -130,8 +152,8 @@ export function DirectorAnalyticsSection({
                                 type="button"
                                 onClick={() => onSelectSubTab(t.id)}
                                 className={`px-3.5 py-2 rounded-xl font-bold text-xs transition-colors ${active
-                                        ? "bg-primary text-white shadow-sm"
-                                        : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                                    ? "bg-primary text-white shadow-sm"
+                                    : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                                     }`}
                             >
                                 {t.label}
@@ -139,26 +161,31 @@ export function DirectorAnalyticsSection({
                         );
                     })}
                 </div>
-            </div>
+            </DirectorSectionHero>
 
             {loading && !currentData && (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-16 text-center space-y-3">
-                    <Loader2 className="w-7 h-7 animate-spin text-primary mx-auto" />
-                    <p className="font-bold text-slate-500">Aggregating cross-campus telemetry...</p>
-                </div>
+                <SectionSkeleton variant="analytics" label="Aggregating cross-campus telemetry" />
             )}
 
             {errorMsg && !currentData && (
-                <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 p-8 text-center space-y-3">
-                    <p className="font-bold text-rose-700 dark:text-rose-300">{errorMsg}</p>
-                    <button
-                        type="button"
-                        onClick={() => void fetchTab(activeSubTab, true)}
-                        className="px-4 py-2 rounded-xl bg-primary text-white font-bold"
-                    >
-                        Retry
-                    </button>
-                </div>
+                typeof navigator !== "undefined" && !navigator.onLine ? (
+                    <OfflineColdNotice
+                        title="Analytics Telemetry Not Cached Offline Yet"
+                        onRetry={() => void fetchTab(activeSubTab, true)}
+                        isOnline={false}
+                    />
+                ) : (
+                    <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 p-8 text-center space-y-3">
+                        <p className="font-bold text-rose-700 dark:text-rose-300">{errorMsg}</p>
+                        <button
+                            type="button"
+                            onClick={() => void fetchTab(activeSubTab, true)}
+                            className="px-4 py-2 rounded-xl bg-primary text-white font-bold"
+                        >
+                            Retry
+                        </button>
+                    </div>
+                )
             )}
 
             {/* ── TAB 1: STUDENTS & ENROLLMENT ──────────────────────────────────── */}

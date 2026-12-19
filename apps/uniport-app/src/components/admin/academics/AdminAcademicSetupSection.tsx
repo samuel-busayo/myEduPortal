@@ -21,6 +21,7 @@ import {
 } from "../../../lib/academicsUtils";
 import { formatDateDdMmmYyyy } from "../../../lib/staffUtils";
 import { AdminConfirmRemoveModal } from "../personnel/AdminTeacherBulkModal";
+import { PortalHeroHeader } from "../../shared/PortalHeroHeader";
 
 interface AdminAcademicSetupSectionProps {
     data: any;
@@ -389,44 +390,41 @@ export function AdminAcademicSetupSection({
     return (
         <div className="space-y-6">
             {/* Hero Banner matching Web /admin/academics */}
-            <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 dark:ring-offset-slate-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent">
-                        Academics
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Academic Setup &amp; Curriculum
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            <PortalHeroHeader
+                badge="Academics"
+                title="Academic Setup & Curriculum"
+                subtitle={
+                    <>
                         Configure academic sessions, term calendars, class structures, and subject allocations for{" "}
                         <span className="font-bold text-primary dark:text-primary-accent">
                             {schoolDisplayName}
                         </span>
                         .
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
-                    <span
-                        className={`px-3 py-1.5 rounded-xl border font-bold ${
-                            activeSession
-                                ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
-                                : "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
-                        }`}
-                    >
-                        Session: {activeSession ? activeSession.name : "None Active"}
-                    </span>
-                    <span
-                        className={`px-3 py-1.5 rounded-xl border font-bold ${
-                            activeTerm
-                                ? "bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-200"
-                                : "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
-                        }`}
-                    >
-                        Term: {activeTerm ? activeTerm.name : "None Active"}
-                    </span>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span
+                            className={`px-3 py-1.5 rounded-xl border font-bold ${
+                                activeSession
+                                    ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                                    : "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
+                            }`}
+                        >
+                            Session: {activeSession ? activeSession.name : "None Active"}
+                        </span>
+                        <span
+                            className={`px-3 py-1.5 rounded-xl border font-bold ${
+                                activeTerm
+                                    ? "bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-200"
+                                    : "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200"
+                            }`}
+                        >
+                            Term: {activeTerm ? activeTerm.name : "None Active"}
+                        </span>
+                    </>
+                }
+            />
 
             {/* 4-Card KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

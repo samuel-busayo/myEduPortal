@@ -23,6 +23,7 @@ import type { PortalSessionState } from "../../../lib/auth";
 import { resolvePortalAssetUrl } from "../../../lib/config";
 import { uniportSyncEngine } from "../../../lib/offlineSync";
 import { portalFetch } from "../../../lib/portalApi";
+import { mutateVaultSnapshot } from "../../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
 import { getInitials } from "../../../lib/staffUtils";
 import { AdminConfirmRemoveModal } from "../personnel/AdminTeacherBulkModal";
@@ -151,33 +152,88 @@ export function AdminGradingLogicSection({
         }
         setScaleSaving(true);
         setScaleError(null);
+        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
             if (scaleModal.mode === "create") {
-                await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEMS(campusId), {
-                    method: "POST",
-                    token: session.token,
-                    campusId,
-                    body: JSON.stringify({
+                if (offlineNow) {
+                    const tempId = `offline_gs_${Date.now()}`;
+                    const nextSys = {
+                        id: tempId,
+                        pendingSync: true,
                         name: validated.name,
+                        isDefault: false,
                         rules: validated.rules,
+                    };
+                    await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                        prev ? { ...prev, gradingSystems: [...(prev.gradingSystems || []), nextSys] } : prev
+                    );
+                    await uniportSyncEngine.enqueueAndMaybeSync({
+                        userId: session.user.id,
+                        role: session.user.role,
+                        campusId: campusId || null,
+                        action: "GRADING_SYSTEM_CREATE",
+                        label: `Create grading scale "${validated.name}"`,
+                        payload: { name: validated.name, rules: validated.rules, campusId },
+                        token: session.token,
+                        clientTempId: tempId,
+                        snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
+                    });
+                    onToast(`Created grading scale "${validated.name}" offline & queued for sync.`);
+                } else {
+                    await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEMS(campusId), {
+                        method: "POST",
+                        token: session.token,
                         campusId,
-                    }),
-                });
-                onToast(`Created grading scale "${validated.name}".`);
+                        body: JSON.stringify({
+                            name: validated.name,
+                            rules: validated.rules,
+                            campusId,
+                        }),
+                    });
+                    onToast(`Created grading scale "${validated.name}".`);
+                }
             } else if (scaleModal.id) {
-                await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(scaleModal.id), {
-                    method: "PUT",
-                    token: session.token,
-                    campusId,
-                    body: JSON.stringify({
-                        name: validated.name,
-                        rules: validated.rules,
-                    }),
-                });
-                onToast(`Updated grading scale "${validated.name}".`);
+                const targetId = scaleModal.id;
+                if (offlineNow || targetId.startsWith("offline_")) {
+                    await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                        prev
+                            ? {
+                                  ...prev,
+                                  gradingSystems: (prev.gradingSystems || []).map((g: any) =>
+                                      g.id === targetId
+                                          ? { ...g, name: validated.name, rules: validated.rules }
+                                          : g
+                                  ),
+                              }
+                            : prev
+                    );
+                    await uniportSyncEngine.enqueueAndMaybeSync({
+                        userId: session.user.id,
+                        role: session.user.role,
+                        campusId: campusId || null,
+                        action: "GRADING_SYSTEM_UPDATE",
+                        label: `Update grading scale "${validated.name}"`,
+                        payload: { gradingSystemId: targetId, name: validated.name, rules: validated.rules },
+                        token: session.token,
+                        snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
+                    });
+                    onToast(`Updated grading scale "${validated.name}" offline & queued for sync.`);
+                } else {
+                    await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(targetId), {
+                        method: "PUT",
+                        token: session.token,
+                        campusId,
+                        body: JSON.stringify({
+                            name: validated.name,
+                            rules: validated.rules,
+                        }),
+                    });
+                    onToast(`Updated grading scale "${validated.name}".`);
+                }
             }
             setScaleModal(null);
-            onReloadBootstrap();
+            if (!offlineNow) onReloadBootstrap();
         } catch (err: any) {
             setScaleError(err?.message || "Failed to save grading scale.");
         } finally {
@@ -187,15 +243,42 @@ export function AdminGradingLogicSection({
 
     const handleSetDefaultScale = async (gs: any) => {
         setDefaultBusyId(gs.id);
+        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(gs.id), {
-                method: "PATCH",
-                token: session.token,
-                campusId,
-                body: JSON.stringify({}),
-            });
-            onToast(`"${gs.name}" is now the school default grading scale.`);
-            onReloadBootstrap();
+            if (offlineNow || String(gs.id).startsWith("offline_")) {
+                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              gradingSystems: (prev.gradingSystems || []).map((g: any) => ({
+                                  ...g,
+                                  isDefault: g.id === gs.id,
+                              })),
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || null,
+                    action: "GRADING_SYSTEM_SET_DEFAULT",
+                    label: `Set "${gs.name}" as default scale`,
+                    payload: { gradingSystemId: gs.id },
+                    token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
+                });
+                onToast(`"${gs.name}" set as default offline & queued for sync.`);
+            } else {
+                await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(gs.id), {
+                    method: "PATCH",
+                    token: session.token,
+                    campusId,
+                    body: JSON.stringify({}),
+                });
+                onToast(`"${gs.name}" is now the school default grading scale.`);
+                onReloadBootstrap();
+            }
         } catch (err: any) {
             onToast(err?.message || "Failed to set default scale.");
         } finally {
@@ -206,15 +289,42 @@ export function AdminGradingLogicSection({
     const handleDeleteScale = async () => {
         if (!deleteTarget) return;
         setDeleteBusy(true);
+        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(deleteTarget.id), {
-                method: "DELETE",
-                token: session.token,
-                campusId,
-            });
-            onToast(`Deleted grading scale "${deleteTarget.name}".`);
-            setDeleteTarget(null);
-            onReloadBootstrap();
+            if (offlineNow || String(deleteTarget.id).startsWith("offline_")) {
+                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              gradingSystems: (prev.gradingSystems || []).filter(
+                                  (g: any) => g.id !== deleteTarget.id
+                              ),
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || null,
+                    action: "GRADING_SYSTEM_DELETE",
+                    label: `Delete grading scale "${deleteTarget.name}"`,
+                    payload: { gradingSystemId: deleteTarget.id },
+                    token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
+                });
+                onToast(`Deleted grading scale "${deleteTarget.name}" offline & queued.`);
+                setDeleteTarget(null);
+            } else {
+                await portalFetch(PORTAL_ENDPOINTS.GRADING_SYSTEM_BY_ID(deleteTarget.id), {
+                    method: "DELETE",
+                    token: session.token,
+                    campusId,
+                });
+                onToast(`Deleted grading scale "${deleteTarget.name}".`);
+                setDeleteTarget(null);
+                onReloadBootstrap();
+            }
         } catch (err: any) {
             onToast(err?.message || "Failed to delete grading scale.");
         } finally {
@@ -245,7 +355,19 @@ export function AdminGradingLogicSection({
         const nextVal = !settingsDraft[key];
         setSettingsDraft((prev) => ({ ...prev, [key]: nextVal }));
         setToggleBusyKey(key);
+        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
         try {
+            await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          reportSettings: {
+                              ...(prev.reportSettings || {}),
+                              [key]: nextVal,
+                          },
+                      }
+                    : prev
+            );
             const res = await uniportSyncEngine.enqueueAndMaybeSync({
                 userId: session.user.id,
                 role: session.user.role,
@@ -254,11 +376,12 @@ export function AdminGradingLogicSection({
                 label: `Toggle ${key}`,
                 payload: { [key]: nextVal },
                 token: session.token,
+                snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
             });
             onToast(
                 res?.syncedImmediately
                     ? "Report sheet policy updated."
-                    : "Policy change queued for background sync."
+                    : "Policy change saved offline & queued for sync."
             );
             if (res?.syncedImmediately) onReloadBootstrap();
         } catch (err: any) {
@@ -272,10 +395,31 @@ export function AdminGradingLogicSection({
     const handleSaveMasthead = async (e: FormEvent) => {
         e.preventDefault();
         setMastheadSaving(true);
+        const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
         try {
             const threshold = Math.min(
                 100,
                 Math.max(0, Number(settingsDraft.promotionThreshold || 0))
+            );
+            const patch = {
+                reportSchoolName: settingsDraft.reportSchoolName.trim() || null,
+                slogan: settingsDraft.slogan.trim() || null,
+                address: settingsDraft.address.trim() || null,
+                telephone: settingsDraft.telephone.trim() || null,
+                email: settingsDraft.email.trim() || null,
+                nextTermDate: settingsDraft.nextTermDate.trim() || null,
+                promotionThreshold: threshold,
+            };
+            await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          reportSettings: {
+                              ...(prev.reportSettings || {}),
+                              ...patch,
+                          },
+                      }
+                    : prev
             );
             const res = await uniportSyncEngine.enqueueAndMaybeSync({
                 userId: session.user.id,
@@ -283,21 +427,14 @@ export function AdminGradingLogicSection({
                 campusId: campusId || null,
                 action: "GRADING_SETTINGS_SAVE",
                 label: "Save report masthead & promotion threshold",
-                payload: {
-                    reportSchoolName: settingsDraft.reportSchoolName.trim() || null,
-                    slogan: settingsDraft.slogan.trim() || null,
-                    address: settingsDraft.address.trim() || null,
-                    telephone: settingsDraft.telephone.trim() || null,
-                    email: settingsDraft.email.trim() || null,
-                    nextTermDate: settingsDraft.nextTermDate.trim() || null,
-                    promotionThreshold: threshold,
-                },
+                payload: patch,
                 token: session.token,
+                snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
             });
             onToast(
                 res?.syncedImmediately
                     ? "Report sheet masthead & promotion threshold saved."
-                    : "Masthead settings queued for background sync."
+                    : "Masthead settings saved offline & queued for sync."
             );
             if (res?.syncedImmediately) onReloadBootstrap();
         } catch (err: any) {

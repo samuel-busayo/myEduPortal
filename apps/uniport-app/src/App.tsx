@@ -42,6 +42,9 @@ import {
     resetDefaultSchoolThemeCssVars,
 } from "./lib/themeColors";
 import { unifiedDb } from "./lib/unifiedDb";
+import { configureUniPortBackgroundSync } from "./lib/backgroundSyncService";
+import { clearVaultMemoryForScope } from "./lib/portalQueryStore";
+import { configureUniPortNotifications } from "./lib/uniportNotificationService";
 
 type GatewayScreen =
     | "booting"
@@ -160,9 +163,11 @@ export default function App() {
     }, []);
 
     const handleSignOut = useCallback(async () => {
+        const uid = session?.user?.id;
         setActiveExamData(null);
         setAntiCheatActive(false);
         await logoutPortalSession();
+        if (uid) clearVaultMemoryForScope(uid);
         const accounts = await listSavedPortalAccounts();
         setSavedAccounts(accounts);
         setSession(null);
@@ -174,12 +179,14 @@ export default function App() {
             resetDefaultSchoolThemeCssVars();
             setScreen("welcome");
         }
-    }, [school]);
+    }, [school, session?.user?.id]);
 
     const handleSwitchAccount = useCallback(async () => {
+        const uid = session?.user?.id;
         setActiveExamData(null);
         setAntiCheatActive(false);
         await logoutPortalSession();
+        if (uid) clearVaultMemoryForScope(uid);
         const accounts = await listSavedPortalAccounts();
         setSavedAccounts(accounts);
         setSession(null);
@@ -189,7 +196,7 @@ export default function App() {
             applySchoolThemeCssVars(school.themePrimary, school.themeSecondary);
         }
         setScreen("login");
-    }, [school]);
+    }, [school, session?.user?.id]);
 
     const handleSwitchStudentEcosystem = useCallback(
         async (target: StudentEcosystem) => {
@@ -221,6 +228,18 @@ export default function App() {
     const schoolRef = useRef(school);
     sessionRef.current = session;
     schoolRef.current = school;
+
+    // Live WhatsApp-style notification watcher (desktop tray + mobile background + foreground bell)
+    useEffect(() => {
+        void configureUniPortNotifications(session, {
+            isOnline,
+            suppressPopups: antiCheatActive,
+        });
+        void configureUniPortBackgroundSync(session, {
+            isOnline,
+            campusId: session?.activeCampusId || undefined,
+        });
+    }, [session, isOnline, antiCheatActive]);
 
     const handleSchoolBrandingUpdated = useCallback(
         async (freshSchool: any) => {

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Download, X, MonitorPlay, HelpCircle, Smartphone } from "lucide-react";
 import { Button } from "./ui/button";
 import { CbtInstallGuideModal } from "./cbt/cbt-install-guide-modal";
+import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 
 export function CbtDownloadButton() {
   const [isVisible, setIsVisible] = useState(false);
@@ -43,8 +44,8 @@ export function CbtDownloadButton() {
 
         {/* Text */}
         <div className="flex flex-col">
-          <span className="text-sm font-bold tracking-tight">SchMgtPortal CBT App</span>
-          <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Desktop & Android Offline Engine</span>
+          <span className="text-sm font-bold tracking-tight">SchMgt UniPort App</span>
+          <span className="text-[10px] text-primary-foreground/70 uppercase tracking-widest font-semibold mt-0.5">Unified Portal &amp; Offline CBT Engine</span>
         </div>
 
         {/* Actions */}
@@ -55,9 +56,9 @@ export function CbtDownloadButton() {
             size="sm"
             className="bg-white text-primary hover:bg-slate-100 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe" download>
+            <a href={UNIPORT_RELEASE.downloads.x64} download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x64 (v2.0.6)
+              x64 (v{UNIPORT_RELEASE.version})
             </a>
           </Button>
 
@@ -67,9 +68,9 @@ export function CbtDownloadButton() {
             size="sm"
             className="bg-white/10 text-white hover:bg-white/20 font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg border border-white/10 shadow-lg"
           >
-            <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe" download>
+            <a href={UNIPORT_RELEASE.downloads.x86} download>
               <Download className="w-3.5 h-3.5 mr-1.5" />
-              x86 (v2.0.6)
+              x86 (v{UNIPORT_RELEASE.version})
             </a>
           </Button>
 
@@ -79,7 +80,7 @@ export function CbtDownloadButton() {
             size="sm"
             className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold uppercase tracking-widest text-[10px] h-8 px-3 rounded-lg shadow-lg border border-emerald-400/40"
           >
-            <a href="/downloads/schmgtportal-cbt-android-2.0.6.apk" download>
+            <a href={UNIPORT_RELEASE.downloads.android} download>
               <Smartphone className="w-3.5 h-3.5 mr-1.5" />
               Android APK
             </a>

@@ -9,6 +9,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { CBT_RELEASE } from "@/lib/cbt-releases";
+import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 import {
   ShieldCheck,
   AlertTriangle,
@@ -61,10 +63,10 @@ export function CbtInstallGuideModal({
             Official Security & Installation Guide
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black tracking-tight text-white">
-            Installing SchMgtPortal CBT
+            Installing SchMgt UniPort &amp; CBT Transition Guide
           </DialogTitle>
           <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-lg leading-relaxed">
-            SchMgtPortal CBT is 100% clean, verified, and free from malware. Follow these quick steps if your browser or Windows shows a safety prompt.
+            SchMgt UniPort (v{UNIPORT_RELEASE.version}) is the official signed offline portal &amp; CBT client replacing standalone CBT v{CBT_RELEASE.version}. Follow these quick steps if your browser or Windows shows a prompt.
           </p>
 
           {/* Navigation Tabs */}
@@ -168,29 +170,67 @@ export function CbtInstallGuideModal({
 
           {activeTab === "downloads" && (
             <div className="space-y-4">
-              <p className="text-xs text-slate-600">
-                Choose the installation format that works best on your system. Version <strong>2.0.6</strong> is current.
-              </p>
+              {/* Recommended Unified App: SchMgt UniPort */}
+              <div className="border border-indigo-200 rounded-2xl p-4 bg-indigo-50/70 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <span className="text-xs font-black text-indigo-950 uppercase tracking-wider">
+                      SchMgt UniPort v{UNIPORT_RELEASE.version} (Recommended)
+                    </span>
+                    <p className="text-[11px] text-indigo-900/80">
+                      Unified offline desktop &amp; mobile suite with full Student Exam Room + Portal access. Replaces standalone CBT from v{CBT_RELEASE.version}.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">
+                    Current Suite
+                  </span>
+                </div>
 
-              {/* 64-bit Downloads */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 justify-start">
+                    <a href={UNIPORT_RELEASE.downloads.x64} download>
+                      <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
+                      UniPort Win x64
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-950 font-bold text-xs h-9 justify-start">
+                    <a href={UNIPORT_RELEASE.downloads.x86} download>
+                      <Download className="w-3.5 h-3.5 mr-2 text-indigo-600 shrink-0" />
+                      UniPort Win x86
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 justify-start">
+                    <a href={UNIPORT_RELEASE.downloads.android} download>
+                      <Smartphone className="w-3.5 h-3.5 mr-2 shrink-0" />
+                      UniPort APK
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+                <strong>Standalone CBT End-of-Life Notice:</strong> SchMgtPortal CBT <strong>v{CBT_RELEASE.version}</strong> is the final standalone desktop &amp; Android CBT release. Launching standalone CBT v{CBT_RELEASE.version} syncs any pending offline scripts and directs students to install UniPort v{UNIPORT_RELEASE.version}. Browser-based <strong>Web CBT Player</strong> remains active.
+              </div>
+
+              {/* 64-bit Legacy CBT Downloads */}
               <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">Windows 64-bit (x64)</span>
-                    <p className="text-[11px] text-slate-500">Recommended for Windows 11 and almost all modern Windows 10 laptops/PCs.</p>
+                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">Legacy Standalone CBT — Windows 64-bit (x64)</span>
+                    <p className="text-[11px] text-slate-500">Final transition installer (v{CBT_RELEASE.version}) for workstations migrating to UniPort.</p>
                   </div>
-                  <span className="text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">Most Common</span>
+                  <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">Final Transition</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe" download>
+                    <a href={CBT_RELEASE.downloads.x64Exe} download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Standard Setup (.EXE)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="border-indigo-200 hover:bg-indigo-50 text-indigo-900 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.msi" download>
+                    <a href={CBT_RELEASE.downloads.x64Msi} download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-indigo-600 shrink-0" />
                       Native Windows (.MSI)
                     </a>
@@ -210,13 +250,13 @@ export function CbtInstallGuideModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe" download>
+                    <a href={CBT_RELEASE.downloads.x86Exe} download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
                       Setup (.EXE 32-bit)
                     </a>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="text-slate-800 border-slate-300 font-bold text-xs h-9 justify-start">
-                    <a href="/downloads/schmgtportal-cbt-setup-x86-2.0.6.msi" download>
+                    <a href={CBT_RELEASE.downloads.x86Msi} download>
                       <FileCode className="w-3.5 h-3.5 mr-2 text-slate-600 shrink-0" />
                       MSI Installer (.MSI 32-bit)
                     </a>
@@ -233,23 +273,42 @@ export function CbtInstallGuideModal({
                       Android Tablets & Phones (APK)
                     </span>
                     <p className="text-[11px] text-emerald-800">
-                      Ideal for school tablets, Chromebooks with Android support, and mobile devices. Strictly locks into landscape orientation on launch.
+                      Ideal for school tablets, Chromebooks with Android support, and mobile devices. Signed with permanent release keystore.
                     </p>
                   </div>
                   <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Mobile / Tablet</span>
                 </div>
 
-                <div className="pt-1">
+                <div className="pt-1 flex flex-wrap gap-2">
                   <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 justify-start shadow-sm">
-                    <a href="/downloads/schmgtportal-cbt-android-2.0.6.apk" download>
+                    <a href={CBT_RELEASE.downloads.android} download>
                       <Download className="w-3.5 h-3.5 mr-2 shrink-0" />
-                      Download Android APK (.APK v2.0.6)
+                      Download Android APK (.APK v{CBT_RELEASE.version})
                     </a>
                   </Button>
-                  <p className="text-[10px] text-emerald-700/80 mt-1.5">
-                    Note: If prompted, allow your browser or file manager to &quot;Install unknown apps&quot; to complete installation.
-                  </p>
+                  <Button asChild size="sm" variant="outline" className="text-xs h-9 border-emerald-300 text-emerald-900">
+                    <a href={CBT_RELEASE.downloads.checksums} target="_blank" rel="noopener noreferrer">
+                      SHA256SUMS.txt
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="text-xs h-9 border-slate-300 text-slate-800">
+                    <a href={CBT_RELEASE.downloads.certificate} download>
+                      Code Signing Cert (.CER)
+                    </a>
+                  </Button>
                 </div>
+              </div>
+
+              {/* Changelog & Verification Summary */}
+              <div className="border border-slate-200 rounded-2xl p-4 bg-white space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  What&apos;s New in v{CBT_RELEASE.version}
+                </p>
+                <ul className="list-disc pl-4 space-y-1 text-xs text-slate-600">
+                  {CBT_RELEASE.changelog.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
               </div>
             </div>
           )}
@@ -286,7 +345,7 @@ export function CbtInstallGuideModal({
 
         {/* Footer */}
         <div className="bg-slate-50 p-4 border-t border-slate-200 flex items-center justify-between rounded-b-3xl">
-          <span className="text-[11px] text-slate-500 font-medium">SchMgtPortal CBT Client v2.0.6</span>
+          <span className="text-[11px] text-slate-500 font-medium">SchMgt UniPort v{UNIPORT_RELEASE.version} · Legacy CBT v{CBT_RELEASE.version}</span>
           <Button
             size="sm"
             onClick={() => setOpen(false)}

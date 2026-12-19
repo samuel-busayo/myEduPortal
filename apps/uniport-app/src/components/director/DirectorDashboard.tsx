@@ -3,6 +3,7 @@ import {
     AlertTriangle,
     ArrowUpRight,
     BarChart3,
+    Bell,
     BookOpen,
     Building2,
     Calendar,
@@ -34,8 +35,15 @@ import {
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
-import { persistPortalSnapshot, portalFetch, portalFetchBlob, portalFetchWithVault, runtimeFetch } from "../../lib/portalApi";
-import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
+import { stageFileInOfflineBlobs } from "../../lib/offlineFiles";
+import { uniportSyncEngine } from "../../lib/offlineSync";
+import { persistPortalSnapshot, portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { mutateVaultSnapshot, subscribeVaultKey } from "../../lib/portalQueryStore";
+import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import {
+    sanitizeClientUploadError,
+    uploadFileWithPresignedSlot,
+} from "../../lib/portalUpload";
 import { formatDateDdMmmYyyy } from "../../lib/staffUtils";
 import { applySchoolThemeCssVars } from "../../lib/themeColors";
 import { AdminDashboard } from "../admin/AdminDashboard";
@@ -43,10 +51,15 @@ import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentVi
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
+import { SectionSkeleton } from "../shared/SectionSkeleton";
+import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
+import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 import {
     DirectorOversightWorkspace,
     type DirectorOversightSection,
 } from "./DirectorOversightWorkspace";
+import { DirectorSectionHero } from "./DirectorSectionHero";
 
 interface DirectorDashboardProps {
     session: PortalSessionState;
@@ -70,6 +83,15 @@ export function DirectorDashboard({
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
     const [inspectCampus, setInspectCampus] = useState<{ id: string; name: string } | null>(null);
+    const [notifUnread, setNotifUnread] = useState(0);
+
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setNotifUnread(snap.unreadCount);
+            }
+        });
+    }, []);
 
     const [profileOverride, setProfileOverride] = useState<{
         name?: string;
@@ -126,12 +148,21 @@ export function DirectorDashboard({
     );
 
     const loadTargetAdmins = useCallback(async () => {
-        if (!isOnline) return;
         try {
-            const res = await portalFetch<any>(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "staff_vault" }), {
-                token: session.token,
-            });
-            const list = res?.admins || [];
+            const res = await portalFetchWithVault<any>(
+                scope,
+                "staff_vault",
+                PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "staff_vault" }),
+                { token: session.token },
+                (fresh) => {
+                    const list = fresh?.admins || [];
+                    setTargetAdminsList(list);
+                    setSelectedAdminUserIds((prev) =>
+                        prev.length > 0 ? prev : list.map((a: any) => a.userId)
+                    );
+                }
+            );
+            const list = res?.data?.admins || [];
             setTargetAdminsList(list);
             setSelectedAdminUserIds((prev) =>
                 prev.length > 0 ? prev : list.map((a: any) => a.userId)
@@ -139,7 +170,7 @@ export function DirectorDashboard({
         } catch {
             // Non-blocking fallback
         }
-    }, [isOnline, session.token]);
+    }, [scope, session.token]);
 
     const brandingCbRef = useRef(onSchoolBrandingUpdated);
     brandingCbRef.current = onSchoolBrandingUpdated;
@@ -193,6 +224,17 @@ export function DirectorDashboard({
     }, [loadBootstrap]);
 
     useEffect(() => {
+        return subscribeVaultKey<any>(scope, "bootstrap", (entry) => {
+            if (entry?.data) {
+                setData(entry.data);
+                if (entry.data?.group && brandingCbRef.current) {
+                    brandingCbRef.current(entry.data.group);
+                }
+            }
+        });
+    }, [scope]);
+
+    useEffect(() => {
         if (activeTab === "announcements") {
             void loadTargetAdmins();
         }
@@ -238,7 +280,57 @@ export function DirectorDashboard({
             return;
         }
         setCreatingCampus(true);
+        const offlineNow = !isOnline || (typeof navigator !== "undefined" && navigator.onLine === false);
         try {
+            if (offlineNow) {
+                const tempId = `offline_campus_${Date.now()}`;
+                const optimisticCampus = {
+                    id: tempId,
+                    pendingSync: true,
+                    name: campusForm.campusName.trim() || "New Campus",
+                    campusName: campusForm.campusName.trim() || "New Campus",
+                    status: "ACTIVE",
+                    _count: { students: 0, teachers: 0 },
+                };
+                const optimisticAdmin = {
+                    id: `offline_adm_${Date.now()}`,
+                    pendingSync: true,
+                    name: campusForm.adminName,
+                    email: campusForm.adminEmail,
+                    roleTitle: campusForm.roleTitle || "Principal",
+                    campusId: tempId,
+                    campusName: optimisticCampus.campusName,
+                    isApproved: true,
+                };
+                await mutateVaultSnapshot<any>(scope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              campuses: [...(prev.campuses || []), optimisticCampus],
+                              admins: [...(prev.admins || []), optimisticAdmin],
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_CAMPUS_CREATE",
+                    label: `Provision campus ${optimisticCampus.campusName}`,
+                    payload: { ...campusForm },
+                    token: session.token,
+                    clientTempId: tempId,
+                    snapshotPatches: [{ scope, key: "bootstrap" }],
+                });
+                setCampusForm({
+                    campusName: "",
+                    adminName: "",
+                    adminEmail: "",
+                    adminPassword: "",
+                    roleTitle: "Principal",
+                });
+                showToast("Campus provisioned offline & queued for cloud sync.");
+                return;
+            }
             await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
                 method: "POST",
                 token: session.token,
@@ -263,14 +355,41 @@ export function DirectorDashboard({
     const handleRenameCampus = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!renameTarget || !renameTarget.name.trim()) return;
+        const cleanName = renameTarget.name.trim();
+        const targetId = renameTarget.id;
+        const offlineNow = !isOnline || (typeof navigator !== "undefined" && navigator.onLine === false);
         try {
+            if (offlineNow || String(targetId).startsWith("offline_")) {
+                await mutateVaultSnapshot<any>(scope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              campuses: (prev.campuses || []).map((c: any) =>
+                                  c.id === targetId ? { ...c, name: cleanName, campusName: cleanName } : c
+                              ),
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_RENAME_CAMPUS",
+                    label: `Rename campus to ${cleanName}`,
+                    payload: { campusId: targetId, campusName: cleanName },
+                    token: session.token,
+                    snapshotPatches: [{ scope, key: "bootstrap" }],
+                });
+                showToast("Campus renamed offline & queued for sync.");
+                setRenameTarget(null);
+                return;
+            }
             await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
                 method: "POST",
                 token: session.token,
                 body: JSON.stringify({
                     action: "RENAME_CAMPUS",
-                    campusId: renameTarget.id,
-                    campusName: renameTarget.name.trim(),
+                    campusId: targetId,
+                    campusName: cleanName,
                 }),
             });
             showToast("Campus renamed.");
@@ -283,7 +402,34 @@ export function DirectorDashboard({
 
     const handleToggleCampusStatus = async (campusId: string) => {
         setTogglingCampusId(campusId);
+        const offlineNow = !isOnline || (typeof navigator !== "undefined" && navigator.onLine === false);
         try {
+            if (offlineNow || String(campusId).startsWith("offline_")) {
+                await mutateVaultSnapshot<any>(scope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              campuses: (prev.campuses || []).map((c: any) =>
+                                  c.id === campusId
+                                      ? { ...c, status: c.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" }
+                                      : c
+                              ),
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_CAMPUS_TOGGLE",
+                    label: "Toggle campus active status",
+                    payload: { campusId },
+                    token: session.token,
+                    snapshotPatches: [{ scope, key: "bootstrap" }],
+                });
+                setConfirmToggleCampus(null);
+                showToast("Campus status updated offline & queued for sync.");
+                return;
+            }
             await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
                 method: "PATCH",
                 token: session.token,
@@ -322,7 +468,64 @@ export function DirectorDashboard({
             return;
         }
         setSendingNotice(true);
+        const offlineNow = !isOnline || (typeof navigator !== "undefined" && navigator.onLine === false);
         try {
+            if (offlineNow) {
+                let stagedBlobId: string | undefined;
+                if (noticeFile) {
+                    const staged = await stageFileInOfflineBlobs({
+                        scope,
+                        file: noticeFile,
+                        kind: "OUTBOX_UPLOAD",
+                    });
+                    stagedBlobId = staged.blobId;
+                }
+                const tempId = `offline_dir_notice_${Date.now()}`;
+                const optimisticNotice = {
+                    id: tempId,
+                    pendingSync: true,
+                    title: noticeTitle.trim(),
+                    content: noticeBody.trim(),
+                    senderName: session.user.name || "School Director",
+                    targetAdminIds: selectedAdminUserIds,
+                    targetAdmins: targetAdminsList.filter((a) =>
+                        selectedAdminUserIds.includes(a.userId)
+                    ),
+                    fileName: noticeFile?.name || null,
+                    fileSize: noticeFile?.size || null,
+                    createdAt: new Date().toISOString(),
+                };
+                await mutateVaultSnapshot<any>(scope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              announcements: [optimisticNotice, ...(prev.announcements || [])],
+                          }
+                        : prev
+                );
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_ANNOUNCEMENT_CREATE",
+                    label: `Send circular "${noticeTitle.trim()}"`,
+                    payload: {
+                        title: noticeTitle.trim(),
+                        content: noticeBody.trim(),
+                        targetAdminIds: selectedAdminUserIds,
+                        ...(stagedBlobId ? { stagedBlobId } : {}),
+                    },
+                    token: session.token,
+                    clientTempId: tempId,
+                    attachmentBlobIds: stagedBlobId ? [stagedBlobId] : undefined,
+                    snapshotPatches: [{ scope, key: "bootstrap" }],
+                });
+                setNoticeTitle("");
+                setNoticeBody("");
+                setNoticeFile(null);
+                showToast("Executive circular saved offline & queued to send automatically.");
+                return;
+            }
+
             let attachmentMeta: any = null;
             if (noticeFile) {
                 const pres = await portalFetch<any>(
@@ -333,29 +536,21 @@ export function DirectorDashboard({
                         body: JSON.stringify({
                             fileName: noticeFile.name,
                             fileSize: noticeFile.size,
+                            supportsBlobFailover: true,
                         }),
                     }
                 );
-                const putUrl = resolveAbsolutePortalUrl(pres.signedUrl);
-                const putRes = await runtimeFetch(putUrl, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": noticeFile.type || "application/octet-stream",
-                        ...(pres.signedUrl.startsWith("/") || putUrl.includes("/local-upload")
-                            ? { Authorization: `Bearer ${session.token}` }
-                            : {}),
-                    },
-                    body: noticeFile,
+                const finalPath = await uploadFileWithPresignedSlot({
+                    provider: pres.provider,
+                    slot: pres,
+                    file: noticeFile,
+                    token: session.token,
+                    context: "announcement",
+                    route: "/api/director/announcements/presigned",
                 });
-                if (!putRes.ok) throw new Error("Failed to upload circular attachment.");
-                let finalPath = pres.storagePath;
-                if (putRes.headers.get("content-type")?.includes("application/json")) {
-                    const j = await putRes.json().catch(() => null);
-                    if (j?.storagePath) finalPath = j.storagePath;
-                }
                 attachmentMeta = {
                     storagePath: finalPath,
-                    fileUrl: pres.signedUrl,
+                    fileUrl: finalPath || pres.signedUrl,
                     fileName: noticeFile.name,
                     fileSize: noticeFile.size,
                     mimeType: noticeFile.type || "application/octet-stream",
@@ -380,7 +575,13 @@ export function DirectorDashboard({
             showToast("Executive circular sent to selected Campus Administrators.");
             void loadBootstrap(true);
         } catch (err: any) {
-            showToast(err?.message || "Failed to send circular.");
+            showToast(
+                sanitizeClientUploadError({
+                    error: err,
+                    fileSizeBytes: noticeFile?.size ?? null,
+                    context: "announcement",
+                })
+            );
         } finally {
             setSendingNotice(false);
         }
@@ -388,7 +589,34 @@ export function DirectorDashboard({
 
     const handleDeleteCircular = async (announcementId: string) => {
         setDeletingNoticeId(announcementId);
+        const offlineNow = !isOnline || (typeof navigator !== "undefined" && navigator.onLine === false);
         try {
+            if (offlineNow || String(announcementId).startsWith("offline_")) {
+                await mutateVaultSnapshot<any>(scope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              announcements: (prev.announcements || []).filter(
+                                  (a: any) => a.id !== announcementId
+                              ),
+                          }
+                        : prev
+                );
+                if (!String(announcementId).startsWith("offline_")) {
+                    await uniportSyncEngine.enqueueAndMaybeSync({
+                        userId: session.user.id,
+                        role: session.user.role,
+                        action: "DIRECTOR_ANNOUNCEMENT_DELETE",
+                        label: "Delete executive circular",
+                        payload: { announcementId },
+                        token: session.token,
+                        snapshotPatches: [{ scope, key: "bootstrap" }],
+                    });
+                }
+                setConfirmDeleteNotice(null);
+                showToast("Circular deleted offline & queued for sync.");
+                return;
+            }
             await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
                 method: "POST",
                 token: session.token,
@@ -415,6 +643,12 @@ export function DirectorDashboard({
             label: "Announcements",
             icon: <Megaphone className="w-4 h-4" />,
             badge: announcements.length || undefined,
+        },
+        {
+            id: "notifications",
+            label: "Notifications",
+            icon: <Bell className="w-4 h-4" />,
+            badge: notifUnread || undefined,
         },
         {
             id: "campuses",
@@ -467,21 +701,37 @@ export function DirectorDashboard({
         },
     ];
 
-    const sessionForShell: PortalSessionState = profileOverride
-        ? {
-            ...session,
-            user: {
-                ...session.user,
-                name: profileOverride.name ?? session.user.name,
-                email: profileOverride.email ?? session.user.email,
-                ...(profileOverride.mustChangePassword !== undefined
-                    ? { mustChangePassword: profileOverride.mustChangePassword }
-                    : {}),
-            },
-        }
-        : session;
+    const sessionForShell: PortalSessionState = {
+        ...session,
+        user: {
+            ...session.user,
+            ...(profileOverride
+                ? {
+                    name: profileOverride.name ?? session.user.name,
+                    email: profileOverride.email ?? session.user.email,
+                    ...(profileOverride.mustChangePassword !== undefined
+                        ? { mustChangePassword: profileOverride.mustChangePassword }
+                        : {}),
+                }
+                : {}),
+        },
+        ...(data?.group
+            ? {
+                school: {
+                    ...session.school,
+                    schoolName: data.group.name || session.school?.schoolName,
+                    groupName: data.group.name || session.school?.groupName,
+                    subdomain: data.group.subdomain || session.school?.subdomain,
+                    logoUrl: data.group.logoUrl ?? session.school?.logoUrl,
+                },
+            }
+            : {}),
+    };
 
-    const oversightSections: DirectorOversightSection[] = [
+    const resolvedAnalyticsTab = activeTab.startsWith("analytics_")
+        ? (activeTab.replace("analytics_", "") as "students" | "academics" | "cbt" | "reports" | "staff")
+        : undefined;
+    const oversightSectionsList: DirectorOversightSection[] = [
         "admins",
         "teachers",
         "approvals",
@@ -492,15 +742,8 @@ export function DirectorDashboard({
         "analytics",
         "settings",
     ];
-    const resolvedAnalyticsTab = activeTab.startsWith("analytics_")
-        ? (activeTab.replace("analytics_", "") as "students" | "academics" | "cbt" | "reports" | "staff")
-        : undefined;
-    const oversightSection: DirectorOversightSection | null = activeTab.startsWith("analytics")
-        ? "analytics"
-        : oversightSections.includes(activeTab as DirectorOversightSection)
-            ? (activeTab as DirectorOversightSection)
-            : null;
-    const isOversightTab = Boolean(oversightSection);
+    const keepAliveTabKey = activeTab.startsWith("analytics") ? "analytics" : activeTab;
+    const { visitedIds } = useVisitedTabs(keepAliveTabKey, scope);
 
     return (
         <UnifiedShellLayout
@@ -509,8 +752,8 @@ export function DirectorDashboard({
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            unreadNotificationsCount={summary.pendingAdminApprovals || 0}
-            onOpenNotifications={() => setActiveTab("approvals")}
+            unreadNotificationsCount={notifUnread || summary.pendingAdminApprovals || 0}
+            onOpenNotifications={() => setActiveTab("notifications")}
             onProfileUpdated={(updated) => setProfileOverride(updated)}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -518,13 +761,12 @@ export function DirectorDashboard({
             {toastMsg && (
                 <div
                     role="status"
-                    className={`fixed top-4 right-4 z-[140] max-w-md px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl flex items-center gap-2 ${
-                        /fail|error|invalid|cannot|not assigned|required|already exists|warning|denied/i.test(
-                            toastMsg
-                        )
-                            ? "bg-rose-50 dark:bg-rose-950/90 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200"
-                            : "bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200"
-                    }`}
+                    className={`fixed top-4 right-4 z-[140] max-w-md px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl flex items-center gap-2 ${/fail|error|invalid|cannot|not assigned|required|already exists|warning|denied/i.test(
+                        toastMsg
+                    )
+                        ? "bg-rose-50 dark:bg-rose-950/90 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200"
+                        : "bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200"
+                        }`}
                 >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{toastMsg}</span>
@@ -532,9 +774,7 @@ export function DirectorDashboard({
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading executive directorate...
-                </div>
+                <SectionSkeleton variant="overview" label="Loading Executive Directorate" />
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
@@ -543,7 +783,8 @@ export function DirectorDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {activeTab === "overview" && (() => {
+                    <KeepAlivePanel id="overview" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        {(() => {
                         const groupName =
                             data?.group?.name || session.school?.groupName || "Executive Directorate";
                         const groupSubdomain =
@@ -559,53 +800,65 @@ export function DirectorDashboard({
 
                         return (
                             <div className="space-y-8 pb-6">
-                                {/* Header matching Web /director */}
-                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-sky-500/15 dark:text-sky-300 border border-primary/20 dark:border-sky-400/30">
-                                                Executive Governance
-                                            </span>
-                                            <span className="text-xs font-mono font-medium text-slate-500 dark:text-slate-400">
-                                                {groupSubdomain}.schmgtportal.com
-                                            </span>
-                                        </div>
-                                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                                            {groupName}
-                                        </h1>
-                                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                                            Cross-campus institutional dashboard overseeing {campuses.length} operational{" "}
-                                            {campuses.length === 1 ? "campus" : "campuses"}.
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                                        <button
-                                            type="button"
-                                            disabled={refreshing || !isOnline}
-                                            onClick={() => void loadBootstrap(true)}
-                                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1224] text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                                        >
-                                            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                                            Sync
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("settings")}
-                                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1224] text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
-                                        >
-                                            <Settings className="w-3.5 h-3.5" />
-                                            Platform Branding
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("campuses")}
-                                            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95 shadow-sm"
-                                        >
-                                            <Plus className="w-3.5 h-3.5" />
-                                            Manage Campuses
-                                        </button>
-                                    </div>
-                                </div>
+                                {/* Executive Hero Command Banner matching other UniPort roles */}
+                                <DirectorSectionHero
+                                    badge="Executive Governance"
+                                    badgeIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                                    extraBadges={
+                                        <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
+                                            {groupSubdomain}.schmgtportal.com
+                                        </span>
+                                    }
+                                    title={`Welcome back, ${sessionForShell.user.name || "Director"}`}
+                                    subtitle={`${groupName} Command Center • Oversee ${campuses.length} operational ${campuses.length === 1 ? "campus" : "campuses"}, staff directories, and cross-campus academics.`}
+                                    metaPills={
+                                        <>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700">
+                                                <Building2 className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                <span>
+                                                    Campuses: {campuses.length} / {maxCampuses}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700">
+                                                <Users className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                <span>Staff: {totalTeachers.toLocaleString()}</span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                                <GraduationCap className="h-3.5 w-3.5" />
+                                                <span>Enrollment: {totalStudents.toLocaleString()} Students</span>
+                                            </div>
+                                        </>
+                                    }
+                                    actions={
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={refreshing || !isOnline}
+                                                onClick={() => void loadBootstrap(true)}
+                                                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
+                                            >
+                                                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                                                Sync
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("settings")}
+                                                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
+                                            >
+                                                <Settings className="w-3.5 h-3.5 text-primary dark:text-sky-400" />
+                                                Platform Branding
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("campuses")}
+                                                className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95 shadow-sm transition-opacity"
+                                            >
+                                                <Plus className="w-3.5 h-3.5" />
+                                                Manage Campuses
+                                            </button>
+                                        </>
+                                    }
+                                />
 
                                 {/* Welcome Banner for Zero-Campus Groups */}
                                 {campuses.length === 0 && (
@@ -867,8 +1120,8 @@ export function DirectorDashboard({
                                                                     <td className="py-3.5 px-4 text-center">
                                                                         <span
                                                                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${c.status === "ACTIVE"
-                                                                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                                                                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
+                                                                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                                                                : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
                                                                                 }`}
                                                                         >
                                                                             {c.status}
@@ -931,8 +1184,8 @@ export function DirectorDashboard({
                                                                 </div>
                                                                 <span
                                                                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.status === "ACTIVE"
-                                                                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                                                            : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                                                        : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
                                                                         }`}
                                                                 >
                                                                     {c.status}
@@ -1155,8 +1408,10 @@ export function DirectorDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {activeTab === "campuses" && (() => {
+                    <KeepAlivePanel id="campuses" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        {(() => {
                         const quotaReached = campuses.length >= maxCampuses;
                         const PRESET_CAMPUSES = [
                             "Primary Section",
@@ -1170,27 +1425,56 @@ export function DirectorDashboard({
 
                         return (
                             <div className="space-y-6 text-xs pb-12">
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3">
-                                    <div>
-                                        <h3 className="text-sm font-black">Campus Licensing Quota</h3>
-                                        <p className="text-slate-500">
-                                            {campuses.length} of {maxCampuses} licensed campuses provisioned
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="font-black text-sm tabular-nums">
-                                            {campuses.length}/{maxCampuses}
-                                        </span>
-                                        <div className="w-40 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                            <div
-                                                className="h-full bg-primary transition-all"
-                                                style={{
-                                                    width: `${Math.min(100, Math.round((campuses.length / Math.max(1, maxCampuses)) * 100))}%`,
-                                                }}
-                                            />
+                                <DirectorSectionHero
+                                    badge="Campus Infrastructure"
+                                    badgeIcon={<Building2 className="h-3.5 w-3.5" />}
+                                    title="Campuses & Branch Management"
+                                    subtitle={`Provision new school branches, manage campus administrator assignments, and inspect any campus portal (${campuses.length} of ${maxCampuses} slots used).`}
+                                    metaPills={
+                                        <>
+                                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                                Licensed Slots: {campuses.length} / {maxCampuses}
+                                            </span>
+                                            <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                                Active Branches: {campuses.filter((c) => c.status === "ACTIVE").length}
+                                            </span>
+                                        </>
+                                    }
+                                    actions={
+                                        <button
+                                            type="button"
+                                            disabled={refreshing || !isOnline}
+                                            onClick={() => void loadBootstrap(true)}
+                                            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
+                                        >
+                                            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Sync
+                                        </button>
+                                    }
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <p className="text-xs font-black text-slate-800 dark:text-slate-100">
+                                                Campus Licensing Quota
+                                            </p>
+                                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                {campuses.length} of {maxCampuses} licensed campuses provisioned
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="font-black text-sm tabular-nums text-slate-900 dark:text-white">
+                                                {campuses.length}/{maxCampuses}
+                                            </span>
+                                            <div className="w-44 h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                <div
+                                                    className="h-full bg-primary transition-all"
+                                                    style={{
+                                                        width: `${Math.min(100, Math.round((campuses.length / Math.max(1, maxCampuses)) * 100))}%`,
+                                                    }}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                </DirectorSectionHero>
 
                                 {quotaReached && (
                                     <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-3 text-amber-800 dark:text-amber-200">
@@ -1227,11 +1511,10 @@ export function DirectorDashboard({
                                                 onClick={() =>
                                                     setCampusForm((p) => ({ ...p, campusName: preset }))
                                                 }
-                                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                                                    campusForm.campusName === preset
-                                                        ? "bg-primary text-white border-primary"
-                                                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-primary/40"
-                                                }`}
+                                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${campusForm.campusName === preset
+                                                    ? "bg-primary text-white border-primary"
+                                                    : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-primary/40"
+                                                    }`}
                                             >
                                                 {preset}
                                             </button>
@@ -1329,11 +1612,10 @@ export function DirectorDashboard({
                                                         </p>
                                                     </div>
                                                     <span
-                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                                            c.status === "ACTIVE"
-                                                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                                                : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                                                        }`}
+                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${c.status === "ACTIVE"
+                                                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                                            : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                                            }`}
                                                     >
                                                         {c.status}
                                                     </span>
@@ -1451,11 +1733,10 @@ export function DirectorDashboard({
                                                                 status: c.status,
                                                             })
                                                         }
-                                                        className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${
-                                                            c.status === "ACTIVE"
-                                                                ? "border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400"
-                                                                : "bg-emerald-600 text-white"
-                                                        }`}
+                                                        className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 ${c.status === "ACTIVE"
+                                                            ? "border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400"
+                                                            : "bg-emerald-600 text-white"
+                                                            }`}
                                                     >
                                                         <Power className="w-3 h-3" />
                                                         {c.status === "ACTIVE" ? "Deactivate" : "Activate"}
@@ -1468,8 +1749,10 @@ export function DirectorDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {activeTab === "announcements" && (() => {
+                    <KeepAlivePanel id="announcements" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        {(() => {
                         const groupedRecipients = targetAdminsList.reduce<Record<string, any[]>>(
                             (acc, admin) => {
                                 const cName = admin.campusName || "Main Campus";
@@ -1507,6 +1790,35 @@ export function DirectorDashboard({
 
                         return (
                             <div className="space-y-6 text-xs pb-12">
+                                <DirectorSectionHero
+                                    badge="Executive Communications"
+                                    badgeIcon={<Megaphone className="h-3.5 w-3.5" />}
+                                    title="Executive Circulars & Announcements"
+                                    subtitle="Broadcast official directives and attached policy documents directly to selected Campus Administrators across your institution."
+                                    metaPills={
+                                        <>
+                                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                                Sent Circulars: {announcements.length}
+                                            </span>
+                                            <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                                Admin Recipients: {targetAdminsList.length}
+                                            </span>
+                                        </>
+                                    }
+                                    actions={
+                                        <button
+                                            type="button"
+                                            disabled={refreshing || !isOnline}
+                                            onClick={() => {
+                                                void loadBootstrap(true);
+                                                void loadTargetAdmins();
+                                            }}
+                                            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
+                                        >
+                                            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Sync
+                                        </button>
+                                    }
+                                />
                                 <form
                                     onSubmit={(e) => void handleSendExecutiveBroadcast(e)}
                                     className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-4 shadow-sm"
@@ -1578,17 +1890,16 @@ export function DirectorDashboard({
                                                                                 setSelectedAdminUserIds((prev) =>
                                                                                     checked
                                                                                         ? prev.filter(
-                                                                                              (id) =>
-                                                                                                  id !== a.userId
-                                                                                          )
+                                                                                            (id) =>
+                                                                                                id !== a.userId
+                                                                                        )
                                                                                         : [...prev, a.userId]
                                                                                 )
                                                                             }
-                                                                            className={`px-2.5 py-1 rounded-lg border font-semibold ${
-                                                                                checked
-                                                                                    ? "bg-primary text-white border-primary"
-                                                                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
-                                                                            }`}
+                                                                            className={`px-2.5 py-1 rounded-lg border font-semibold ${checked
+                                                                                ? "bg-primary text-white border-primary"
+                                                                                : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                                                                }`}
                                                                         >
                                                                             {a.name} ({a.roleTitle || "Admin"})
                                                                         </button>
@@ -1615,11 +1926,10 @@ export function DirectorDashboard({
                                             const f = e.dataTransfer?.files?.[0] || null;
                                             handlePickNoticeFile(f);
                                         }}
-                                        className={`rounded-xl border-2 border-dashed p-3.5 transition-colors flex flex-wrap items-center justify-between gap-3 ${
-                                            noticeDragging
-                                                ? "border-primary bg-primary/5"
-                                                : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40"
-                                        }`}
+                                        className={`rounded-xl border-2 border-dashed p-3.5 transition-colors flex flex-wrap items-center justify-between gap-3 ${noticeDragging
+                                            ? "border-primary bg-primary/5"
+                                            : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40"
+                                            }`}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <Paperclip className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1745,11 +2055,10 @@ export function DirectorDashboard({
                                                             return (
                                                                 <span
                                                                     key={rec.id}
-                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
-                                                                        isRead
-                                                                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                                                                            : "bg-slate-50 dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700"
-                                                                    }`}
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${isRead
+                                                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                                                        : "bg-slate-50 dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700"
+                                                                        }`}
                                                                 >
                                                                     <UserCheck className="w-2.5 h-2.5" />
                                                                     {rec.name} ({rec.campusName}) ·{" "}
@@ -1830,21 +2139,35 @@ export function DirectorDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {isOversightTab && oversightSection && (
-                        <DirectorOversightWorkspace
-                            section={oversightSection}
-                            initialAnalyticsTab={resolvedAnalyticsTab}
+                    <KeepAlivePanel id="notifications" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        <InAppNotificationCenter
                             session={session}
-                            data={data}
-                            onReloadBootstrap={() => void loadBootstrap(true)}
-                            onSchoolBrandingUpdated={onSchoolBrandingUpdated}
                             onOpenDocument={handleOpenDocument}
-                            onNavigateTab={setActiveTab}
-                            onToast={showToast}
-                            onInspectCampus={(c) => setInspectCampus(c)}
+                            onUnreadCountChanged={setNotifUnread}
+                            onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
-                    )}
+                    </KeepAlivePanel>
+
+                    {oversightSectionsList.map((sec) => (
+                        <KeepAlivePanel key={sec} id={sec} activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                            <DirectorOversightWorkspace
+                                section={sec}
+                                initialAnalyticsTab={
+                                    sec === "analytics" ? resolvedAnalyticsTab || "students" : undefined
+                                }
+                                session={session}
+                                data={data}
+                                onReloadBootstrap={() => void loadBootstrap(true)}
+                                onSchoolBrandingUpdated={onSchoolBrandingUpdated}
+                                onOpenDocument={handleOpenDocument}
+                                onNavigateTab={setActiveTab}
+                                onToast={showToast}
+                                onInspectCampus={(c) => setInspectCampus(c)}
+                            />
+                        </KeepAlivePanel>
+                    ))}
                 </div>
             )}
 
@@ -1874,11 +2197,10 @@ export function DirectorDashboard({
                                 type="button"
                                 disabled={togglingCampusId === confirmToggleCampus.id}
                                 onClick={() => void handleToggleCampusStatus(confirmToggleCampus.id)}
-                                className={`px-4 py-2 rounded-xl text-white font-bold inline-flex items-center gap-1.5 ${
-                                    confirmToggleCampus.status === "ACTIVE"
-                                        ? "bg-rose-600 hover:bg-rose-700"
-                                        : "bg-emerald-600 hover:bg-emerald-700"
-                                }`}
+                                className={`px-4 py-2 rounded-xl text-white font-bold inline-flex items-center gap-1.5 ${confirmToggleCampus.status === "ACTIVE"
+                                    ? "bg-rose-600 hover:bg-rose-700"
+                                    : "bg-emerald-600 hover:bg-emerald-700"
+                                    }`}
                             >
                                 {togglingCampusId === confirmToggleCampus.id && (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

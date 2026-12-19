@@ -121,6 +121,7 @@ export default function MarketingPage() {
                   "@type": "Organization",
                   "@id": "#organization",
                   name: "GenAlpha EdTech Solution LTD",
+                  email: "genalphaedtechltd@gmail.com",
                   url: "https://schmgtportal.com",
                   logo: "https://schmgtportal.com/schmgt_logo.png",
                 },

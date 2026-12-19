@@ -4,6 +4,7 @@ import {
     ADMIN_ROLE_PRESETS,
     buildSampleTeachersCsvBlob,
     buildSampleTeachersXlsxBlob,
+    buildStructuredSubjectAllocations,
     formatDateDdMmmYyyy,
     getInitials,
     groupTeacherSubjects,
@@ -58,6 +59,62 @@ describe("staffUtils UI & formatting helpers", () => {
                 classesLabel: "S.S.S. 1 Science",
             },
         ]);
+    });
+
+    it("builds naturally sorted structured subject allocations across admin and director shapes", () => {
+        const structured = buildStructuredSubjectAllocations([
+            {
+                subject: { name: "ICT" },
+                class: { name: "Year 12" },
+                classArm: { name: "Sapphire" },
+            },
+            {
+                subject: { name: "ICT" },
+                class: { name: "Year 7" },
+                classArm: { name: "Emerald" },
+            },
+            {
+                subject: { name: "ICT" },
+                class: { name: "Year 7" },
+                classArm: { name: "Beryl" },
+            },
+            {
+                subject: { name: "ICT" },
+                class: { name: "Year 8" },
+                classArm: { name: "Ruby" },
+            },
+            {
+                subject: { name: "ICT" },
+                class: { name: "Year 9" },
+                classArm: { name: "Diamond" },
+            },
+            {
+                subjectName: "Mathematics",
+                className: "Year 7",
+                classArmName: "",
+            },
+        ]);
+
+        expect(structured).toHaveLength(2);
+        expect(structured[0]).toMatchObject({
+            subjectName: "ICT",
+            totalPlacements: 5,
+            inlineSummary: "Year 7 (2), Year 8 +2 classes",
+        });
+        expect(structured[0]?.classGroups.map((cg) => cg.className)).toEqual([
+            "Year 7",
+            "Year 8",
+            "Year 9",
+            "Year 12",
+        ]);
+        expect(structured[0]?.classGroups[0]?.arms).toEqual(["Beryl", "Emerald"]);
+
+        expect(structured[1]).toMatchObject({
+            subjectName: "Mathematics",
+            totalPlacements: 1,
+            inlineSummary: "Year 7",
+        });
+        expect(structured[1]?.classGroups[0]?.wholeClass).toBe(true);
     });
 
     it("provides Web admin role presets", () => {

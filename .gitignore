@@ -27,11 +27,23 @@ out/
 build
 dist
 
+# Signing Secrets & Private Keystores (NEVER commit)
+keystore.properties
+signing-secrets.json
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.key
+
 
 # Debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+hs_err_pid*.log
+replay_pid*.log
+.vscode/
 
 # Misc
 .DS_Store

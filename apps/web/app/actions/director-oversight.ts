@@ -163,6 +163,7 @@ export async function getDirectorBroadsheetData(params: {
     classId?: string;
     armId?: string;
     includePending?: boolean;
+    includeLogoData?: boolean;
 }) {
     try {
         const { group } = await authenticateDirector();

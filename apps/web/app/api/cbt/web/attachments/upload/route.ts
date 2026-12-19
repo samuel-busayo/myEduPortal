@@ -5,18 +5,27 @@ import {
     MAX_CBT_ATTACHMENT_BYTES,
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
+import { reportAndSanitizeStorageFailure } from "@/lib/storage-alerts";
 
 export async function PUT(req: Request) {
+    let schoolIdForAlert: string | null = null;
+    let userIdForAlert: string | null = null;
+    let fileNameForAlert: string | null = null;
+
     try {
         const auth = await authenticateWebCbtStudent(req);
         if (!auth.ok) {
             return NextResponse.json({ error: auth.error }, { status: auth.status });
         }
 
+        schoolIdForAlert = auth.student.schoolId;
+        userIdForAlert = auth.student.id;
+
         const { searchParams } = new URL(req.url);
         const examId = searchParams.get("examId");
         const studentId = searchParams.get("studentId");
         const fileName = searchParams.get("fileName");
+        fileNameForAlert = fileName;
 
         if (!examId || !fileName) {
             return NextResponse.json({ error: "Missing parameters." }, { status: 400 });
@@ -52,10 +61,17 @@ export async function PUT(req: Request) {
         });
 
         if (!uploadedUrl) {
-            return NextResponse.json(
-                { error: "Storage upload unavailable." },
-                { status: 500 }
-            );
+            const safeMessage = await reportAndSanitizeStorageFailure({
+                error: "Primary and backup attachment storage returned empty URL",
+                provider: "supabase",
+                route: "/api/cbt/web/attachments/upload",
+                context: "cbt",
+                schoolId: auth.student.schoolId,
+                userId: auth.student.id,
+                fileName,
+                fileSizeBytes: arrayBuffer.byteLength,
+            });
+            return NextResponse.json({ error: safeMessage }, { status: 503 });
         }
 
         let publicUrl = uploadedUrl;
@@ -70,9 +86,16 @@ export async function PUT(req: Request) {
             { status: 200 }
         );
     } catch (error) {
-        const message =
-            error instanceof Error ? error.message : "Failed to upload attachment.";
-        return NextResponse.json({ error: message }, { status: 500 });
+        const safeMessage = await reportAndSanitizeStorageFailure({
+            error,
+            provider: "supabase",
+            route: "/api/cbt/web/attachments/upload",
+            context: "cbt",
+            schoolId: schoolIdForAlert,
+            userId: userIdForAlert,
+            fileName: fileNameForAlert,
+        });
+        return NextResponse.json({ error: safeMessage }, { status: 503 });
     }
 }
 

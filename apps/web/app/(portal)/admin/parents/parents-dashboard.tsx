@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ParentsTable } from "./parents-table";
 import { CopyLinkWidget } from "./copy-link-widget";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface ParentsDashboardProps {
     schoolName: string;
@@ -69,21 +70,26 @@ export function ParentsDashboard({
     return (
         <div className="space-y-6">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        School Guardians &amp; Family Links
-                    </span>
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-                        Parent &amp; Guardian Directory
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
+            <PortalHeroHeader
+                badge="School Guardians & Family Links"
+                title="Parent & Guardian Directory"
+                subtitle={
+                    <>
                         Manage registered parent portal accounts, student-guardian links, and onboarding links for{" "}
                         <span className="font-bold text-primary">{schoolName}</span>.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 self-start lg:self-center shrink-0">
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Registered Parents: {stats.totalParents}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Linked Wards: {stats.totalLinkedChildren}
+                        </span>
+                    </>
+                }
+                actions={
                     <Button
                         asChild
                         size="sm"
@@ -96,8 +102,8 @@ export function ParentsDashboard({
                             <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </Button>
-                </div>
-            </div>
+                }
+            />
 
             {/* Summary KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

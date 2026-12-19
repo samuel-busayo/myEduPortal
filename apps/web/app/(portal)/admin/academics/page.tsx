@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { AcademicsTabs } from "./academics-tabs";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -88,45 +89,40 @@ export default async function AcademicsPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Academics
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Academic Setup &amp; Curriculum
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+            <PortalHeroHeader
+                badge="Academics"
+                title="Academic Setup & Curriculum"
+                subtitle={
+                    <>
                         Configure academic sessions, term calendars, class structures, and subject allocations for{" "}
                         <span className="font-bold text-primary">
                             {school?.name || "your school"}
                             {school?.campusName ? ` (${school.campusName})` : ""}
                         </span>
                         .
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-                    <span
-                        className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-lg border ${
-                            activeSession
-                                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                                : "bg-amber-50 border-amber-200 text-amber-800"
-                        }`}
-                    >
-                        Session: {activeSession ? activeSession.name : "None Active"}
-                    </span>
-                    <span
-                        className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-lg border ${
-                            activeTerm
-                                ? "bg-sky-50 border-sky-200 text-sky-800"
-                                : "bg-amber-50 border-amber-200 text-amber-800"
-                        }`}
-                    >
-                        Term: {activeTerm ? activeTerm.name : "None Active"}
-                    </span>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span
+                            className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl border ${activeSession
+                                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                    : "bg-amber-50 border-amber-200 text-amber-800"
+                                }`}
+                        >
+                            Session: {activeSession ? activeSession.name : "None Active"}
+                        </span>
+                        <span
+                            className={`inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-xl border ${activeTerm
+                                    ? "bg-sky-50 border-sky-200 text-sky-800"
+                                    : "bg-amber-50 border-amber-200 text-amber-800"
+                                }`}
+                        >
+                            Term: {activeTerm ? activeTerm.name : "None Active"}
+                        </span>
+                    </>
+                }
+            />
 
             {/* 4-Card KPI Structural Summary Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -20,6 +20,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDirectorDashboardData } from "@/app/actions/director";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const metadata = {
     title: "Executive Overview | Director Portal",
@@ -52,40 +53,50 @@ export default async function DirectorDashboardPage() {
 
     return (
         <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
-            {/* Top Executive Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/60">
-                <div>
-                    <div className="flex items-center gap-2.5">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                            Executive Governance
-                        </span>
-                        <span className="text-xs text-muted-foreground font-mono">
-                            {group.subdomain}.schmgtportal.com
-                        </span>
-                    </div>
-                    <h1 className="text-3xl font-extrabold tracking-tight mt-1.5 text-foreground">
-                        {group.name}
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Cross-campus institutional dashboard overseeing {kpis.totalCampuses} operational {kpis.totalCampuses === 1 ? "campus" : "campuses"}.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <Button asChild variant="outline" className="h-10 rounded-xl">
-                        <Link href="/director/settings">
-                            <Settings className="w-4 h-4 mr-2" />
-                            Platform Branding
-                        </Link>
-                    </Button>
-                    <Button asChild className="h-10 rounded-xl shadow-sm">
-                        <Link href="/director/campuses">
-                            <Plus className="w-4 h-4 mr-2" />
-                            Manage Campuses
-                        </Link>
-                    </Button>
-                </div>
-            </div>
+            {/* Top Executive Hero Header */}
+            <PortalHeroHeader
+                badge="Executive Governance"
+                badgeIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                extraBadges={
+                    <span className="text-xs text-muted-foreground font-mono">
+                        {group.subdomain}.schmgtportal.com
+                    </span>
+                }
+                title={group.name}
+                subtitle={`Cross-campus institutional dashboard overseeing ${kpis.totalCampuses} operational ${kpis.totalCampuses === 1 ? "campus" : "campuses"}.`}
+                metaPills={
+                    <>
+                        <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <Building2 className="h-3.5 w-3.5 text-primary" />
+                            <span>Campuses: {kpis.totalCampuses} / {kpis.maxCampuses}</span>
+                        </div>
+                        <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <Users className="h-3.5 w-3.5 text-primary" />
+                            <span>Staff: {kpis.totalTeachers.toLocaleString()}</span>
+                        </div>
+                        <div className="px-3 py-1.5 rounded-xl bg-primary/5 border border-primary/20 text-xs font-bold text-primary flex items-center gap-1.5">
+                            <GraduationCap className="h-3.5 w-3.5" />
+                            <span>Enrollment: {kpis.totalStudents.toLocaleString()} Students</span>
+                        </div>
+                    </>
+                }
+                actions={
+                    <>
+                        <Button asChild variant="outline" className="h-10 rounded-xl">
+                            <Link href="/director/settings">
+                                <Settings className="w-4 h-4 mr-2" />
+                                Platform Branding
+                            </Link>
+                        </Button>
+                        <Button asChild className="h-10 rounded-xl shadow-sm">
+                            <Link href="/director/campuses">
+                                <Plus className="w-4 h-4 mr-2" />
+                                Manage Campuses
+                            </Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Zero Campuses Notice / Advice Banner */}
             {campuses.length === 0 && (

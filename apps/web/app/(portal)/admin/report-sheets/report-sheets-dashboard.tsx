@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { ReportSheetTemplate } from "./report-sheet-template";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface Props {
     classes: any[];
@@ -362,39 +363,32 @@ export function ReportSheetsDashboard({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Terminal Assessment Cards
-                        </span>
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                            Promotion Benchmark: {promotionThreshold}%
-                        </span>
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Student Report Sheets
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                        Preview A4 terminal report cards, manage student and parent portal visibility, and export individual or batch PDF report booklets.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <Link
-                        href="/admin/reports"
-                        className="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs font-bold text-primary transition-colors"
-                    >
-                        Grading Logic &amp; Sheet Info →
-                    </Link>
-                    <Link
-                        href="/admin/broadsheet"
-                        className="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs font-bold text-primary transition-colors"
-                    >
-                        Master Broadsheet →
-                    </Link>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Terminal Assessment Cards"
+                extraBadges={
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                        Promotion Benchmark: {promotionThreshold}%
+                    </span>
+                }
+                title="Student Report Sheets"
+                subtitle="Preview A4 terminal report cards, manage student and parent portal visibility, and export individual or batch PDF report booklets."
+                actions={
+                    <>
+                        <Link
+                            href="/admin/reports"
+                            className="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs font-bold text-primary transition-colors"
+                        >
+                            Grading Logic &amp; Sheet Info →
+                        </Link>
+                        <Link
+                            href="/admin/broadsheet"
+                            className="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-primary/25 hover:border-primary/50 bg-white hover:bg-primary/5 text-xs font-bold text-primary transition-colors"
+                        >
+                            Master Broadsheet →
+                        </Link>
+                    </>
+                }
+            />
 
             {/* Cohort Scope & Load Card */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">

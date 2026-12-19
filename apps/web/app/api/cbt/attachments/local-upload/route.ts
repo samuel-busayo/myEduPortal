@@ -4,6 +4,7 @@ import {
     MAX_CBT_ATTACHMENT_BYTES,
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
+import { reportAndSanitizeStorageFailure } from "@/lib/storage-alerts";
 
 const CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
@@ -16,12 +17,12 @@ export async function OPTIONS() {
 }
 
 export async function PUT(req: NextRequest) {
-    try {
-        const { searchParams } = new URL(req.url);
-        const schoolId = searchParams.get("schoolId");
-        const examId = searchParams.get("examId");
-        const fileName = searchParams.get("fileName");
+    const { searchParams } = new URL(req.url);
+    const schoolId = searchParams.get("schoolId");
+    const examId = searchParams.get("examId");
+    const fileName = searchParams.get("fileName");
 
+    try {
         if (!schoolId || !examId || !fileName) {
             return NextResponse.json(
                 { error: "Missing parameters." },
@@ -58,9 +59,18 @@ export async function PUT(req: NextRequest) {
         });
 
         if (!uploadedUrl) {
+            const safeMessage = await reportAndSanitizeStorageFailure({
+                error: "Primary and backup attachment storage returned empty URL",
+                provider: "supabase",
+                route: "/api/cbt/attachments/local-upload",
+                context: "cbt",
+                schoolId,
+                fileName,
+                fileSizeBytes: arrayBuffer.byteLength,
+            });
             return NextResponse.json(
-                { error: "Storage upload unavailable." },
-                { status: 500, headers: CORS_HEADERS }
+                { error: safeMessage },
+                { status: 503, headers: CORS_HEADERS }
             );
         }
 
@@ -76,11 +86,17 @@ export async function PUT(req: NextRequest) {
             { status: 200, headers: CORS_HEADERS }
         );
     } catch (error: unknown) {
-        const message =
-            error instanceof Error ? error.message : "Failed to upload attachment.";
+        const safeMessage = await reportAndSanitizeStorageFailure({
+            error,
+            provider: "supabase",
+            route: "/api/cbt/attachments/local-upload",
+            context: "cbt",
+            schoolId,
+            fileName,
+        });
         return NextResponse.json(
-            { error: message },
-            { status: 500, headers: CORS_HEADERS }
+            { error: safeMessage },
+            { status: 503, headers: CORS_HEADERS }
         );
     }
 }

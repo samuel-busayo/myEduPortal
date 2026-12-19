@@ -14,16 +14,31 @@ import {
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import { getSharedModuleVaultScope } from "../../lib/backgroundSyncService";
+import { stageFileInOfflineBlobs } from "../../lib/offlineFiles";
+import { uniportSyncEngine } from "../../lib/offlineSync";
 import {
     MAX_ENOTE_BATCH_BYTES,
     computeENotesStats,
     detectENoteFormat,
     formatFileSize,
 } from "../../lib/parityHelpers";
-import { portalFetch, portalFetchBlob, runtimeFetch } from "../../lib/portalApi";
-import { PORTAL_ENDPOINTS, resolveAbsolutePortalUrl } from "../../lib/portalEndpoints";
+import {
+    persistPortalSnapshot,
+    portalFetch,
+    portalFetchBlob,
+    portalFetchWithVault,
+} from "../../lib/portalApi";
+import { subscribeVaultKey, subscribeVaultReconcile } from "../../lib/portalQueryStore";
+import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import {
+    sanitizeClientUploadError,
+    uploadFileWithPresignedSlot,
+} from "../../lib/portalUpload";
+import { unifiedDb } from "../../lib/unifiedDb";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+import { OfflineColdNotice, SectionSkeleton } from "./SectionSkeleton";
 
 interface StagedENoteFile {
     file: File;
@@ -113,6 +128,35 @@ export function InAppENotesManager({
     const [selectedCampusId, setSelectedCampusId] = useState(
         directorCampuses && directorCampuses.length > 0 ? "ALL" : propCampusId || ""
     );
+    const [cachedBlobSet, setCachedBlobSet] = useState<Set<string>>(() => new Set());
+    const [pinnedBlobSet, setPinnedBlobSet] = useState<Set<string>>(() => new Set());
+
+    const effectiveCampusKey = propCampusId || session.activeCampusId || session.user.schoolId || "default";
+    const enotesScope = useMemo(() => {
+        if (directorCampuses && directorCampuses.length > 0) {
+            return `director:${session.user.id}`;
+        }
+        return getSharedModuleVaultScope(session, propCampusId);
+    }, [directorCampuses, propCampusId, session]);
+    const enotesKey = useMemo(() => {
+        if (directorCampuses && directorCampuses.length > 0) {
+            return `enotes:${selectedCampusId || "ALL"}`;
+        }
+        if (session.user.role === "PARENT") {
+            return `enotes:${effectiveCampusKey}:${studentId || "all"}`;
+        }
+        return `enotes:${effectiveCampusKey}`;
+    }, [directorCampuses, effectiveCampusKey, selectedCampusId, session.user.role, studentId]);
+
+    const refreshCachedBlobFlags = useCallback(async () => {
+        try {
+            const list = await unifiedDb.listCachedBlobIds(enotesScope);
+            setCachedBlobSet(new Set(list.map((b) => b.blobId)));
+            setPinnedBlobSet(new Set(list.filter((b) => b.pinned).map((b) => b.blobId)));
+        } catch {
+            // Ignore
+        }
+    }, [enotesScope]);
 
     // Staged Upload State (Manage Mode)
     const [selectedClassId, setSelectedClassId] = useState<string>("");
@@ -332,41 +376,85 @@ export function InAppENotesManager({
     };
 
     const loadNotes = useCallback(async () => {
-        setLoading(true);
+        if (notes.length === 0) setLoading(true);
         setError(null);
         try {
             if (isDirectorOversight) {
-                const res = await portalFetch<{ notes: any[]; campuses?: any[] }>(
+                const res = await portalFetchWithVault<{ notes: any[]; campuses?: any[] }>(
+                    enotesScope,
+                    enotesKey,
                     PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
                         view: "enotes",
                         campusId: selectedCampusId === "ALL" ? undefined : selectedCampusId,
                     }),
-                    { token: session.token }
+                    { token: session.token },
+                    (fresh) => {
+                        setNotes(fresh?.notes || []);
+                        if (Array.isArray(fresh?.campuses)) {
+                            setDirectorCampusTree(fresh.campuses);
+                        }
+                    }
                 );
-                setNotes(res?.notes || []);
-                if (Array.isArray(res?.campuses)) {
-                    setDirectorCampusTree(res.campuses);
+                setNotes(res?.data?.notes || []);
+                if (Array.isArray(res?.data?.campuses)) {
+                    setDirectorCampusTree(res.data.campuses);
                 }
             } else {
-                const res = await portalFetch<{ notes: any[] }>(
+                const res = await portalFetchWithVault<{ notes: any[] }>(
+                    enotesScope,
+                    enotesKey,
                     PORTAL_ENDPOINTS.ENOTES({
                         campusId: propCampusId,
                         studentId,
                     }),
-                    { token: session.token, campusId: propCampusId }
+                    { token: session.token, campusId: propCampusId },
+                    (fresh) => {
+                        setNotes(fresh?.notes || []);
+                    }
                 );
-                setNotes(res?.notes || []);
+                setNotes(res?.data?.notes || []);
             }
+            void refreshCachedBlobFlags();
         } catch (err: any) {
-            setError(err?.message || "Failed to load E-Notes library.");
+            if (notes.length === 0) {
+                setError(err?.message || "Failed to load E-Notes library.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [isDirectorOversight, propCampusId, selectedCampusId, session.token, studentId]);
+    }, [
+        enotesKey,
+        enotesScope,
+        isDirectorOversight,
+        notes.length,
+        propCampusId,
+        refreshCachedBlobFlags,
+        selectedCampusId,
+        session.token,
+        studentId,
+    ]);
 
     useEffect(() => {
         void loadNotes();
     }, [loadNotes]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(enotesScope, enotesKey, (entry) => {
+            if (entry?.data?.notes) {
+                setNotes(entry.data.notes);
+                if (Array.isArray(entry.data.campuses)) {
+                    setDirectorCampusTree(entry.data.campuses);
+                }
+            }
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadNotes();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [enotesKey, enotesScope, loadNotes]);
 
     const addFilesToStage = useCallback(
         (incoming: FileList | File[]) => {
@@ -392,12 +480,103 @@ export function InAppENotesManager({
 
     const handleUploadSubmit = async () => {
         if (!selectedSubjectId || stagedFiles.length === 0 || armSelectionMissing) return;
+        const largestStagedSize = stagedFiles.reduce((m, pf) => Math.max(m, pf.file.size), 0);
         setUploading(true);
         setUploadError(null);
+
+        const queueOfflineEnoteUpload = async () => {
+            const stagedNotes: any[] = [];
+            const blobIds: string[] = [];
+            const optimisticItems: any[] = [];
+            const subjMeta = activeUploadSubject;
+            const clsMeta = activeUploadClass;
+
+            for (const pf of stagedFiles) {
+                const staged = await stageFileInOfflineBlobs({
+                    scope: enotesScope,
+                    file: pf.file,
+                    kind: "OUTBOX_UPLOAD",
+                });
+                blobIds.push(staged.blobId);
+                const cleanTitle = pf.title.trim() || pf.file.name.replace(/\.[^.]+$/, "");
+                const cleanDesc = pf.description.trim();
+                stagedNotes.push({
+                    stagedBlobId: staged.blobId,
+                    title: cleanTitle,
+                    description: cleanDesc,
+                    fileName: pf.file.name,
+                    fileSize: pf.file.size,
+                    mimeType: pf.file.type || "application/octet-stream",
+                });
+                const tempId = `offline_enote_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                optimisticItems.push({
+                    id: tempId,
+                    pendingSync: true,
+                    title: cleanTitle,
+                    description: cleanDesc || null,
+                    fileName: pf.file.name,
+                    fileSize: pf.file.size,
+                    mimeType: pf.file.type || "application/octet-stream",
+                    subjectId: selectedSubjectId,
+                    targetArmIds,
+                    uploaderId: session.user.id,
+                    uploaderName: session.user.name,
+                    subject: {
+                        id: selectedSubjectId,
+                        name: subjMeta?.name || "Subject",
+                        classId: clsMeta?.id || "",
+                        class: clsMeta ? { id: clsMeta.id, name: clsMeta.name, arms: clsMeta.arms || [] } : undefined,
+                    },
+                    createdAt: new Date().toISOString(),
+                });
+            }
+
+            const nextList = [...optimisticItems, ...notes];
+            setNotes(nextList);
+            await persistPortalSnapshot(enotesScope, enotesKey, { notes: nextList });
+
+            await uniportSyncEngine.enqueueAndMaybeSync({
+                userId: session.user.id,
+                role: session.user.role,
+                campusId: propCampusId || session.activeCampusId || null,
+                action: "ENOTE_CREATE",
+                label: `Upload ${stagedFiles.length} E-Note(s)`,
+                payload: {
+                    campusId: propCampusId,
+                    subjectId: selectedSubjectId,
+                    targetArmIds,
+                    notes: stagedNotes,
+                },
+                token: session.token,
+                attachmentBlobIds: blobIds,
+                snapshotPatches: [{ scope: enotesScope, key: enotesKey }],
+            });
+
+            setStagedFiles([]);
+            onToast?.(
+                `${stagedFiles.length} E-Note${stagedFiles.length > 1 ? "s" : ""} staged offline & queued to upload automatically when connected.`
+            );
+        };
+
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            try {
+                await queueOfflineEnoteUpload();
+            } catch (err: any) {
+                setUploadError(err?.message || "Could not stage E-Notes offline.");
+            } finally {
+                setUploading(false);
+            }
+            return;
+        }
+
         try {
             const presignedRes = await portalFetch<{
                 provider: string;
-                urls: Array<{ storagePath: string; signedUrl: string }>;
+                urls: Array<{
+                    storagePath: string;
+                    signedUrl: string;
+                    signedHeaders?: Record<string, string>;
+                }>;
             }>(PORTAL_ENDPOINTS.ENOTE_PRESIGNED(), {
                 method: "POST",
                 token: session.token,
@@ -406,6 +585,7 @@ export function InAppENotesManager({
                     campusId: propCampusId,
                     subjectId: selectedSubjectId,
                     targetArmIds,
+                    supportsBlobFailover: true,
                     files: stagedFiles.map((pf) => ({
                         name: pf.file.name,
                         size: pf.file.size,
@@ -427,26 +607,15 @@ export function InAppENotesManager({
                 const pf = stagedFiles[i];
                 const slot = presignedRes.urls[i];
                 if (!pf || !slot) continue;
-                const putUrl = resolveAbsolutePortalUrl(slot.signedUrl);
-                const putRes = await runtimeFetch(putUrl, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": pf.file.type || "application/octet-stream",
-                        ...(slot.signedUrl.startsWith("/") || putUrl.includes("/api/enotes/local-upload")
-                            ? { Authorization: `Bearer ${session.token}` }
-                            : {}),
-                    },
-                    body: pf.file,
+                const finalStoragePath = await uploadFileWithPresignedSlot({
+                    provider: presignedRes.provider,
+                    slot,
+                    file: pf.file,
+                    token: session.token,
+                    campusId: propCampusId,
+                    context: "enote",
+                    route: "/api/enotes/presigned",
                 });
-                if (!putRes.ok) {
-                    const errTxt = await putRes.text().catch(() => "");
-                    throw new Error(`Upload failed for ${pf.file.name}: ${errTxt || putRes.status}`);
-                }
-                let finalStoragePath = slot.storagePath;
-                if (putRes.headers.get("content-type")?.includes("application/json")) {
-                    const j = await putRes.json().catch(() => null);
-                    if (j?.storagePath) finalStoragePath = j.storagePath;
-                }
 
                 uploadedRecords.push({
                     title: pf.title.trim() || pf.file.name.replace(/\.[^.]+$/, ""),
@@ -476,9 +645,17 @@ export function InAppENotesManager({
             );
             void loadNotes();
         } catch (err: any) {
-            const msg = err?.message || "Failed to publish E-Note resources.";
-            setUploadError(msg);
-            onToast?.(msg);
+            if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                await queueOfflineEnoteUpload();
+            } else {
+                const msg = sanitizeClientUploadError({
+                    error: err,
+                    fileSizeBytes: largestStagedSize,
+                    context: "enote",
+                });
+                setUploadError(msg);
+                onToast?.(msg);
+            }
         } finally {
             setUploading(false);
         }
@@ -487,16 +664,34 @@ export function InAppENotesManager({
     const confirmDeleteNote = async () => {
         if (!noteToDelete) return;
         const targetId = noteToDelete.id;
+        const isPendingLocal = Boolean(noteToDelete.pendingSync) || String(targetId).startsWith("offline_enote_");
         setDeletingId(targetId);
         setNoteToDelete(null);
         try {
-            await portalFetch(PORTAL_ENDPOINTS.ENOTE_DELETE(targetId), {
-                method: "DELETE",
-                token: session.token,
-                campusId: propCampusId,
-            });
-            setNotes((prev) => prev.filter((n) => n.id !== targetId));
-            onToast?.("Study resource deleted.");
+            const nextNotes = notes.filter((n) => n.id !== targetId);
+            setNotes(nextNotes);
+            await persistPortalSnapshot(enotesScope, enotesKey, { notes: nextNotes });
+            await unifiedDb.deleteBlob(`enote:${targetId}`).catch(() => {});
+
+            if (!isPendingLocal) {
+                const res = await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: propCampusId || session.activeCampusId || null,
+                    action: "ENOTE_DELETE",
+                    label: `Delete E-Note "${noteToDelete.title || noteToDelete.fileName}"`,
+                    payload: { noteId: targetId },
+                    token: session.token,
+                    snapshotPatches: [{ scope: enotesScope, key: enotesKey }],
+                });
+                onToast?.(
+                    res.syncedImmediately
+                        ? "Study resource deleted."
+                        : "E-Note removed offline & queued for sync."
+                );
+            } else {
+                onToast?.("Local staged E-Note removed.");
+            }
         } catch (err: any) {
             onToast?.(err?.message || "Failed to delete E-Note.");
         } finally {
@@ -509,14 +704,20 @@ export function InAppENotesManager({
         const url = autoDownload
             ? PORTAL_ENDPOINTS.ENOTE_DOWNLOAD_FILE(note.id)
             : PORTAL_ENDPOINTS.ENOTE_DOWNLOAD_INLINE(note.id);
+        const blobKey = `enote:${note.id}`;
         onOpenDocument(
             {
                 title: note.title || note.fileName,
                 subtitle: `${note.subject?.name || "E-Note"} • ${note.fileName}`,
                 filename: note.fileName || "e-note",
                 mimeType: note.mimeType || "application/octet-stream",
+                offlineBlobId: blobKey,
+                offlineScope: enotesScope,
             },
-            () => portalFetchBlob(url, { token: session.token })
+            () => portalFetchBlob(url, { token: session.token }).then((b) => {
+                void refreshCachedBlobFlags();
+                return b;
+            })
         );
     };
 
@@ -1156,14 +1357,22 @@ export function InAppENotesManager({
                         </div>
                     </div>
 
-                    {loading ? (
-                        <div className="py-12 flex items-center justify-center gap-2 text-slate-500">
-                            <Loader2 className="w-4 h-4 animate-spin" /> Loading E-Notes...
+                    {loading && notes.length === 0 ? (
+                        <div className="p-4 sm:p-5">
+                            <SectionSkeleton variant="directory" label="Loading E-Notes" />
                         </div>
-                    ) : error ? (
-                        <div className="p-5 text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/30">
-                            {error}
-                        </div>
+                    ) : error && notes.length === 0 ? (
+                        typeof navigator !== "undefined" && !navigator.onLine ? (
+                            <OfflineColdNotice
+                                title="E-Notes Not Synced Offline Yet"
+                                onRetry={() => void loadNotes()}
+                                isOnline={false}
+                            />
+                        ) : (
+                            <div className="p-5 text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/30">
+                                {error}
+                            </div>
+                        )
                     ) : Object.keys(groupedByClass).length === 0 ? (
                         <div className="py-14 px-6 text-center text-slate-400">
                             No E-Notes match your current filter.
@@ -1246,6 +1455,16 @@ export function InAppENotesManager({
                                                                     {note.campusName && (
                                                                         <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
                                                                             {note.campusName}
+                                                                        </span>
+                                                                    )}
+                                                                    {note.pendingSync && (
+                                                                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 text-[10px] font-bold">
+                                                                            Pending Sync
+                                                                        </span>
+                                                                    )}
+                                                                    {(cachedBlobSet.has(`enote:${note.id}`) || pinnedBlobSet.has(`enote:${note.id}`)) && (
+                                                                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 text-[10px] font-bold">
+                                                                            {pinnedBlobSet.has(`enote:${note.id}`) ? "Offline Pinned" : "Saved Offline"}
                                                                         </span>
                                                                     )}
                                                                 </div>

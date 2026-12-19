@@ -31,6 +31,7 @@ import { formatStudentListName } from "@/lib/utils";
 import { getCachedSession } from "@/lib/server-session";
 import { redirect } from "next/navigation";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function AdminDashboardPage() {
     const session = await getCachedSession();
@@ -181,57 +182,36 @@ export default async function AdminDashboardPage() {
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
-            {/* ── EXECUTIVE HERO COMMAND BANNER (WITH SCHOOL OUTLINE COLOR) ──── */}
-            <div
-                className="relative overflow-hidden rounded-3xl bg-white shadow-sm p-6 md:p-8"
-                style={{
-                    border: `2px solid ${schoolThemeColor}`,
-                    outline: `2px solid ${schoolThemeColor}33`,
-                    outlineOffset: "2px"
-                }}
-            >
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-3 max-w-2xl">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] md:text-xs font-black tracking-wider uppercase bg-slate-100 text-slate-800 border border-slate-200">
-                                <ShieldCheck className="h-3.5 w-3.5 text-slate-600" />
-                                {roleTitle}
-                            </span>
+            {/* ── EXECUTIVE HERO COMMAND BANNER (LEFT-TO-RIGHT) ──── */}
+            <PortalHeroHeader
+                themeColor={schoolInfo?.themePrimary || undefined}
+                badge={roleTitle}
+                badgeIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                title={`Welcome back, ${adminName}`}
+                subtitle={`${schoolInfo?.name ? `${schoolInfo.name} Command Center` : "Institutional Command Center"} • Track academic operations, verify score submissions, and oversee CBT evaluations.`}
+                metaPills={
+                    <>
+                        <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                            <Calendar className="h-3.5 w-3.5 text-slate-600" />
+                            <span className="text-slate-500 font-normal">Session:</span>
+                            <strong className="text-slate-900 font-bold">{activeSession}</strong>
                         </div>
-
-                        <div>
-                            <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-slate-900">
-                                Welcome back, {adminName}
-                            </h1>
-                            <p className="text-slate-600 text-sm md:text-base font-medium mt-1 leading-relaxed">
-                                {schoolInfo?.name ? `${schoolInfo.name} Command Center` : "Institutional Command Center"} • Track academic operations, verify score submissions, and oversee CBT evaluations.
-                            </p>
+                        <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                            <Clock className="h-3.5 w-3.5 text-slate-600" />
+                            <span className="text-slate-500 font-normal">Term:</span>
+                            <strong className="text-slate-900 font-bold">{activeTerm}</strong>
                         </div>
-
-                        {/* Academic Cadence Badge Strip */}
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <Calendar className="h-3.5 w-3.5 text-slate-600" />
-                                <span className="text-slate-500 font-normal">Session:</span>
-                                <strong className="text-slate-900 font-bold">{activeSession}</strong>
-                            </div>
-                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <Clock className="h-3.5 w-3.5 text-slate-600" />
-                                <span className="text-slate-500 font-normal">Term:</span>
-                                <strong className="text-slate-900 font-bold">{activeTerm}</strong>
-                            </div>
-                            <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
-                                <GraduationCap className="h-3.5 w-3.5 text-slate-600" />
-                                <span className="text-slate-500 font-normal">Enrollment:</span>
-                                <strong className="text-slate-900 font-bold">{studentCount.toLocaleString()} Students</strong>
-                            </div>
+                        <div className="px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-semibold text-slate-700 flex items-center gap-2">
+                            <GraduationCap className="h-3.5 w-3.5 text-slate-600" />
+                            <span className="text-slate-500 font-normal">Enrollment:</span>
+                            <strong className="text-slate-900 font-bold">{studentCount.toLocaleString()} Students</strong>
                         </div>
-                    </div>
-
-                    {/* Quick CTA Actions */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+                    </>
+                }
+                actions={
+                    <>
                         <Button
-                            className="text-white font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0"
+                            className="text-white font-bold text-xs uppercase tracking-wider px-5 h-10 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0"
                             style={{ backgroundColor: schoolThemeColor }}
                             asChild
                         >
@@ -239,19 +219,19 @@ export default async function AdminDashboardPage() {
                                 <Plus className="mr-1.5 h-4 w-4" /> Enroll Student
                             </Link>
                         </Button>
-                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-5 h-11 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-5 h-10 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/teachers">
                                 <Plus className="mr-1.5 h-4 w-4" /> Add Teacher
                             </Link>
                         </Button>
-                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-4 h-11 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
+                        <Button variant="outline" className="bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300 font-bold text-xs uppercase tracking-wider px-4 h-10 rounded-xl shadow-xs transition-all hover:-translate-y-0.5 active:translate-y-0" asChild>
                             <Link href="/admin/cbt">
                                 <Laptop className="mr-1.5 h-4 w-4 text-slate-700" /> CBT Hub
                             </Link>
                         </Button>
-                    </div>
-                </div>
-            </div>
+                    </>
+                }
+            />
 
             {/* ── CORE METRICS STATS GRID ──────────────────────────────────── */}
             <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">

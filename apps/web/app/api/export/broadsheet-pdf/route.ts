@@ -26,12 +26,18 @@ export async function POST(req: Request) {
             return portalJson({ error: "classId is required" }, { status: 400 });
         }
 
+        const host = req.headers.get("host");
+        const proto = req.headers.get("x-forwarded-proto") || "https";
+        const originFallback = host ? `${proto}://${host}` : undefined;
+
         const compiled = await compileClassBroadsheet({
             schoolId: auth.schoolId,
             classId,
             armId,
             sessionId,
             termId,
+            includeLogoData: true,
+            originFallback,
         });
         if ("error" in compiled) {
             return portalJson({ error: compiled.error }, { status: 400 });

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
 import { ManagementCommentsSection } from "./management-comments-section";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function ManagementCommentsPage() {
     const session = await getServerSession(authOptions);
@@ -62,47 +63,50 @@ export default async function ManagementCommentsPage() {
         <div className="min-h-screen bg-slate-50/70">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
                 {/* Hero Header */}
-                <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
-                                Grades &amp; Reports
+                <PortalHeroHeader
+                    badge="Grades & Reports"
+                    extraBadges={
+                        <span
+                            className={
+                                principalCommentsEnabled
+                                    ? "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
+                            }
+                        >
+                            {principalCommentsEnabled
+                                ? "Enabled on Report Sheets"
+                                : "Hidden in Report Info"}
+                        </span>
+                    }
+                    title="Management Comments & Signatories"
+                    subtitle="Configure Principal, Head Teacher, or Director remarks grouped by student percentage ranges with automatic per-student randomization."
+                    metaPills={
+                        <>
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                                Signatory Blocks: {categories.length}
                             </span>
-                            <span
-                                className={
-                                    principalCommentsEnabled
-                                        ? "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                        : "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                                }
+                            <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                                Active Remarks: {activeTemplates}
+                            </span>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Link
+                                href="/admin/reports"
+                                className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
                             >
-                                {principalCommentsEnabled
-                                    ? "Enabled on Report Sheets"
-                                    : "Hidden in Report Info"}
-                            </span>
-                        </div>
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                            Management Comments &amp; Signatories
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
-                            Configure Principal, Head Teacher, or Director remarks grouped by student percentage ranges with automatic per-student randomization.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                        <Link
-                            href="/admin/reports"
-                            className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
-                        >
-                            Grading Logic &amp; Info →
-                        </Link>
-                        <Link
-                            href="/admin/report-sheets"
-                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
-                        >
-                            Open Student Report Sheets →
-                        </Link>
-                    </div>
-                </div>
+                                Grading Logic &amp; Info →
+                            </Link>
+                            <Link
+                                href="/admin/report-sheets"
+                                className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
+                            >
+                                Open Student Report Sheets →
+                            </Link>
+                        </>
+                    }
+                />
 
                 {/* 4-Card Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

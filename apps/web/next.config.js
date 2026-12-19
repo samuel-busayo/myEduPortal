@@ -71,17 +71,17 @@ const nextConfig = {
       },
       {
         source: "/downloads/schmgt-uniport-setup-x64-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.7.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.8.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-setup-x86-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.7.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.8.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-android-:version.apk",
-        destination: `${blobBase}/schmgt-uniport-android-0.0.7.apk?download=1`,
+        destination: `${blobBase}/schmgt-uniport-android-0.0.8.apk?download=1`,
         permanent: false,
       },
     ];

@@ -37,14 +37,25 @@ fn greet(name: &str) -> String {
 }
 
 #[tauri::command]
-async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Result<(), String> {
+async fn download_and_install_update(
+    app: tauri::AppHandle,
+    url: String,
+    expected_sha256: Option<String>,
+    launch_uniport: Option<bool>,
+) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        use sha2::{Digest, Sha256};
         use std::io::{BufWriter, Read, Write};
         use std::os::windows::process::CommandExt;
         use std::process::Command;
 
         const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let switch_to_uniport = launch_uniport.unwrap_or(false);
+        let expected_hash_norm = expected_sha256
+            .as_deref()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
 
         emit_update_progress(
             &app,
@@ -81,6 +92,7 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
             let file = std::fs::File::create(&installer_path)
                 .map_err(|e| format!("Unable to create temporary installer: {}", e))?;
             let mut writer = BufWriter::new(file);
+            let mut hasher = Sha256::new();
             let mut downloaded: u64 = 0;
             let mut last_percent: u8 = 0;
             let mut last_emitted_bytes: u64 = 0;
@@ -93,6 +105,7 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
                 writer
                     .write_all(&chunk)
                     .map_err(|e| format!("Failed writing update file: {}", e))?;
+                hasher.update(&chunk);
                 downloaded += chunk.len() as u64;
 
                 let percent = if total_bytes > 0 {
@@ -135,6 +148,19 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
                 return Err("Downloaded update package appears incomplete. Please try again.".to_string());
             }
 
+            if let Some(ref expected) = expected_hash_norm {
+                let actual = format!("{:x}", hasher.finalize());
+                if actual != *expected {
+                    drop(writer);
+                    let _ = std::fs::remove_file(&installer_path);
+                    return Err(format!(
+                        "Security check failed: installer SHA-256 mismatch (expected {}..., got {}...).",
+                        &expected[..12],
+                        &actual[..12]
+                    ));
+                }
+            }
+
             (downloaded, reported)
         };
 
@@ -158,10 +184,20 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
         let exe_escaped = ps_escape(&current_exe.to_string_lossy());
 
         let ps_path = temp_dir.join("schmgtportal-cbt-updater.ps1");
+        let launch_target_block = if switch_to_uniport {
+            "$uniportExe = Join-Path $env:LOCALAPPDATA 'SchMgt UniPort\\schmgt-uniport.exe'\r\n\
+            if (-not (Test-Path -LiteralPath $uniportExe)) { $uniportExe = Join-Path ${env:ProgramFiles} 'SchMgt UniPort\\schmgt-uniport.exe' }\r\n\
+            if (Test-Path -LiteralPath $uniportExe) { Start-Process -FilePath $uniportExe }\r\n"
+                .to_string()
+        } else {
+            format!(
+                "$targetExe = '{exe}'\r\nif (Test-Path -LiteralPath $targetExe) {{ Start-Process -FilePath $targetExe }}\r\n",
+                exe = exe_escaped
+            )
+        };
         let ps_content = format!(
             "$ErrorActionPreference = 'SilentlyContinue'\r\n\
             $installer = '{installer}'\r\n\
-            $targetExe = '{exe}'\r\n\
             Wait-Process -Id {pid} -Timeout 25 -ErrorAction SilentlyContinue\r\n\
             Start-Sleep -Milliseconds 500\r\n\
             if (Test-Path -LiteralPath $installer) {{\r\n\
@@ -174,14 +210,12 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
                     Start-Process -FilePath $installer -Wait\r\n\
                 }}\r\n\
             }}\r\n\
-            if (Test-Path -LiteralPath $targetExe) {{\r\n\
-                Start-Process -FilePath $targetExe\r\n\
-            }}\r\n\
+            {launch_block}\
             Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue\r\n\
             Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n",
             installer = installer_escaped,
-            exe = exe_escaped,
-            pid = pid
+            pid = pid,
+            launch_block = launch_target_block
         );
         std::fs::write(&ps_path, ps_content).map_err(|e| e.to_string())?;
 
@@ -203,7 +237,11 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
             downloaded_bytes,
             reported_total,
             100,
-            "Installing update & restarting SchMgtPortal CBT...",
+            if switch_to_uniport {
+                "Installing & launching SchMgt UniPort..."
+            } else {
+                "Installing update & restarting SchMgtPortal CBT..."
+            },
         );
 
         Command::new(powershell_bin)
@@ -232,7 +270,7 @@ async fn download_and_install_update(app: tauri::AppHandle, url: String) -> Resu
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (app, url);
+        let _ = (app, url, expected_sha256, launch_uniport);
         Err("In-app silent installer is supported on Windows desktop. On mobile, update via APK download.".to_string())
     }
 }

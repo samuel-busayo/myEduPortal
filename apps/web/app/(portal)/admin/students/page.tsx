@@ -12,6 +12,7 @@ import { BulkUploadButton } from "./bulk-upload";
 import { BulkRemoveButton } from "./bulk-remove";
 import { StudentDirectoryFilters } from "./directory-filters";
 import { StudentExportPdf } from "./student-export-pdf";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 const PAGE_SIZE = 30;
 
@@ -170,37 +171,44 @@ export default async function StudentsDirectoryPage({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        School Personnel
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Student Directory
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
+            <PortalHeroHeader
+                badge="School Personnel"
+                title="Student Directory"
+                subtitle={
+                    <>
                         Manage enrolled student records, academic placements, and guardian links for{" "}
                         <span className="font-bold text-primary">{school?.name || "your school"}</span>.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <StudentExportPdf
-                        schoolName={school?.name || "School Portal"}
-                        themePrimary={schoolThemeColor}
-                        filters={{ q, classId, classArmId, status }}
-                        totalCount={totalCount}
-                    />
-                    <BulkRemoveButton classes={classes} arms={allArms} />
-                    <BulkUploadButton />
-                    <Button
-                        asChild
-                        className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
-                    >
-                        <Link href="/admin/students/new">Enroll Student</Link>
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Total Registered: {totalSchoolStudents.toLocaleString()}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Active: {activeSchoolStudents.toLocaleString()}
+                        </span>
+                    </>
+                }
+                actions={
+                    <>
+                        <StudentExportPdf
+                            schoolName={school?.name || "School Portal"}
+                            themePrimary={schoolThemeColor}
+                            filters={{ q, classId, classArmId, status }}
+                            totalCount={totalCount}
+                        />
+                        <BulkRemoveButton classes={classes} arms={allArms} />
+                        <BulkUploadButton />
+                        <Button
+                            asChild
+                            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm"
+                        >
+                            <Link href="/admin/students/new">Enroll Student</Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Enrollment KPI Stat Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">

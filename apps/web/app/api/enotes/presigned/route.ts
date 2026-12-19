@@ -4,6 +4,9 @@ import { validateENoteUploadTarget } from "@/lib/enotes-auth";
 import { SERVER_DIRECT_UPLOAD_MAX_BYTES } from "@/lib/file-asset-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import {
+  presignBatchWithFailover,
+} from "@/lib/storage-alerts";
 
 export async function OPTIONS() {
   return portalOptionsResponse();
@@ -20,7 +23,13 @@ export async function POST(req: NextRequest) {
 
   const { role, id: userId } = auth.context.user;
 
-  let body: { subjectId?: string; files?: Array<{ name: string; size?: number }>; targetArmIds?: string[]; campusId?: string };
+  let body: {
+    subjectId?: string;
+    files?: Array<{ name: string; size?: number }>;
+    targetArmIds?: string[];
+    campusId?: string;
+    supportsBlobFailover?: boolean;
+  };
   try {
     body = await req.json();
   } catch {
@@ -32,7 +41,7 @@ export async function POST(req: NextRequest) {
     return portalJson({ error: "Campus school context is required" }, { status: 400 });
   }
 
-  const { subjectId, files, targetArmIds } = body;
+  const { subjectId, files, targetArmIds, supportsBlobFailover } = body;
   if (!subjectId || !files || !files.length) {
     return portalJson({ error: "subjectId and files are required" }, { status: 400 });
   }
@@ -54,14 +63,21 @@ export async function POST(req: NextRequest) {
   );
 
   if (isProd && !allFitDirectUpload) {
-    try {
-      const urls = await Promise.all(
-        files.map((f: { name: string }) => createSignedENotePath(schoolId, subjectId, f.name))
-      );
-      return portalJson({ provider: "supabase", urls });
-    } catch (error: any) {
-      return portalJson({ error: error.message || "Storage presign failed" }, { status: 500 });
+    const result = await presignBatchWithFailover({
+      route: "/api/enotes/presigned",
+      context: "enote",
+      schoolId,
+      userId,
+      blobFolder: `enotes/${schoolId}/${subjectId}`,
+      files,
+      maxBlobBytes: 55 * 1024 * 1024,
+      supportsBlobFailover,
+      createPrimarySlot: (fileName) => createSignedENotePath(schoolId, subjectId, fileName),
+    });
+    if (!result.ok) {
+      return portalJson({ error: result.error }, { status: result.status });
     }
+    return portalJson({ provider: result.provider, urls: result.urls });
   }
 
   const urls = files.map((f: { name: string }) => ({

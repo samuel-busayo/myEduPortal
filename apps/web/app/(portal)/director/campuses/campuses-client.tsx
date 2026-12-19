@@ -25,6 +25,7 @@ import {
 import { AddCampusDialog } from "./add-campus-dialog";
 import { toggleCampusStatus, updateCampusName } from "@/app/actions/director";
 import { useRouter } from "next/navigation";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusData {
     id: string;
@@ -122,27 +123,24 @@ export function CampusesClient({ maxCampuses, campuses }: CampusesClientProps) {
     return (
         <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
             {/* Top Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/60">
-                <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                        Campus Management
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Provision, monitor, and manage autonomous campuses under your institution.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-muted border border-border/60 text-muted-foreground">
-                        Allocation: <span className="text-foreground font-bold">{campuses.length}</span> / {maxCampuses} Campuses
-                    </div>
+            <PortalHeroHeader
+                badge="Campus Infrastructure"
+                badgeIcon={<Building2 className="w-3.5 h-3.5" />}
+                title="Campus Management"
+                subtitle="Provision, monitor, and manage autonomous campuses under your institution."
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                        Allocation: {campuses.length} / {maxCampuses} Campuses
+                    </span>
+                }
+                actions={
                     <AddCampusDialog
                         quotaReached={quotaReached}
                         maxCampuses={maxCampuses}
                         currentCount={campuses.length}
                     />
-                </div>
-            </div>
+                }
+            />
 
             {/* Quota reached alert */}
             {quotaReached && (

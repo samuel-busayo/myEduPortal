@@ -21,12 +21,20 @@ import {
 } from "../../../lib/academicsUtils";
 import type { PortalSessionState } from "../../../lib/auth";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../../lib/config";
-import { portalFetch, portalFetchBlob } from "../../../lib/portalApi";
+import { uniportSyncEngine } from "../../../lib/offlineSync";
+import {
+    persistPortalSnapshot,
+    portalFetch,
+    portalFetchBlob,
+    portalFetchWithVault,
+} from "../../../lib/portalApi";
+import { subscribeVaultReconcile } from "../../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
 import { getInitials } from "../../../lib/staffUtils";
 import type { DocumentViewerItem } from "../../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../../RichFilePreviewCanvas";
 import { ReportSheetPreviewModal } from "../../shared/ReportSheetPreviewModal";
+import { OfflineColdNotice, SectionSkeleton } from "../../shared/SectionSkeleton";
 
 interface AdminReportSheetsSectionProps {
     session: PortalSessionState;
@@ -110,6 +118,19 @@ export function AdminReportSheetsSection({
     // Interactive Preview Modal
     const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
+    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+
+    const applySheetPayload = useCallback((res: any) => {
+        setSheetPayload(res);
+        const nextMap: Record<string, boolean> = {};
+        for (const sr of res?.students || []) {
+            if (sr?.student?.id) {
+                nextMap[sr.student.id] = Boolean(sr.isPublished);
+            }
+        }
+        setPublishMap(nextMap);
+    }, []);
+
     const loadReportSheets = useCallback(
         async (
             targetSessionId = sessionId,
@@ -118,10 +139,13 @@ export function AdminReportSheetsSection({
             targetArmId = armId
         ) => {
             if (!targetSessionId || !targetTermId || !targetClassId) return;
+            const cacheKey = `report_sheets:${targetSessionId}:${targetTermId}:${targetClassId}:${targetArmId || "ALL"}`;
             setLoading(true);
             setLoadError(null);
             try {
-                const res = await portalFetch<any>(
+                const res = await portalFetchWithVault<any>(
+                    adminScope,
+                    cacheKey,
                     ENDPOINTS.ADMIN_REPORT_SHEETS_STUDENTS(
                         targetClassId,
                         targetArmId === "ALL" ? null : targetArmId,
@@ -129,25 +153,21 @@ export function AdminReportSheetsSection({
                         targetSessionId,
                         campusId
                     ),
-                    { token: session.token, campusId }
+                    { token: session.token, campusId },
+                    (fresh) => applySheetPayload(fresh)
                 );
-                setSheetPayload(res);
-                const nextMap: Record<string, boolean> = {};
-                for (const sr of res?.students || []) {
-                    if (sr?.student?.id) {
-                        nextMap[sr.student.id] = Boolean(sr.isPublished);
-                    }
-                }
-                setPublishMap(nextMap);
+                applySheetPayload(res.data);
                 setPreviewIndex(null);
             } catch (e: any) {
                 setLoadError(e?.message || "Failed to compile report sheets.");
-                onToast(e?.message || "Failed to load report sheets.");
+                if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                    onToast(e?.message || "Failed to load report sheets.");
+                }
             } finally {
                 setLoading(false);
             }
         },
-        [sessionId, termId, classId, armId, campusId, session.token, onToast]
+        [adminScope, applySheetPayload, sessionId, termId, classId, armId, campusId, session.token, onToast]
     );
 
     // Initial load when defaults become available
@@ -156,6 +176,14 @@ export function AdminReportSheetsSection({
             void loadReportSheets(sessionId, termId, classId, armId);
         }
     }, [sheetPayload, loading, sessionId, termId, classId, armId, loadReportSheets]);
+
+    useEffect(() => {
+        return subscribeVaultReconcile(() => {
+            if (sessionId && termId && classId) {
+                void loadReportSheets(sessionId, termId, classId, armId);
+            }
+        });
+    }, [armId, classId, loadReportSheets, sessionId, termId]);
 
     const compiledStudents: any[] = sheetPayload?.students || [];
     const isThirdTerm = Boolean(sheetPayload?.term?.isThirdTerm);
@@ -205,24 +233,55 @@ export function AdminReportSheetsSection({
         setToggleStudentId(studentId);
         const prevVal = Boolean(publishMap[studentId]);
         setPublishMap((m) => ({ ...m, [studentId]: nextPublished }));
+        const cacheKey = `report_sheets:${sessionId}:${termId}:${classId}:${armId || "ALL"}`;
+        if (sheetPayload) {
+            const updatedPayload = {
+                ...sheetPayload,
+                students: (sheetPayload.students || []).map((sr: any) =>
+                    sr?.student?.id === studentId ? { ...sr, isPublished: nextPublished } : sr
+                ),
+            };
+            setSheetPayload(updatedPayload);
+            void persistPortalSnapshot(adminScope, cacheKey, updatedPayload);
+        }
+
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await portalFetch(PORTAL_ENDPOINTS.REPORT_STUDENT_TOGGLE(), {
-                method: "POST",
-                token: session.token,
-                campusId,
-                body: JSON.stringify({
-                    studentId,
-                    termId,
-                    sessionId,
-                    isPublished: nextPublished,
+            if (offlineNow) {
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || null,
+                    action: "REPORT_PUBLISH_TOGGLE",
+                    label: nextPublished ? "Publish report card" : "Withhold report card",
+                    payload: { studentId, termId, sessionId, isPublished: nextPublished },
+                    token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: cacheKey }],
+                });
+                onToast(
+                    nextPublished
+                        ? "Report card published offline & queued for sync."
+                        : "Report card withheld offline & queued for sync."
+                );
+            } else {
+                await portalFetch(PORTAL_ENDPOINTS.REPORT_STUDENT_TOGGLE(), {
+                    method: "POST",
+                    token: session.token,
                     campusId,
-                }),
-            });
-            onToast(
-                nextPublished
-                    ? "Report card published to student & parent portal."
-                    : "Report card withheld from portal."
-            );
+                    body: JSON.stringify({
+                        studentId,
+                        termId,
+                        sessionId,
+                        isPublished: nextPublished,
+                        campusId,
+                    }),
+                });
+                onToast(
+                    nextPublished
+                        ? "Report card published to student & parent portal."
+                        : "Report card withheld from portal."
+                );
+            }
         } catch (e: any) {
             setPublishMap((m) => ({ ...m, [studentId]: prevVal }));
             onToast(e?.message || "Failed to update publish status.");
@@ -238,24 +297,56 @@ export function AdminReportSheetsSection({
         if (targets.length === 0 || !termId || !sessionId) return;
 
         setBulkBusy(true);
+        const targetSet = new Set(targets);
+        const cacheKey = `report_sheets:${sessionId}:${termId}:${classId}:${armId || "ALL"}`;
+        if (sheetPayload) {
+            const updatedPayload = {
+                ...sheetPayload,
+                students: (sheetPayload.students || []).map((sr: any) =>
+                    targetSet.has(sr?.student?.id) ? { ...sr, isPublished: nextPublished } : sr
+                ),
+            };
+            setSheetPayload(updatedPayload);
+            void persistPortalSnapshot(adminScope, cacheKey, updatedPayload);
+        }
+        setPublishMap((prev) => {
+            const next = { ...prev };
+            for (const id of targets) next[id] = nextPublished;
+            return next;
+        });
+
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await postAdmin({
-                action: "BULK_TOGGLE_STUDENT_REPORTS",
-                studentIds: targets,
-                termId,
-                sessionId,
-                isPublished: nextPublished,
-            });
-            setPublishMap((prev) => {
-                const next = { ...prev };
-                for (const id of targets) next[id] = nextPublished;
-                return next;
-            });
-            onToast(
-                nextPublished
-                    ? `Published ${targets.length} report card${targets.length === 1 ? "" : "s"}.`
-                    : `Withheld ${targets.length} report card${targets.length === 1 ? "" : "s"}.`
-            );
+            if (offlineNow) {
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || null,
+                    action: "REPORT_BULK_PUBLISH_TOGGLE",
+                    label: `${nextPublished ? "Publish" : "Withhold"} ${targets.length} report(s)`,
+                    payload: { studentIds: targets, termId, sessionId, isPublished: nextPublished },
+                    token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: cacheKey }],
+                });
+                onToast(
+                    nextPublished
+                        ? `Published ${targets.length} report(s) offline & queued for sync.`
+                        : `Withheld ${targets.length} report(s) offline & queued for sync.`
+                );
+            } else {
+                await postAdmin({
+                    action: "BULK_TOGGLE_STUDENT_REPORTS",
+                    studentIds: targets,
+                    termId,
+                    sessionId,
+                    isPublished: nextPublished,
+                });
+                onToast(
+                    nextPublished
+                        ? `Published ${targets.length} report card${targets.length === 1 ? "" : "s"}.`
+                        : `Withheld ${targets.length} report card${targets.length === 1 ? "" : "s"}.`
+                );
+            }
         } catch (e: any) {
             onToast(e?.message || "Failed to run bulk publish update.");
         } finally {
@@ -586,22 +677,27 @@ export function AdminReportSheetsSection({
             </div>
 
             {/* Cohort Table */}
-            {loading ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] py-16 flex flex-col items-center justify-center gap-2 text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                    <span>Compiling student report sheets...</span>
-                </div>
-            ) : loadError ? (
-                <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/20 p-6 text-center space-y-2">
-                    <p className="font-bold text-rose-700 dark:text-rose-300">{loadError}</p>
-                    <button
-                        type="button"
-                        onClick={() => void loadReportSheets()}
-                        className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold"
-                    >
-                        Retry Compilation
-                    </button>
-                </div>
+            {loading && !sheetPayload ? (
+                <SectionSkeleton variant="matrix" label="Compiling student report sheets" />
+            ) : loadError && !sheetPayload ? (
+                typeof navigator !== "undefined" && !navigator.onLine ? (
+                    <OfflineColdNotice
+                        title="Report Cards Cohort Not Cached Offline Yet"
+                        onRetry={() => void loadReportSheets()}
+                        isOnline={false}
+                    />
+                ) : (
+                    <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/20 p-6 text-center space-y-2">
+                        <p className="font-bold text-rose-700 dark:text-rose-300">{loadError}</p>
+                        <button
+                            type="button"
+                            onClick={() => void loadReportSheets()}
+                            className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold"
+                        >
+                            Retry Compilation
+                        </button>
+                    </div>
+                )
             ) : filteredStudents.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center space-y-2 text-slate-500">
                     <p className="font-bold text-slate-700 dark:text-slate-200">

@@ -21,8 +21,12 @@ import type { PortalSessionState } from "../lib/auth";
 import { resolvePortalAssetUrl } from "../lib/config";
 import { usePortalTheme } from "../lib/theme";
 import { uniportSyncEngine, type SyncStatusSnapshot } from "../lib/offlineSync";
+import { subscribeBackgroundSync, type BackgroundSyncState } from "../lib/backgroundSyncService";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { UserProfilePanel } from "./UserProfilePanel";
+import { OfflineSyncDrawer } from "./shared/OfflineSyncDrawer";
+import { subscribeUniPortNotifications } from "../lib/uniportNotificationService";
+import { UNIPORT_OPEN_NOTIFICATIONS_EVENT } from "../lib/systemNotification";
 
 export interface ShellNavChildItem {
     id: string;
@@ -84,6 +88,50 @@ export function UnifiedShellLayout({
     const [syncSnapshot, setSyncSnapshot] = useState<SyncStatusSnapshot | null>(null);
     const [mustChangeDismissed, setMustChangeDismissed] = useState(false);
     const [clearedTempPw, setClearedTempPw] = useState(false);
+    const [liveNotifUnread, setLiveNotifUnread] = useState<number | null>(null);
+    const [syncDrawerOpen, setSyncDrawerOpen] = useState(false);
+    const [bgSyncState, setBgSyncState] = useState<BackgroundSyncState | null>(null);
+
+    useEffect(() => {
+        return subscribeBackgroundSync(setBgSyncState);
+    }, []);
+
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setLiveNotifUnread(snap.unreadCount);
+            } else {
+                setLiveNotifUnread(null);
+            }
+        });
+    }, []);
+
+    useEffect(() => {
+        const handleOpenNotifEvent = (e: Event) => {
+            const detail = (e as CustomEvent<{ tab?: string }>).detail;
+            const targetTab = detail?.tab;
+            if (targetTab && targetTab !== "notifications") {
+                const knownChildOrRoot = navItems.some(
+                    (it) => it.id === targetTab || it.children?.some((c) => c.id === targetTab)
+                );
+                if (knownChildOrRoot) {
+                    onSelectTab(targetTab);
+                    setMobileMenuOpen(false);
+                    return;
+                }
+            }
+            if (onOpenNotifications) {
+                onOpenNotifications();
+                setMobileMenuOpen(false);
+            }
+        };
+        window.addEventListener(UNIPORT_OPEN_NOTIFICATIONS_EVENT, handleOpenNotifEvent);
+        return () => {
+            window.removeEventListener(UNIPORT_OPEN_NOTIFICATIONS_EVENT, handleOpenNotifEvent);
+        };
+    }, [navItems, onOpenNotifications, onSelectTab]);
+
+    const effectiveUnreadCount = liveNotifUnread !== null ? liveNotifUnread : unreadNotificationsCount;
 
     useEffect(() => {
         uniportSyncEngine.attachSession(session.user.id, session.token);
@@ -130,10 +178,10 @@ export function UnifiedShellLayout({
     const showMustChangeBanner =
         Boolean((session.user as any)?.mustChangePassword) && !clearedTempPw && !mustChangeDismissed;
 
-    const handleManualSync = async () => {
-        if (!isOnline) return;
-        await uniportSyncEngine.flush(session.user.id, session.token, { includeFailed: true });
-    };
+    const failedCount = syncSnapshot?.failedCount ?? 0;
+    const isAnySyncActive = Boolean(
+        syncSnapshot?.isSyncing || bgSyncState?.isPrewarming || bgSyncState?.isCheckingDigest
+    );
 
     const mobilePrimaryTabs = navItems.slice(0, 3);
 
@@ -386,32 +434,51 @@ export function UnifiedShellLayout({
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        {/* Connectivity & Sync status pill */}
+                        {/* Connectivity & Interactive Sync Queue Pill */}
                         <button
                             type="button"
-                            onClick={() => void handleManualSync()}
-                            disabled={!isOnline || syncSnapshot?.isSyncing}
-                            title={isOnline ? "Click to sync pending changes" : "Offline mode active"}
+                            onClick={() => setSyncDrawerOpen(true)}
+                            title={
+                                !isOnline
+                                    ? "Offline mode active — click to view local queue & vault"
+                                    : failedCount > 0
+                                      ? `${failedCount} sync conflict(s) need attention — click to inspect`
+                                      : pendingCount > 0
+                                        ? `${pendingCount} queued change(s) — click to inspect or sync`
+                                        : "All sections synced locally — click for sync activity"
+                            }
                             className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 ${!isOnline
                                 ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
-                                : pendingCount > 0
-                                    ? "bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300"
-                                    : "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                                : failedCount > 0
+                                    ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                                    : pendingCount > 0 || isAnySyncActive
+                                        ? "bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300"
+                                        : "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
                                 }`}
                         >
                             {!isOnline ? (
                                 <CloudOff className="w-3.5 h-3.5" />
-                            ) : syncSnapshot?.isSyncing ? (
+                            ) : failedCount > 0 ? (
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                            ) : isAnySyncActive ? (
                                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                             ) : (
                                 <Wifi className="w-3.5 h-3.5" />
                             )}
                             <span className="hidden sm:inline">
                                 {!isOnline
-                                    ? "Offline"
-                                    : pendingCount > 0
-                                        ? `${pendingCount} Queued`
-                                        : "Synced"}
+                                    ? pendingCount > 0
+                                        ? `Offline (${pendingCount})`
+                                        : "Offline"
+                                    : failedCount > 0
+                                      ? `${failedCount} Conflict${failedCount === 1 ? "" : "s"}`
+                                      : isAnySyncActive
+                                        ? bgSyncState?.isPrewarming
+                                            ? "Pre-warming..."
+                                            : "Syncing..."
+                                        : pendingCount > 0
+                                          ? `${pendingCount} Queued`
+                                          : "Synced"}
                             </span>
                         </button>
 
@@ -424,9 +491,9 @@ export function UnifiedShellLayout({
                                 title="Announcements & Notifications"
                             >
                                 <Bell className="w-4 h-4" />
-                                {unreadNotificationsCount > 0 && (
+                                {effectiveUnreadCount > 0 && (
                                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">
-                                        {unreadNotificationsCount > 99 ? "99+" : unreadNotificationsCount}
+                                        {effectiveUnreadCount > 99 ? "99+" : effectiveUnreadCount}
                                     </span>
                                 )}
                             </button>
@@ -641,6 +708,14 @@ export function UnifiedShellLayout({
                     <div className="flex-1" onClick={() => setMobileMenuOpen(false)} />
                 </div>
             )}
+
+            <OfflineSyncDrawer
+                open={syncDrawerOpen}
+                onClose={() => setSyncDrawerOpen(false)}
+                session={session}
+                isOnline={isOnline}
+                syncSnapshot={syncSnapshot}
+            />
         </div>
     );
 }

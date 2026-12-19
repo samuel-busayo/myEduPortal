@@ -492,7 +492,7 @@ export function Login({ onLoginSuccess, initialSchoolConfig }: LoginProps) {
           <div className="mt-2.5 pt-2 border-t border-slate-100 w-full flex flex-col items-center gap-1 shrink-0">
             <p className="text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
               <span className="h-px w-6 sm:w-8 bg-slate-200" />
-              SchMgtPortal Engine v2.0.6
+              SchMgtPortal Engine v2.0.7
             </p>
 
             <div className="flex items-center justify-center gap-4 flex-wrap">

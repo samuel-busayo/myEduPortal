@@ -13,13 +13,15 @@ import {
     UserPlus,
 } from "lucide-react";
 import type { PortalSessionState } from "../../../lib/auth";
-import { portalFetch } from "../../../lib/portalApi";
+import { portalFetchWithVault } from "../../../lib/portalApi";
+import { subscribeVaultKey, subscribeVaultReconcile } from "../../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
 import {
     ADMIN_ROLE_PRESETS,
     formatDateDdMmmYyyy,
     getInitials,
 } from "../../../lib/staffUtils";
+import { OfflineColdNotice, SectionSkeleton } from "../../shared/SectionSkeleton";
 import { AdminConfirmRemoveModal } from "./AdminTeacherBulkModal";
 
 type AdminStatusFilter = "ALL" | "APPROVED" | "PENDING";
@@ -72,24 +74,44 @@ export function AdminAdminsSection({
     const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
     const [deleting, setDeleting] = useState(false);
 
+    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+
     const loadAdmins = useCallback(async () => {
-        setLoading(true);
+        if (!adminsData) setLoading(true);
         try {
-            const res = await portalFetch<any>(
+            const res = await portalFetchWithVault<any>(
+                adminScope,
+                "admins",
                 PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "admins", campusId }),
-                { token: session.token, campusId }
+                { token: session.token, campusId },
+                (fresh) => setAdminsData(fresh)
             );
-            setAdminsData(res);
+            setAdminsData(res.data);
         } catch (err: any) {
-            onToast(err?.message || "Failed to load administrators.");
+            if (!adminsData && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                onToast(err?.message || "Failed to load administrators.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [campusId, onToast, session.token]);
+    }, [adminScope, adminsData, campusId, onToast, session.token]);
 
     useEffect(() => {
         void loadAdmins();
     }, [loadAdmins]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(adminScope, "admins", (entry) => {
+            if (entry?.data) setAdminsData(entry.data);
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadAdmins();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [adminScope, loadAdmins]);
 
     const admins: any[] = adminsData?.admins || [];
     const isMultiCampus = Boolean(adminsData?.isMultiCampus);
@@ -493,9 +515,15 @@ export function AdminAdminsSection({
                     </div>
 
                     {loading && !adminsData ? (
-                        <div className="p-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                            <Loader2 className="w-4 h-4 animate-spin" /> Loading Administrators...
+                        <div className="p-4 sm:p-5">
+                            <SectionSkeleton variant="directory" label="Loading Administrators" />
                         </div>
+                    ) : !adminsData && typeof navigator !== "undefined" && !navigator.onLine ? (
+                        <OfflineColdNotice
+                            title="Administrators Directory Not Cached Offline Yet"
+                            onRetry={() => void loadAdmins()}
+                            isOnline={false}
+                        />
                     ) : filteredAdmins.length === 0 ? (
                         <div className="p-12 text-center space-y-2 text-xs">
                             <p className="text-base font-black text-slate-800 dark:text-slate-100">

@@ -39,6 +39,11 @@ const Settings = lazy(() =>
 const UpdateChecker = lazy(() =>
   import("./components/UpdateChecker").then((m) => ({ default: m.UpdateChecker }))
 );
+const UniPortMigrationGate = lazy(() =>
+  import("./components/UniPortMigrationGate").then((m) => ({
+    default: m.UniPortMigrationGate,
+  }))
+);
 
 function EngineLoadingFallback() {
   return (
@@ -434,86 +439,95 @@ function App() {
       {appState === "loading" && <EngineLoadingFallback />}
 
 
-      {/* Syncing overlay — shows live progress bar while bundling complete questions */}
-      {appState === "syncing" && (
-        <div className="h-full w-full flex flex-col items-center justify-center bg-white space-y-8 px-8">
-          <div className="flex flex-col items-center space-y-6 max-w-md w-full text-center">
-            <div className="relative h-20 w-20 flex items-center justify-center">
-              <div className="absolute h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-primary" />
-              <img src="./schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
-            </div>
-            <div className="space-y-3 w-full">
-              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 px-1">
-                <span>Preparing Assessments</span>
-                <span className="font-mono text-primary font-bold">{syncProgressPercent}%</span>
-              </div>
-              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 transition-all duration-300 relative overflow-hidden"
-                  style={{ width: `${Math.max(8, syncProgressPercent)}%` }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
+      {/* Standalone desktop & mobile v2.0.7 mandatory transition to SchMgt UniPort (Web CBT PWA unaffected) */}
+      {isTauriRuntime() && appState !== "loading" ? (
+        <Suspense fallback={<EngineLoadingFallback />}>
+          <UniPortMigrationGate schoolConfig={schoolConfig} />
+        </Suspense>
+      ) : (
+        <>
+          {/* Syncing overlay — shows live progress bar while bundling complete questions */}
+          {appState === "syncing" && (
+            <div className="h-full w-full flex flex-col items-center justify-center bg-white space-y-8 px-8">
+              <div className="flex flex-col items-center space-y-6 max-w-md w-full text-center">
+                <div className="relative h-20 w-20 flex items-center justify-center">
+                  <div className="absolute h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-primary" />
+                  <img src="./schmgt_logo.png" alt="" className="h-8 w-8 object-contain opacity-60" />
+                </div>
+                <div className="space-y-3 w-full">
+                  <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-700 px-1">
+                    <span>Preparing Assessments</span>
+                    <span className="font-mono text-primary font-bold">{syncProgressPercent}%</span>
+                  </div>
+                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 transition-all duration-300 relative overflow-hidden"
+                      style={{ width: `${Math.max(8, syncProgressPercent)}%` }}
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
+                    </div>
+                  </div>
+                  <p className="text-xs font-semibold text-primary truncate" title={syncMessage}>{syncMessage}</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-1">
+                    <span>Atomic Integrity Protection • Do not close app</span>
+                  </p>
                 </div>
               </div>
-              <p className="text-xs font-semibold text-primary truncate" title={syncMessage}>{syncMessage}</p>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-1">
-                <span>Atomic Integrity Protection • Do not close app</span>
-              </p>
             </div>
-          </div>
-        </div>
-      )}
+          )}
 
-      {appState === "auth" && (
-        <Login onLoginSuccess={handleLoginSuccess} initialSchoolConfig={schoolConfig} />
-      )}
+          {appState === "auth" && (
+            <Login onLoginSuccess={handleLoginSuccess} initialSchoolConfig={schoolConfig} />
+          )}
 
-      {appState === "dashboard" && student && (
-        <Suspense fallback={<EngineLoadingFallback />}>
-          <Dashboard
-            student={student}
-            schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
-            onStartExam={handleStartExam}
-            onSignOut={handleLogout}
-          />
-        </Suspense>
-      )}
-
-      {appState === "settings" && student && (
-        <div className="h-screen flex flex-col">
-          <header className="h-20 bg-white border-b px-8 flex items-center shrink-0">
-            <button
-              onClick={() => setAppState("dashboard")}
-              className="h-10 px-6 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
-            >
-              Back to Hub
-            </button>
-          </header>
-          <div className="flex-1 overflow-auto bg-slate-50/50">
+          {appState === "dashboard" && student && (
             <Suspense fallback={<EngineLoadingFallback />}>
-              <Settings student={student} onLogout={handleLogout} />
+              <Dashboard
+                student={student}
+                schoolLogoUrl={schoolConfig?.logoDataUrl || schoolConfig?.logoUrl}
+                onStartExam={handleStartExam}
+                onSignOut={handleLogout}
+              />
             </Suspense>
-          </div>
-        </div>
-      )}
+          )}
 
-      {appState === "exam" && activeExam && student && (
-        <Suspense fallback={<EngineLoadingFallback />}>
-          <ExamPlayer
-            exam={activeExam.exam}
-            questions={activeExam.questions}
-            student={student}
-            onFinish={handleFinishExam}
-            onAntiCheatChange={setIsAntiCheatActive}
-          />
-        </Suspense>
-      )}
+          {appState === "settings" && student && (
+            <div className="h-screen flex flex-col">
+              <header className="h-20 bg-white border-b px-8 flex items-center shrink-0">
+                <button
+                  onClick={() => setAppState("dashboard")}
+                  className="h-10 px-6 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+                >
+                  Back to Hub
+                </button>
+              </header>
+              <div className="flex-1 overflow-auto bg-slate-50/50">
+                <Suspense fallback={<EngineLoadingFallback />}>
+                  <Settings student={student} onLogout={handleLogout} />
+                </Suspense>
+              </div>
+            </div>
+          )}
 
-      {/* Update checker banner (active across login and dashboard, disabled during exam) */}
-      {appState !== "loading" && appState !== "exam" && (
-        <Suspense fallback={null}>
-          <UpdateChecker isOnline={typeof navigator !== "undefined" ? navigator.onLine : true} />
-        </Suspense>
+          {appState === "exam" && activeExam && student && (
+            <Suspense fallback={<EngineLoadingFallback />}>
+              <ExamPlayer
+                exam={activeExam.exam}
+                questions={activeExam.questions}
+                student={student}
+                onFinish={handleFinishExam}
+                onAntiCheatChange={setIsAntiCheatActive}
+              />
+            </Suspense>
+          )}
+
+          {/* Update checker banner (active across login and dashboard, disabled during exam) */}
+          {appState !== "loading" && appState !== "exam" && (
+            <Suspense fallback={null}>
+              <UpdateChecker isOnline={typeof navigator !== "undefined" ? navigator.onLine : true} />
+            </Suspense>
+          )}
+        </>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TeacherRowActions } from "./teacher-actions";
+import { SubjectAllocationsCell } from "@/components/teachers/subject-allocations-cell";
 
 interface TeacherDirectoryTableProps {
     teachers: any[];
@@ -301,21 +302,6 @@ export function TeacherDirectoryTable({
                                         .slice(0, 2)
                                         .toUpperCase();
 
-                                    // Group subject allocations cleanly by subject name
-                                    const groupedSubjects = new Map<string, string[]>();
-                                    subjects.forEach((s: any) => {
-                                        const subName = s.subject?.name || "Subject";
-                                        const clsLabel = `${s.class?.name || ""}${
-                                            s.classArm?.name ? ` ${s.classArm.name}` : ""
-                                        }`.trim();
-                                        if (!groupedSubjects.has(subName)) {
-                                            groupedSubjects.set(subName, []);
-                                        }
-                                        if (clsLabel && !groupedSubjects.get(subName)!.includes(clsLabel)) {
-                                            groupedSubjects.get(subName)!.push(clsLabel);
-                                        }
-                                    });
-
                                     return (
                                         <TableRow
                                             key={teacher.id}
@@ -363,29 +349,12 @@ export function TeacherDirectoryTable({
                                             </TableCell>
 
                                             <TableCell className="px-4 py-4">
-                                                {groupedSubjects.size > 0 ? (
-                                                    <div className="flex flex-wrap gap-1.5 max-w-md">
-                                                        {Array.from(groupedSubjects.entries()).map(
-                                                            ([subName, classesList]) => (
-                                                                <span
-                                                                    key={subName}
-                                                                    className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-900 px-2.5 py-1 rounded-lg text-xs font-bold"
-                                                                >
-                                                                    <span>{subName}</span>
-                                                                    {classesList.length > 0 && (
-                                                                        <span className="text-indigo-700 font-semibold">
-                                                                            · {classesList.join(", ")}
-                                                                        </span>
-                                                                    )}
-                                                                </span>
-                                                            )
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs sm:text-sm font-medium text-slate-400">
-                                                        No subjects assigned
-                                                    </span>
-                                                )}
+                                                <SubjectAllocationsCell
+                                                    teacherName={teacher.user?.name || "Teacher"}
+                                                    teacherEmail={teacher.user?.email}
+                                                    assignments={subjects}
+                                                    manageHref={`/admin/teachers/${teacher.id}/assignments`}
+                                                />
                                             </TableCell>
 
                                             <TableCell className="px-4 py-4 text-sm font-semibold text-slate-700 whitespace-nowrap">

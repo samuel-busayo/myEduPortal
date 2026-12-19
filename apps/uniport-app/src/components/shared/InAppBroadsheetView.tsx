@@ -8,13 +8,13 @@ import {
     Download,
     Eye,
     FileText,
-    Loader2,
     RefreshCw,
     Search,
     TrendingUp,
 } from "lucide-react";
 import { formatOrdinal } from "../../lib/academicsUtils";
 import type { PortalSessionState } from "../../lib/auth";
+import { getSharedModuleVaultScope } from "../../lib/backgroundSyncService";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
 import { mapDirectorBroadsheetPayloads } from "../../lib/directorUtils";
 import {
@@ -23,10 +23,13 @@ import {
     getBroadsheetCellState,
     type BroadsheetMatrixLike,
 } from "../../lib/parityHelpers";
-import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
+import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+import { PortalHeroHeader } from "./PortalHeroHeader";
+import { OfflineColdNotice, SectionSkeleton } from "./SectionSkeleton";
 
 interface InAppBroadsheetViewProps {
     session: PortalSessionState;
@@ -100,6 +103,65 @@ export function InAppBroadsheetView({
 
     const availableTerms: any[] = selectedSessionObj?.terms || [];
 
+    const applyBroadsheetResponse = useCallback(
+        (res: any, targetCampus?: string) => {
+            if (!res) return;
+            if (isDirector) {
+                const resCampuses: any[] = res?.campuses || [];
+                const sel = res?.selected;
+                const activeCampusNode =
+                    resCampuses.find((c) => c.id === (sel?.campusId || targetCampus)) ||
+                    resCampuses[0];
+                const nextClasses: any[] = activeCampusNode?.classes || [];
+                const nextSessions: any[] = activeCampusNode?.sessions || [];
+                setClasses(nextClasses);
+                setSessions(nextSessions);
+
+                if (sel) {
+                    if (sel.campusId) setSelectedCampusId(sel.campusId);
+                    if (sel.classId !== undefined) setClassId(sel.classId || "");
+                    if (sel.sessionId !== undefined) setSessionId(sel.sessionId || "");
+                    if (sel.termId !== undefined) setTermId(sel.termId || "");
+                    if (sel.armId !== undefined) setArmId(sel.armId || "all");
+                }
+
+                const activeClsObj = nextClasses.find((c) => c.id === sel?.classId);
+                const matrices = mapDirectorBroadsheetPayloads(
+                    res?.payloads || [],
+                    activeClsObj?.arms || []
+                );
+                setDirectorAnalytics(res?.analytics || null);
+                setCompiled(
+                    sel
+                        ? {
+                              classId: sel.classId,
+                              className: sel.className || activeClsObj?.name || "Class",
+                              sessionId: sel.sessionId,
+                              sessionName: sel.sessionName,
+                              termId: sel.termId,
+                              termName: sel.termName,
+                              termTitle: `${sel.termName || "Term"} • ${sel.sessionName || "Session"}`,
+                              pendingSubmissionsCount: res?.analytics?.pendingSubjectsCount ?? 0,
+                              matrices,
+                          }
+                        : null
+                );
+            } else {
+                setDirectorAnalytics(null);
+                setCompiled(res);
+            }
+        },
+        [isDirector]
+    );
+
+    const broadsheetScope = useMemo(
+        () =>
+            isDirector
+                ? `director:${session.user.id}`
+                : getSharedModuleVaultScope(session, campusId),
+        [campusId, isDirector, session]
+    );
+
     const loadBroadsheet = useCallback(
         async (overrides?: {
             campusId?: string;
@@ -118,11 +180,14 @@ export function InAppBroadsheetView({
 
             if (!targetClass && !isDirector) return;
 
-            setLoading(true);
+            if (!compiled) setLoading(true);
             setError(null);
+            const cacheKey = `broadsheet:${targetCampus || campusId || "default"}:${targetClass || "default"}:${targetArm || "all"}:${targetSession || "active"}:${targetTerm || "active"}:${targetIncludePending ? "1" : "0"}`;
             try {
                 if (isDirector) {
-                    const res = await portalFetch<any>(
+                    const res = await portalFetchWithVault<any>(
+                        broadsheetScope,
+                        cacheKey,
                         PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
                             view: "broadsheet",
                             campusId: targetCampus || undefined,
@@ -132,54 +197,18 @@ export function InAppBroadsheetView({
                             termId: targetTerm || undefined,
                             includePending: targetIncludePending ? "true" : undefined,
                         }),
-                        { token: session.token }
+                        { token: session.token },
+                        (fresh) => applyBroadsheetResponse(fresh, targetCampus)
                     );
-
-                    const resCampuses: any[] = res?.campuses || [];
-                    const sel = res?.selected;
-                    const activeCampusNode =
-                        resCampuses.find((c) => c.id === (sel?.campusId || targetCampus)) ||
-                        resCampuses[0];
-                    const nextClasses: any[] = activeCampusNode?.classes || [];
-                    const nextSessions: any[] = activeCampusNode?.sessions || [];
-                    setClasses(nextClasses);
-                    setSessions(nextSessions);
-
-                    if (sel) {
-                        if (sel.campusId) setSelectedCampusId(sel.campusId);
-                        if (sel.classId !== undefined) setClassId(sel.classId || "");
-                        if (sel.sessionId !== undefined) setSessionId(sel.sessionId || "");
-                        if (sel.termId !== undefined) setTermId(sel.termId || "");
-                        if (sel.armId !== undefined) setArmId(sel.armId || "all");
-                    }
-
-                    const activeClsObj = nextClasses.find((c) => c.id === sel?.classId);
-                    const matrices = mapDirectorBroadsheetPayloads(
-                        res?.payloads || [],
-                        activeClsObj?.arms || []
-                    );
-                    setDirectorAnalytics(res?.analytics || null);
-                    setCompiled(
-                        sel
-                            ? {
-                                  classId: sel.classId,
-                                  className: sel.className || activeClsObj?.name || "Class",
-                                  sessionId: sel.sessionId,
-                                  sessionName: sel.sessionName,
-                                  termId: sel.termId,
-                                  termName: sel.termName,
-                                  termTitle: `${sel.termName || "Term"} • ${sel.sessionName || "Session"}`,
-                                  pendingSubmissionsCount: res?.analytics?.pendingSubjectsCount ?? 0,
-                                  matrices,
-                              }
-                            : null
-                    );
+                    applyBroadsheetResponse(res.data, targetCampus);
                 } else {
                     const endpointBuilder =
                         session.user.role === "TEACHER"
                             ? PORTAL_ENDPOINTS.TEACHER_ACTIONS
                             : PORTAL_ENDPOINTS.ADMIN_ACTIONS;
-                    const res = await portalFetch<any>(
+                    const res = await portalFetchWithVault<any>(
+                        broadsheetScope,
+                        cacheKey,
                         endpointBuilder({
                             view: "broadsheet",
                             campusId,
@@ -188,21 +217,26 @@ export function InAppBroadsheetView({
                             sessionId: targetSession || undefined,
                             termId: targetTerm || undefined,
                         }),
-                        { token: session.token }
+                        { token: session.token },
+                        (fresh) => applyBroadsheetResponse(fresh, targetCampus)
                     );
-                    setDirectorAnalytics(null);
-                    setCompiled(res);
+                    applyBroadsheetResponse(res.data, targetCampus);
                 }
             } catch (err: any) {
-                setError(err?.message || "Failed to compile class broadsheet");
+                if (!compiled) {
+                    setError(err?.message || "Failed to compile class broadsheet");
+                }
             } finally {
                 setLoading(false);
             }
         },
         [
+            applyBroadsheetResponse,
             armId,
+            broadsheetScope,
             campusId,
             classId,
+            compiled,
             includePending,
             isDirector,
             selectedCampusId,
@@ -215,6 +249,12 @@ export function InAppBroadsheetView({
 
     useEffect(() => {
         void loadBroadsheet();
+    }, [loadBroadsheet]);
+
+    useEffect(() => {
+        return subscribeVaultReconcile(() => {
+            void loadBroadsheet();
+        });
     }, [loadBroadsheet]);
 
     const matrices: BroadsheetMatrixLike[] = compiled?.matrices || [];
@@ -294,13 +334,11 @@ export function InAppBroadsheetView({
 
     return (
         <div className="space-y-5">
-            {/* Hero Banner matching Web /admin/broadsheet */}
-            <div className="rounded-3xl border-2 border-primary/25 bg-white dark:bg-[#090f24] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-                <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20">
-                            Institutional Results
-                        </span>
+            {/* Hero Banner matching UniPort Role Standard */}
+            <PortalHeroHeader
+                badge="Institutional Results"
+                extraBadges={
+                    <>
                         {compiled?.sessionName && (
                             <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
                                 {compiled.sessionName}
@@ -311,33 +349,30 @@ export function InAppBroadsheetView({
                                 {compiled.termName}
                             </span>
                         )}
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-                        Master Broadsheet
-                    </h2>
-                    <p className="text-xs text-slate-500 max-w-2xl">
-                        Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF or CSV broadsheets for any class or arm.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {summaryStats.pendingSubmissionsCount > 0 && (
-                        <span className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-bold">
+                    </>
+                }
+                title="Master Broadsheet"
+                subtitle="Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF or CSV broadsheets for any class or arm."
+                metaPills={
+                    summaryStats.pendingSubmissionsCount > 0 ? (
+                        <span className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-bold">
                             {summaryStats.pendingSubmissionsCount} Pending Approval
                         </span>
-                    )}
-                    {compiled && (
+                    ) : undefined
+                }
+                actions={
+                    compiled ? (
                         <button
                             type="button"
                             onClick={() => handleExportPdf(undefined, true)}
-                            className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
                         >
                             <Download className="w-3.5 h-3.5" />
                             {isMultipleArms ? `Export All Arms PDF (${matrices.length})` : "Download PDF"}
                         </button>
-                    )}
-                </div>
-            </div>
+                    ) : undefined
+                }
+            />
 
             {/* Selector Toolbar */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3 text-xs">
@@ -502,11 +537,10 @@ export function InAppBroadsheetView({
                                     key={mode.id}
                                     type="button"
                                     onClick={() => setDirectorViewMode(mode.id)}
-                                    className={`px-3 py-1 rounded-lg font-bold transition ${
-                                        directorViewMode === mode.id
+                                    className={`px-3 py-1 rounded-lg font-bold transition ${directorViewMode === mode.id
                                             ? "bg-primary text-white shadow-xs"
                                             : "text-slate-600 dark:text-slate-300"
-                                    }`}
+                                        }`}
                                 >
                                     {mode.label}
                                 </button>
@@ -526,11 +560,10 @@ export function InAppBroadsheetView({
                                     setClassId(c.id);
                                     setArmId("all");
                                 }}
-                                className={`px-2.5 py-1 rounded-lg font-bold transition ${
-                                    classId === c.id
+                                className={`px-2.5 py-1 rounded-lg font-bold transition ${classId === c.id
                                         ? "bg-primary text-white"
                                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary"
-                                }`}
+                                    }`}
                             >
                                 {c.name}
                             </button>
@@ -539,14 +572,20 @@ export function InAppBroadsheetView({
                 )}
             </div>
 
-            {loading ? (
-                <div className="py-12 flex items-center justify-center text-xs text-slate-400">
-                    <Loader2 className="w-5 h-5 animate-spin mr-2" /> Compiling Master Broadsheet...
-                </div>
-            ) : error ? (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 p-4 text-xs text-rose-700 dark:text-rose-200">
-                    {error}
-                </div>
+            {loading && !compiled ? (
+                <SectionSkeleton variant="matrix" label="Compiling Master Broadsheet" />
+            ) : error && !compiled ? (
+                typeof navigator !== "undefined" && !navigator.onLine ? (
+                    <OfflineColdNotice
+                        title="Broadsheet Not Cached Offline Yet"
+                        onRetry={() => void loadBroadsheet()}
+                        isOnline={false}
+                    />
+                ) : (
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 p-4 text-xs text-rose-700 dark:text-rose-200">
+                        {error}
+                    </div>
+                )
             ) : !compiled || matrices.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center text-xs text-slate-400">
                     No broadsheet data compiled for the selected class/term.
@@ -645,15 +684,14 @@ export function InAppBroadsheetView({
                                                 </div>
                                                 <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                                     <div
-                                                        className={`h-full rounded-full ${
-                                                            b.color === "emerald"
+                                                        className={`h-full rounded-full ${b.color === "emerald"
                                                                 ? "bg-emerald-500"
                                                                 : b.color === "blue"
-                                                                  ? "bg-blue-500"
-                                                                  : b.color === "amber"
-                                                                    ? "bg-amber-500"
-                                                                    : "bg-rose-500"
-                                                        }`}
+                                                                    ? "bg-blue-500"
+                                                                    : b.color === "amber"
+                                                                        ? "bg-amber-500"
+                                                                        : "bg-rose-500"
+                                                            }`}
                                                         style={{ width: `${Math.min(100, b.share)}%` }}
                                                     />
                                                 </div>
@@ -801,380 +839,376 @@ export function InAppBroadsheetView({
 
                     {/* Standard 4-Card KPI Strip (for non-Director Admin/Teacher views) */}
                     {!isDirector && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
-                                Enrolled Students
-                            </p>
-                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
-                                {summaryStats.totalStudents}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-1">
-                                Across {matrices.length} {matrices.length === 1 ? "cohort" : "arms"} in{" "}
-                                {compiled.className}
-                            </p>
-                        </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-primary-accent">
+                                    Enrolled Students
+                                </p>
+                                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                                    {summaryStats.totalStudents}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    Across {matrices.length} {matrices.length === 1 ? "cohort" : "arms"} in{" "}
+                                    {compiled.className}
+                                </p>
+                            </div>
 
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                                Approved Subjects
-                            </p>
-                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
-                                {summaryStats.totalApprovedSlotCount}{" "}
-                                <span className="text-sm font-bold text-slate-400">
-                                    / {summaryStats.totalSubjectSlotCount}
-                                </span>
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-1">
-                                {summaryStats.totalSubjectSlotCount > 0
-                                    ? `${Math.round(
-                                          (summaryStats.totalApprovedSlotCount /
-                                              summaryStats.totalSubjectSlotCount) *
-                                              100
-                                      )}% broadsheet completion`
-                                    : "No active subjects configured"}
-                            </p>
-                        </div>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                    Approved Subjects
+                                </p>
+                                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                                    {summaryStats.totalApprovedSlotCount}{" "}
+                                    <span className="text-sm font-bold text-slate-400">
+                                        / {summaryStats.totalSubjectSlotCount}
+                                    </span>
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    {summaryStats.totalSubjectSlotCount > 0
+                                        ? `${Math.round(
+                                            (summaryStats.totalApprovedSlotCount /
+                                                summaryStats.totalSubjectSlotCount) *
+                                            100
+                                        )}% broadsheet completion`
+                                        : "No active subjects configured"}
+                                </p>
+                            </div>
 
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-sky-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                                Cohort Mean Average
-                            </p>
-                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
-                                {summaryStats.overallMean !== null
-                                    ? `${summaryStats.overallMean.toFixed(1)}%`
-                                    : "—"}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-1">
-                                {summaryStats.highestAvg !== null && summaryStats.lowestAvg !== null
-                                    ? `Range: ${summaryStats.lowestAvg.toFixed(1)}% – ${summaryStats.highestAvg.toFixed(1)}%`
-                                    : "Awaiting approved subject scores"}
-                            </p>
-                        </div>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-sky-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                                    Cohort Mean Average
+                                </p>
+                                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                                    {summaryStats.overallMean !== null
+                                        ? `${summaryStats.overallMean.toFixed(1)}%`
+                                        : "—"}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    {summaryStats.highestAvg !== null && summaryStats.lowestAvg !== null
+                                        ? `Range: ${summaryStats.lowestAvg.toFixed(1)}% – ${summaryStats.highestAvg.toFixed(1)}%`
+                                        : "Awaiting approved subject scores"}
+                                </p>
+                            </div>
 
-                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-violet-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
-                                Pass Rate (≥ 50% Avg)
-                            </p>
-                            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
-                                {summaryStats.passRate !== null ? `${summaryStats.passRate}%` : "—"}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-1">
-                                {summaryStats.evaluatedCount > 0
-                                    ? `${summaryStats.passCount} of ${summaryStats.evaluatedCount} evaluated students`
-                                    : "No evaluated scores yet"}
-                            </p>
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-violet-600 bg-white dark:bg-[#090f24] p-4 shadow-sm">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+                                    Pass Rate (≥ 50% Avg)
+                                </p>
+                                <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                                    {summaryStats.passRate !== null ? `${summaryStats.passRate}%` : "—"}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    {summaryStats.evaluatedCount > 0
+                                        ? `${summaryStats.passCount} of ${summaryStats.evaluatedCount} evaluated students`
+                                        : "No evaluated scores yet"}
+                                </p>
+                            </div>
                         </div>
-                    </div>
                     )}
 
                     {(!isDirector || directorViewMode === "both" || directorViewMode === "broadsheet") && (
-                    <>
-                    {/* Global Search, Legend & Sort Toolbar */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div className="relative flex-1 min-w-[210px] max-w-sm">
-                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                            <input
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Filter students by name or admission no..."
-                                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                            />
-                        </div>
+                        <>
+                            {/* Global Search, Legend & Sort Toolbar */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                <div className="relative flex-1 min-w-[210px] max-w-sm">
+                                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        placeholder="Filter students by name or admission no..."
+                                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                                    />
+                                </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div className="hidden md:flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-                                    Score &lt; 40
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
-                                    Score ≥ 75
-                                </span>
-                            </div>
-
-                            <div className="inline-flex items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setSortMode("ALPHA")}
-                                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
-                                        sortMode === "ALPHA"
-                                            ? "bg-primary text-white shadow-sm"
-                                            : "text-slate-600 dark:text-slate-300 hover:text-primary"
-                                    }`}
-                                >
-                                    Alphabetical
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setSortMode("RANK")}
-                                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
-                                        sortMode === "RANK"
-                                            ? "bg-primary text-white shadow-sm"
-                                            : "text-slate-600 dark:text-slate-300 hover:text-primary"
-                                    }`}
-                                >
-                                    Rank by Average
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Render Each Arm Broadsheet Matrix */}
-                    {matrices.map((matrix, mIdx) => {
-                        const armStats = computeArmMatrixStats(matrix);
-                        const approvedSet = matrix.approvedSubjectIds
-                            ? new Set(matrix.approvedSubjectIds)
-                            : null;
-                        const q = searchQuery.trim().toLowerCase();
-                        const filtered = q
-                            ? matrix.students.filter(
-                                  (st) =>
-                                      st.fullName.toLowerCase().includes(q) ||
-                                      (st.admissionNumber || "").toLowerCase().includes(q)
-                              )
-                            : matrix.students;
-                        const displayedRows =
-                            sortMode === "RANK"
-                                ? [...filtered].sort((a, b) => {
-                                      if (a.subjectsTaken === 0 && b.subjectsTaken === 0) return 0;
-                                      if (a.subjectsTaken === 0) return 1;
-                                      if (b.subjectsTaken === 0) return -1;
-                                      return b.average - a.average;
-                                  })
-                                : filtered;
-
-                        return (
-                            <div
-                                key={matrix.armId || mIdx}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden shadow-sm"
-                            >
-                                <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="space-y-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                                                {compiled.className}
-                                                {matrix.armName ? ` — ${matrix.armName}` : ""}
-                                            </h3>
-                                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
-                                                {matrix.students.length} Students
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
-                                                {armStats.approvedCount}/{matrix.subjects.length} Subjects Approved
-                                            </span>
-                                            {armStats.pendingCount > 0 && (
-                                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
-                                                    {armStats.pendingCount} Pending
-                                                </span>
-                                            )}
-                                            {armStats.armMean !== null && (
-                                                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20">
-                                                    Arm Mean: {armStats.armMean.toFixed(1)}%
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="text-[11px] text-slate-500">
-                                            {compiled.termTitle} · Approved subjects show scores; pending subjects show &ldquo;—&rdquo; and exempted subjects show &ldquo;N/A&rdquo;.
-                                        </p>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <div className="hidden md:flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
+                                            Score &lt; 40
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" />
+                                            Score ≥ 75
+                                        </span>
                                     </div>
 
-                                    <div className="flex items-center gap-2 shrink-0">
+                                    <div className="inline-flex items-center bg-primary/[0.06] border border-primary/15 p-1 rounded-xl gap-1">
                                         <button
                                             type="button"
-                                            onClick={() => handleExportPdf(matrix.armId, true)}
-                                            className="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1"
+                                            onClick={() => setSortMode("ALPHA")}
+                                            className={`px-3 py-1.5 rounded-lg font-bold transition ${sortMode === "ALPHA"
+                                                    ? "bg-primary text-white shadow-sm"
+                                                    : "text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                }`}
                                         >
-                                            <Download className="w-3.5 h-3.5" /> PDF
+                                            Alphabetical
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => handleExportCsv(matrix)}
-                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1"
+                                            onClick={() => setSortMode("RANK")}
+                                            className={`px-3 py-1.5 rounded-lg font-bold transition ${sortMode === "RANK"
+                                                    ? "bg-primary text-white shadow-sm"
+                                                    : "text-slate-600 dark:text-slate-300 hover:text-primary"
+                                                }`}
                                         >
-                                            <Download className="w-3.5 h-3.5" /> CSV
+                                            Rank by Average
                                         </button>
                                     </div>
                                 </div>
+                            </div>
 
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-xs text-left whitespace-nowrap border-collapse">
-                                        <thead className="bg-primary/[0.05] dark:bg-slate-800/80 uppercase text-[11px] font-bold text-primary dark:text-slate-300 border-b border-primary/15 dark:border-slate-700">
-                                            <tr>
-                                                <th className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] z-10 w-10 border-r border-slate-200 dark:border-slate-800">
-                                                    #
-                                                </th>
-                                                <th className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] z-10 min-w-[180px] border-r border-slate-200 dark:border-slate-800">
-                                                    Student &amp; Adm No.
-                                                </th>
-                                                {matrix.subjects.map((sub) => {
-                                                    const isApproved = !approvedSet || approvedSet.has(sub.id);
-                                                    return (
-                                                        <th
-                                                            key={sub.id}
-                                                            className="p-2.5 text-center border-r border-slate-100 dark:border-slate-800"
-                                                            title={sub.name}
-                                                        >
-                                                            <div className="max-w-[80px] truncate mx-auto">
-                                                                {sub.name}
-                                                            </div>
-                                                            {!isApproved && (
-                                                                <span className="mt-1 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                                                    PEND
-                                                                </span>
-                                                            )}
-                                                        </th>
-                                                    );
-                                                })}
-                                                <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
-                                                    Total
-                                                </th>
-                                                <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
-                                                    Avg%
-                                                </th>
-                                                <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
-                                                    Grade
-                                                </th>
-                                                <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent">
-                                                    Pos
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                            {displayedRows.map((st, idx) => (
-                                                <tr
-                                                    key={st.studentId}
-                                                    className="hover:bg-primary/[0.03] dark:hover:bg-slate-800/40"
+                            {/* Render Each Arm Broadsheet Matrix */}
+                            {matrices.map((matrix, mIdx) => {
+                                const armStats = computeArmMatrixStats(matrix);
+                                const approvedSet = matrix.approvedSubjectIds
+                                    ? new Set(matrix.approvedSubjectIds)
+                                    : null;
+                                const q = searchQuery.trim().toLowerCase();
+                                const filtered = q
+                                    ? matrix.students.filter(
+                                        (st) =>
+                                            st.fullName.toLowerCase().includes(q) ||
+                                            (st.admissionNumber || "").toLowerCase().includes(q)
+                                    )
+                                    : matrix.students;
+                                const displayedRows =
+                                    sortMode === "RANK"
+                                        ? [...filtered].sort((a, b) => {
+                                            if (a.subjectsTaken === 0 && b.subjectsTaken === 0) return 0;
+                                            if (a.subjectsTaken === 0) return 1;
+                                            if (b.subjectsTaken === 0) return -1;
+                                            return b.average - a.average;
+                                        })
+                                        : filtered;
+
+                                return (
+                                    <div
+                                        key={matrix.armId || mIdx}
+                                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] overflow-hidden shadow-sm"
+                                    >
+                                        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                                            <div className="space-y-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                                                        {compiled.className}
+                                                        {matrix.armName ? ` — ${matrix.armName}` : ""}
+                                                    </h3>
+                                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
+                                                        {matrix.students.length} Students
+                                                    </span>
+                                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
+                                                        {armStats.approvedCount}/{matrix.subjects.length} Subjects Approved
+                                                    </span>
+                                                    {armStats.pendingCount > 0 && (
+                                                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                                                            {armStats.pendingCount} Pending
+                                                        </span>
+                                                    )}
+                                                    {armStats.armMean !== null && (
+                                                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent border border-primary/20">
+                                                            Arm Mean: {armStats.armMean.toFixed(1)}%
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-[11px] text-slate-500">
+                                                    {compiled.termTitle} · Approved subjects show scores; pending subjects show &ldquo;—&rdquo; and exempted subjects show &ldquo;N/A&rdquo;.
+                                                </p>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleExportPdf(matrix.armId, true)}
+                                                    className="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold inline-flex items-center gap-1"
                                                 >
-                                                    <td className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] font-bold tabular-nums border-r border-slate-100 dark:border-slate-800">
-                                                        {idx + 1}
-                                                    </td>
-                                                    <td className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] border-r border-slate-100 dark:border-slate-800 max-w-[210px]">
-                                                        <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                                                            {st.fullName}
-                                                        </p>
-                                                        <p className="text-[10px] font-mono text-slate-500">
-                                                            {st.admissionNumber}
-                                                        </p>
-                                                    </td>
-                                                    {matrix.subjects.map((sub) => {
-                                                        const cell = getBroadsheetCellState(st, sub.id, approvedSet);
-                                                        if (cell.kind === "EXCLUDED") {
+                                                    <Download className="w-3.5 h-3.5" /> PDF
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleExportCsv(matrix)}
+                                                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" /> CSV
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-xs text-left whitespace-nowrap border-collapse">
+                                                <thead className="bg-primary/[0.05] dark:bg-slate-800/80 uppercase text-[11px] font-bold text-primary dark:text-slate-300 border-b border-primary/15 dark:border-slate-700">
+                                                    <tr>
+                                                        <th className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] z-10 w-10 border-r border-slate-200 dark:border-slate-800">
+                                                            #
+                                                        </th>
+                                                        <th className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] z-10 min-w-[180px] border-r border-slate-200 dark:border-slate-800">
+                                                            Student &amp; Adm No.
+                                                        </th>
+                                                        {matrix.subjects.map((sub) => {
+                                                            const isApproved = !approvedSet || approvedSet.has(sub.id);
                                                             return (
-                                                                <td
+                                                                <th
                                                                     key={sub.id}
-                                                                    className="p-2.5 text-center text-[11px] font-bold text-slate-400 bg-slate-50/70 dark:bg-slate-900/40 border-r border-slate-100 dark:border-slate-800"
+                                                                    className="p-2.5 text-center border-r border-slate-100 dark:border-slate-800"
+                                                                    title={sub.name}
                                                                 >
-                                                                    N/A
-                                                                </td>
+                                                                    <div className="max-w-[80px] truncate mx-auto">
+                                                                        {sub.name}
+                                                                    </div>
+                                                                    {!isApproved && (
+                                                                        <span className="mt-1 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                                            PEND
+                                                                        </span>
+                                                                    )}
+                                                                </th>
                                                             );
-                                                        }
-                                                        if (cell.kind === "PENDING") {
-                                                            return (
-                                                                <td
-                                                                    key={sub.id}
-                                                                    className="p-2.5 text-center text-slate-400 font-semibold border-r border-slate-100 dark:border-slate-800"
-                                                                >
-                                                                    —
-                                                                </td>
-                                                            );
-                                                        }
-                                                        if (cell.kind === "EMPTY") {
-                                                            return (
-                                                                <td
-                                                                    key={sub.id}
-                                                                    className="p-2.5 text-center text-slate-400 border-r border-slate-100 dark:border-slate-800"
-                                                                >
-                                                                    -
-                                                                </td>
-                                                            );
-                                                        }
-                                                        return (
-                                                            <td
-                                                                key={sub.id}
-                                                                className={`p-2.5 text-center font-bold tabular-nums border-r border-slate-100 dark:border-slate-800 ${
-                                                                    cell.total < 40
-                                                                        ? "text-rose-600 bg-rose-50/50 dark:bg-rose-950/30"
-                                                                        : cell.total >= 75
-                                                                          ? "text-emerald-700 dark:text-emerald-400"
-                                                                          : "text-slate-900 dark:text-slate-100"
-                                                                }`}
-                                                            >
-                                                                {Math.round(cell.total)}
-                                                            </td>
-                                                        );
-                                                    })}
-                                                    <td className="p-2.5 text-center font-black tabular-nums bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800">
-                                                        {st.subjectsTaken > 0 ? st.grandTotal : "-"}
-                                                    </td>
-                                                    <td
-                                                        className={`p-2.5 text-center font-black tabular-nums bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800 ${
-                                                            st.subjectsTaken === 0
-                                                                ? "text-slate-400"
-                                                                : st.average < 40
-                                                                  ? "text-rose-600"
-                                                                  : st.average >= 75
-                                                                    ? "text-emerald-700 dark:text-emerald-400"
-                                                                    : ""
-                                                        }`}
-                                                    >
-                                                        {st.subjectsTaken > 0 ? st.average.toFixed(1) : "-"}
-                                                    </td>
-                                                    <td className="p-2.5 text-center font-black bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800">
-                                                        {st.subjectsTaken > 0 ? st.overallGrade || "-" : "-"}
-                                                    </td>
-                                                    <td className="p-2.5 text-center font-black text-primary dark:text-primary-accent bg-primary/[0.04] tabular-nums">
-                                                        {st.position ? formatOrdinal(st.position) : "-"}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                            {displayedRows.length === 0 && (
-                                                <tr>
-                                                    <td
-                                                        colSpan={matrix.subjects.length + 6}
-                                                        className="p-8 text-center text-slate-400"
-                                                    >
-                                                        {matrix.students.length === 0
-                                                            ? "No active students enrolled in this class arm."
-                                                            : "No students match your search query."}
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </tbody>
-                                        {matrix.students.length > 0 && (
-                                            <tfoot className="bg-primary/[0.05] dark:bg-slate-800/70 border-t-2 border-primary/20 font-bold text-slate-900 dark:text-slate-100">
-                                                <tr>
-                                                    <td className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] text-primary border-r border-slate-200 dark:border-slate-800">
-                                                        Ø
-                                                    </td>
-                                                    <td className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] uppercase tracking-wider text-[11px] text-primary border-r border-slate-200 dark:border-slate-800">
-                                                        Subject Mean Average
-                                                    </td>
-                                                    {matrix.subjects.map((sub) => (
-                                                        <td
-                                                            key={sub.id}
-                                                            className="p-2.5 text-center tabular-nums border-r border-slate-100 dark:border-slate-800"
+                                                        })}
+                                                        <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
+                                                            Total
+                                                        </th>
+                                                        <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
+                                                            Avg%
+                                                        </th>
+                                                        <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent border-r border-slate-200 dark:border-slate-800">
+                                                            Grade
+                                                        </th>
+                                                        <th className="p-2.5 text-center bg-primary/10 text-primary dark:text-primary-accent">
+                                                            Pos
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {displayedRows.map((st, idx) => (
+                                                        <tr
+                                                            key={st.studentId}
+                                                            className="hover:bg-primary/[0.03] dark:hover:bg-slate-800/40"
                                                         >
-                                                            {armStats.subjectAverages[sub.id] ?? "—"}
-                                                        </td>
+                                                            <td className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] font-bold tabular-nums border-r border-slate-100 dark:border-slate-800">
+                                                                {idx + 1}
+                                                            </td>
+                                                            <td className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] border-r border-slate-100 dark:border-slate-800 max-w-[210px]">
+                                                                <p className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                                                                    {st.fullName}
+                                                                </p>
+                                                                <p className="text-[10px] font-mono text-slate-500">
+                                                                    {st.admissionNumber}
+                                                                </p>
+                                                            </td>
+                                                            {matrix.subjects.map((sub) => {
+                                                                const cell = getBroadsheetCellState(st, sub.id, approvedSet);
+                                                                if (cell.kind === "EXCLUDED") {
+                                                                    return (
+                                                                        <td
+                                                                            key={sub.id}
+                                                                            className="p-2.5 text-center text-[11px] font-bold text-slate-400 bg-slate-50/70 dark:bg-slate-900/40 border-r border-slate-100 dark:border-slate-800"
+                                                                        >
+                                                                            N/A
+                                                                        </td>
+                                                                    );
+                                                                }
+                                                                if (cell.kind === "PENDING") {
+                                                                    return (
+                                                                        <td
+                                                                            key={sub.id}
+                                                                            className="p-2.5 text-center text-slate-400 font-semibold border-r border-slate-100 dark:border-slate-800"
+                                                                        >
+                                                                            —
+                                                                        </td>
+                                                                    );
+                                                                }
+                                                                if (cell.kind === "EMPTY") {
+                                                                    return (
+                                                                        <td
+                                                                            key={sub.id}
+                                                                            className="p-2.5 text-center text-slate-400 border-r border-slate-100 dark:border-slate-800"
+                                                                        >
+                                                                            -
+                                                                        </td>
+                                                                    );
+                                                                }
+                                                                return (
+                                                                    <td
+                                                                        key={sub.id}
+                                                                        className={`p-2.5 text-center font-bold tabular-nums border-r border-slate-100 dark:border-slate-800 ${cell.total < 40
+                                                                                ? "text-rose-600 bg-rose-50/50 dark:bg-rose-950/30"
+                                                                                : cell.total >= 75
+                                                                                    ? "text-emerald-700 dark:text-emerald-400"
+                                                                                    : "text-slate-900 dark:text-slate-100"
+                                                                            }`}
+                                                                    >
+                                                                        {Math.round(cell.total)}
+                                                                    </td>
+                                                                );
+                                                            })}
+                                                            <td className="p-2.5 text-center font-black tabular-nums bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800">
+                                                                {st.subjectsTaken > 0 ? st.grandTotal : "-"}
+                                                            </td>
+                                                            <td
+                                                                className={`p-2.5 text-center font-black tabular-nums bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800 ${st.subjectsTaken === 0
+                                                                        ? "text-slate-400"
+                                                                        : st.average < 40
+                                                                            ? "text-rose-600"
+                                                                            : st.average >= 75
+                                                                                ? "text-emerald-700 dark:text-emerald-400"
+                                                                                : ""
+                                                                    }`}
+                                                            >
+                                                                {st.subjectsTaken > 0 ? st.average.toFixed(1) : "-"}
+                                                            </td>
+                                                            <td className="p-2.5 text-center font-black bg-primary/[0.04] border-r border-slate-100 dark:border-slate-800">
+                                                                {st.subjectsTaken > 0 ? st.overallGrade || "-" : "-"}
+                                                            </td>
+                                                            <td className="p-2.5 text-center font-black text-primary dark:text-primary-accent bg-primary/[0.04] tabular-nums">
+                                                                {st.position ? formatOrdinal(st.position) : "-"}
+                                                            </td>
+                                                        </tr>
                                                     ))}
-                                                    <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
-                                                    <td className="p-2.5 text-center tabular-nums bg-primary/10 text-primary font-black">
-                                                        {armStats.armMean !== null
-                                                            ? armStats.armMean.toFixed(1)
-                                                            : "—"}
-                                                    </td>
-                                                    <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
-                                                    <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
-                                                </tr>
-                                            </tfoot>
-                                        )}
-                                    </table>
-                                </div>
-                            </div>
-                        );
-                    })}
-                    </>
+                                                    {displayedRows.length === 0 && (
+                                                        <tr>
+                                                            <td
+                                                                colSpan={matrix.subjects.length + 6}
+                                                                className="p-8 text-center text-slate-400"
+                                                            >
+                                                                {matrix.students.length === 0
+                                                                    ? "No active students enrolled in this class arm."
+                                                                    : "No students match your search query."}
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </tbody>
+                                                {matrix.students.length > 0 && (
+                                                    <tfoot className="bg-primary/[0.05] dark:bg-slate-800/70 border-t-2 border-primary/20 font-bold text-slate-900 dark:text-slate-100">
+                                                        <tr>
+                                                            <td className="p-2.5 text-center sticky left-0 bg-white dark:bg-[#090f24] text-primary border-r border-slate-200 dark:border-slate-800">
+                                                                Ø
+                                                            </td>
+                                                            <td className="p-2.5 sticky left-10 bg-white dark:bg-[#090f24] uppercase tracking-wider text-[11px] text-primary border-r border-slate-200 dark:border-slate-800">
+                                                                Subject Mean Average
+                                                            </td>
+                                                            {matrix.subjects.map((sub) => (
+                                                                <td
+                                                                    key={sub.id}
+                                                                    className="p-2.5 text-center tabular-nums border-r border-slate-100 dark:border-slate-800"
+                                                                >
+                                                                    {armStats.subjectAverages[sub.id] ?? "—"}
+                                                                </td>
+                                                            ))}
+                                                            <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
+                                                            <td className="p-2.5 text-center tabular-nums bg-primary/10 text-primary font-black">
+                                                                {armStats.armMean !== null
+                                                                    ? armStats.armMean.toFixed(1)
+                                                                    : "—"}
+                                                            </td>
+                                                            <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
+                                                            <td className="p-2.5 text-center bg-primary/10 text-primary">—</td>
+                                                        </tr>
+                                                    </tfoot>
+                                                )}
+                                            </table>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </>
                     )}
                 </div>
             )}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "schmgt-cbt-pwa-v2";
+const CACHE_NAME = "schmgt-cbt-pwa-v3";
 const APP_SHELL_URLS = [
   "/cbt-app/index.html",
   "/cbt-app/manifest.webmanifest",
@@ -9,7 +9,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL_URLS).catch(() => {}))
+      .then((cache) => cache.addAll(APP_SHELL_URLS).catch(() => { }))
       .then(() => self.skipWaiting())
   );
 });
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => { });
           }
           return res;
         })
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.ok && res.type === "basic") {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => { });
           }
           return res;
         })

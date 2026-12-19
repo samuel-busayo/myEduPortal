@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import { executeAdminMutationWithOffline } from "../../lib/adminOfflineSync";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
-import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
+import { portalFetchBlob } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import {
     formatStudentFullName,
@@ -12,6 +13,7 @@ import {
 } from "../../lib/studentUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 import { AdminAdminsSection } from "./personnel/AdminAdminsSection";
 import { AdminParentsSection } from "./personnel/AdminParentsSection";
 import { AdminTeachersSection } from "./personnel/AdminTeachersSection";
@@ -75,16 +77,14 @@ export function AdminUsersWorkspace({
 
     useEffect(() => {
         setStudentSubView({ mode: "list" });
-    }, [section, campusId]);
+    }, [campusId]);
 
-    const postAdmin = async (payload: Record<string, any>) => {
-        return portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
-            method: "POST",
-            token: session.token,
+    const postAdmin = (payload: Record<string, any>) =>
+        executeAdminMutationWithOffline({
+            session,
             campusId,
-            body: JSON.stringify({ campusId, ...payload }),
+            payload,
         });
-    };
 
     const classes: any[] = data?.classes || [];
     const schoolDisplayName =
@@ -287,61 +287,68 @@ export function AdminUsersWorkspace({
         return (
             <div className="space-y-6 pb-8">
                 {/* Hero Banner matching Web /admin/students */}
-                <div className="rounded-3xl bg-white dark:bg-[#090f24] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    <div className="space-y-1.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary dark:text-primary-accent border border-primary/20">
-                            School Personnel
-                        </span>
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                            Student Directory
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-2xl">
+                <PortalHeroHeader
+                    badge="School Personnel"
+                    title="Student Directory"
+                    subtitle={
+                        <>
                             Manage enrolled student records, academic placements, and guardian links for{" "}
                             <span className="font-bold text-primary dark:text-primary-accent">
                                 {schoolDisplayName}
                             </span>
                             .
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={handleExportStudentsPdf}
-                            disabled={exportingPdf || totalCount === 0}
-                            className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs sm:text-sm px-4 h-10 sm:h-11 rounded-xl disabled:opacity-50 inline-flex items-center gap-2"
-                        >
-                            {exportingPdf ? (
-                                <>
-                                    <Loader2 className="h-4 w-4 animate-spin text-primary" /> Exporting...
-                                </>
-                            ) : (
-                                "Export PDF"
-                            )}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowBulkRemove(true)}
-                            className="h-10 sm:h-11 px-4 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 hover:border-rose-400 text-xs sm:text-sm font-bold"
-                        >
-                            Bulk Remove
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowBulkUpload(true)}
-                            className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs sm:text-sm px-4 h-10 sm:h-11 rounded-xl"
-                        >
-                            Bulk Enroll
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setStudentSubView({ mode: "new" })}
-                            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm inline-flex items-center"
-                        >
-                            Enroll Student
-                        </button>
-                    </div>
-                </div>
+                        </>
+                    }
+                    metaPills={
+                        <>
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                Total Students: {directoryStats.total.toLocaleString()}
+                            </span>
+                            <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                Active: {directoryStats.active.toLocaleString()}
+                            </span>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleExportStudentsPdf}
+                                disabled={exportingPdf || totalCount === 0}
+                                className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl disabled:opacity-50 inline-flex items-center gap-2"
+                            >
+                                {exportingPdf ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" /> Exporting...
+                                    </>
+                                ) : (
+                                    "Export PDF"
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowBulkRemove(true)}
+                                className="h-10 px-4 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 hover:border-rose-400 text-xs font-bold"
+                            >
+                                Bulk Remove
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowBulkUpload(true)}
+                                className="bg-white dark:bg-slate-900 hover:bg-primary/5 text-primary dark:text-primary-accent border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl"
+                            >
+                                Bulk Enroll
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStudentSubView({ mode: "new" })}
+                                className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm inline-flex items-center"
+                            >
+                                Enroll Student
+                            </button>
+                        </>
+                    }
+                />
 
                 {/* Enrollment KPI Stat Cards matching Web /admin/students */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">

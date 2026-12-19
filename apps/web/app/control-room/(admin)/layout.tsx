@@ -37,6 +37,10 @@ export default async function ControlRoomLayout({
         }
     }
 
+    const openAlertCount = await prisma.systemAlert
+        .count({ where: { status: "OPEN" } })
+        .catch(() => 0);
+
     const initials = (user.name || "Super Admin")
         .split(" ")
         .filter(Boolean)
@@ -84,6 +88,15 @@ export default async function ControlRoomLayout({
                     </div>
 
                     <div className="flex items-center gap-4">
+                        {openAlertCount > 0 && (
+                            <Link
+                                href="/control-room/dashboard#infra-alerts"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-bold transition-colors"
+                            >
+                                <ShieldAlert className="h-3.5 w-3.5 animate-pulse" />
+                                {openAlertCount} Infra {openAlertCount === 1 ? "Alert" : "Alerts"}
+                            </Link>
+                        )}
                         <div className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold">
                             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                             Control Plane Active

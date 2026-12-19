@@ -1,5 +1,10 @@
-import { readPortalCache, writePortalCache } from "./portalCache";
+import { readPortalCache } from "./portalCache";
 import { isTauriRuntime } from "./runtimePlatform";
+import {
+    commitVaultSnapshot,
+    readVaultEntrySync,
+    touchVaultSnapshotSynced,
+} from "./portalQueryStore";
 import { unifiedDb } from "./unifiedDb";
 
 const inflightGets = new Map<string, Promise<any>>();
@@ -176,29 +181,27 @@ export async function portalFetchBlob(
 
 export interface StaleWhileRevalidateResult<T> {
     data: T;
-    source: "cache" | "sqlite" | "network";
+    source: "ram" | "cache" | "sqlite" | "network";
     updatedAt: number;
 }
 
 /**
- * Persists a fresh network snapshot to both the hot localStorage cache and SQLite offline vault.
+ * Persists a fresh or optimistic snapshot to RAM store, fast localStorage cache (when <=900KB),
+ * and SQLite offline_snapshots, notifying all subscribed views immediately.
  */
 export async function persistPortalSnapshot<T>(
     scope: string,
     key: string,
     data: T
 ): Promise<number> {
-    const snapshotKey = `${scope}:${key}`;
-    writePortalCache(scope, key, data);
-    try {
-        return await unifiedDb.saveSnapshot(snapshotKey, data);
-    } catch {
-        return Date.now();
-    }
+    const entry = await commitVaultSnapshot(scope, key, data, {
+        source: "ram",
+    });
+    return entry.updatedAt;
 }
 
 /**
- * Stale-While-Revalidate fetcher backed by hot localStorage cache + persistent SQLite offline vault.
+ * Stale-While-Revalidate fetcher backed by RAM + localStorage cache + persistent SQLite offline vault.
  */
 export async function portalFetchWithVault<T>(
     scope: string,
@@ -208,8 +211,9 @@ export async function portalFetchWithVault<T>(
     onBackgroundRefresh?: (fresh: T) => void
 ): Promise<StaleWhileRevalidateResult<T>> {
     const snapshotKey = `${scope}:${key}`;
-    const hot = readPortalCache<T>(scope, key);
-    let snap: { data: T; updatedAt: number } | null = null;
+    const ramOrHot = readVaultEntrySync<T>(scope, key);
+    const hot = ramOrHot || readPortalCache<T>(scope, key);
+    let snap: { data: T; updatedAt: number; etag?: string | null } | null = null;
     if (!hot) {
         try {
             snap = await unifiedDb.getSnapshot<T>(snapshotKey);
@@ -220,40 +224,44 @@ export async function portalFetchWithVault<T>(
     const initial = hot || snap;
 
     if (initial) {
+        // Seed RAM store if loaded from SQLite
+        if (!ramOrHot && snap) {
+            await commitVaultSnapshot(scope, key, snap.data, {
+                source: "sqlite",
+                etag: snap.etag ?? null,
+                lastSyncedAt: snap.updatedAt,
+            });
+        }
         // Trigger background refresh when online
         if (typeof navigator === "undefined" || navigator.onLine !== false) {
             portalFetch<T>(url, options)
                 .then(async (fresh) => {
-                    writePortalCache(scope, key, fresh);
-                    try {
-                        await unifiedDb.saveSnapshot(snapshotKey, fresh);
-                    } catch {
-                        // Best-effort offline snapshot write
-                    }
+                    await commitVaultSnapshot(scope, key, fresh, {
+                        source: "network",
+                        lastSyncedAt: Date.now(),
+                    });
                     onBackgroundRefresh?.(fresh);
                 })
                 .catch(() => {
                     // Keep working offline transparently
+                    void touchVaultSnapshotSynced(scope, key, Date.now()).catch(() => {});
                 });
         }
         return {
             data: initial.data,
-            source: hot ? "cache" : "sqlite",
+            source: ramOrHot ? ramOrHot.source : hot ? "cache" : "sqlite",
             updatedAt: initial.updatedAt,
         };
     }
 
     const fresh = await portalFetch<T>(url, options);
-    writePortalCache(scope, key, fresh);
-    let updatedAt = Date.now();
-    try {
-        updatedAt = await unifiedDb.saveSnapshot(snapshotKey, fresh);
-    } catch {
-        // Best-effort offline snapshot write
-    }
-    return {
-        data: fresh,
+    const committed = await commitVaultSnapshot(scope, key, fresh, {
         source: "network",
-        updatedAt,
+        lastSyncedAt: Date.now(),
+    });
+    return {
+        data: committed.data,
+        source: "network",
+        updatedAt: committed.updatedAt,
     };
 }

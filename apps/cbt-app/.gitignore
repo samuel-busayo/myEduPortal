@@ -11,6 +11,12 @@ node_modules
 dist
 dist-ssr
 *.local
+src-tauri/*.db
+src-tauri/gen/android/keystore.properties
+*.jks
+*.keystore
+*.pfx
+*.p12
 
 # Editor directories and files
 .vscode/*

@@ -12,10 +12,12 @@ import {
     X,
 } from "lucide-react";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
-import { portalFetch } from "../../../lib/portalApi";
+import { portalFetchWithVault } from "../../../lib/portalApi";
+import { subscribeVaultKey, subscribeVaultReconcile } from "../../../lib/portalQueryStore";
 import type { PortalSessionState } from "../../../lib/auth";
 import { formatStudentFullName, formatStudentListName } from "../../../lib/studentUtils";
 import { formatDateDdMmmYyyy, getInitials } from "../../../lib/staffUtils";
+import { OfflineColdNotice, SectionSkeleton } from "../../shared/SectionSkeleton";
 import { AdminConfirmRemoveModal } from "./AdminTeacherBulkModal";
 
 type ParentLinkFilter = "ALL" | "LINKED" | "UNLINKED";
@@ -66,24 +68,44 @@ export function AdminParentsSection({
     const [deleteTargetParent, setDeleteTargetParent] = useState<any | null>(null);
     const [deletingParent, setDeletingParent] = useState(false);
 
+    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+
     const loadParentsDirectory = useCallback(async () => {
-        setLoading(true);
+        if (!parentsData) setLoading(true);
         try {
-            const res = await portalFetch<any>(
+            const res = await portalFetchWithVault<any>(
+                adminScope,
+                "parents",
                 PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "parents", campusId }),
-                { token: session.token, campusId }
+                { token: session.token, campusId },
+                (fresh) => setParentsData(fresh)
             );
-            setParentsData(res);
+            setParentsData(res.data);
         } catch (err: any) {
-            onToast(err?.message || "Failed to load parents directory.");
+            if (!parentsData && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                onToast(err?.message || "Failed to load parents directory.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [campusId, onToast, session.token]);
+    }, [adminScope, campusId, onToast, parentsData, session.token]);
 
     useEffect(() => {
         void loadParentsDirectory();
     }, [loadParentsDirectory]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(adminScope, "parents", (entry) => {
+            if (entry?.data) setParentsData(entry.data);
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadParentsDirectory();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [adminScope, loadParentsDirectory]);
 
     const parents: any[] = parentsData?.parents || [];
     const broadcastsCount =
@@ -387,9 +409,15 @@ export function AdminParentsSection({
                 </div>
 
                 {loading && !parentsData ? (
-                    <div className="p-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Loading Parents Directory...
+                    <div className="p-4 sm:p-5">
+                        <SectionSkeleton variant="directory" label="Loading Parents Directory" />
                     </div>
+                ) : !parentsData && typeof navigator !== "undefined" && !navigator.onLine ? (
+                    <OfflineColdNotice
+                        title="Parents Directory Not Cached Offline Yet"
+                        onRetry={() => void loadParentsDirectory()}
+                        isOnline={false}
+                    />
                 ) : parents.length === 0 ? (
                     <div className="p-12 text-center space-y-2 text-xs">
                         <p className="text-base font-black text-slate-800 dark:text-slate-100">

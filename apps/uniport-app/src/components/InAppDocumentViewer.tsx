@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { RichFilePreviewCanvas } from "./RichFilePreviewCanvas";
-import { Download, ExternalLink, FileText, Loader2, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { Download, ExternalLink, FileText, Loader2, Pin, X, CheckCircle2, AlertCircle } from "lucide-react";
 import { saveDocumentInSuite } from "../lib/inAppBrowser";
+import { getOrCacheDocumentBlob } from "../lib/offlineFiles";
+import { unifiedDb } from "../lib/unifiedDb";
 
 export interface DocumentViewerItem {
     title: string;
@@ -10,6 +12,8 @@ export interface DocumentViewerItem {
     mimeType: string;
     blob?: Blob | null;
     url?: string | null;
+    offlineBlobId?: string;
+    offlineScope?: string;
 }
 
 interface InAppDocumentViewerProps {
@@ -29,6 +33,7 @@ export function InAppDocumentViewer({
     const [objectUrl, setObjectUrl] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [savedMsg, setSavedMsg] = useState<string | null>(null);
+    const [offlineStatus, setOfflineStatus] = useState<"none" | "cached" | "pinned">("none");
 
     useEffect(() => {
         if (!doc) {
@@ -36,6 +41,7 @@ export function InAppDocumentViewer({
             setObjectUrl(null);
             setError(null);
             setSavedMsg(null);
+            setOfflineStatus("none");
             return;
         }
 
@@ -45,10 +51,36 @@ export function InAppDocumentViewer({
         async function prepare() {
             setError(null);
             setSavedMsg(null);
+            setOfflineStatus("none");
             if (doc?.blob) {
                 createdUrl = URL.createObjectURL(doc.blob);
                 setResolvedBlob(doc.blob);
                 setObjectUrl(createdUrl);
+                return;
+            }
+            if (doc?.offlineBlobId && onFetchBlob) {
+                setLoading(true);
+                try {
+                    const cachedRes = await getOrCacheDocumentBlob({
+                        blobId: doc.offlineBlobId,
+                        scope: doc.offlineScope || "shared",
+                        fileName: doc.filename,
+                        mimeType: doc.mimeType,
+                        fetcher: onFetchBlob,
+                    });
+                    if (cancelled) return;
+                    const rec = await unifiedDb.getBlob(doc.offlineBlobId).catch(() => null);
+                    setOfflineStatus(rec?.pinned ? "pinned" : rec ? "cached" : "none");
+                    createdUrl = URL.createObjectURL(cachedRes.blob);
+                    setResolvedBlob(cachedRes.blob);
+                    setObjectUrl(createdUrl);
+                } catch (err: any) {
+                    if (!cancelled) {
+                        setError(err?.message || "Failed to load document preview");
+                    }
+                } finally {
+                    if (!cancelled) setLoading(false);
+                }
                 return;
             }
             if (onFetchBlob) {
@@ -135,6 +167,32 @@ export function InAppDocumentViewer({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
+                    {doc.offlineBlobId && offlineStatus !== "none" && (
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                if (!doc.offlineBlobId) return;
+                                const nextPin = offlineStatus !== "pinned";
+                                await unifiedDb.setBlobPinned(doc.offlineBlobId, nextPin);
+                                setOfflineStatus(nextPin ? "pinned" : "cached");
+                                setSavedMsg(
+                                    nextPin
+                                        ? "Pinned permanently for offline reading in UniPort."
+                                        : "Unpinned (still cached in SQLite until storage cleanup)."
+                                );
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                offlineStatus === "pinned"
+                                    ? "bg-indigo-600 text-white"
+                                    : "bg-slate-800 hover:bg-slate-700 text-slate-200"
+                            }`}
+                            title={offlineStatus === "pinned" ? "Saved permanently offline" : "Pin so offline copy won't auto-expire"}
+                        >
+                            <Pin className="w-3.5 h-3.5" />
+                            {offlineStatus === "pinned" ? "Offline Pinned" : "Pin Offline"}
+                        </button>
+                    )}
+
                     <button
                         type="button"
                         onClick={handleSave}

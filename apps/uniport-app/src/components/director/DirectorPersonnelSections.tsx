@@ -30,9 +30,25 @@ import {
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
-import { portalFetch } from "../../lib/portalApi";
+import { uniportSyncEngine } from "../../lib/offlineSync";
+import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import {
+    mutateVaultSnapshot,
+    subscribeVaultKey,
+    subscribeVaultReconcile,
+} from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
-import { formatDateDdMmmYyyy, getInitials } from "../../lib/staffUtils";
+import {
+    buildStructuredSubjectAllocations,
+    formatDateDdMmmYyyy,
+    getInitials,
+} from "../../lib/staffUtils";
+import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
+import {
+    UniPortSubjectAllocationsCell,
+    UniPortSubjectAllocationsMatrix,
+} from "../shared/SubjectAllocationsCell";
+import { DirectorSectionHero } from "./DirectorSectionHero";
 
 interface StaffCredentialCellProps {
     token: string;
@@ -340,28 +356,60 @@ export function DirectorAdminsDirectorySection({
     const [selectedAdmin, setSelectedAdmin] = useState<any | null>(null);
     const [approvingId, setApprovingId] = useState<string | null>(null);
 
+    const directorScope = `director:${session.user.id}`;
+
     const loadDirectory = useCallback(async () => {
-        setLoading(true);
+        if (admins.length === 0) setLoading(true);
         try {
-            const res = await portalFetch<any>(
+            const res = await portalFetchWithVault<any>(
+                directorScope,
+                "admins_directory",
                 PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "admins_directory" }),
-                { token: session.token }
+                { token: session.token },
+                (fresh) => {
+                    setInstitutionName(
+                        fresh?.institutionName ||
+                        session.school?.groupName ||
+                        session.school?.schoolName ||
+                        "Institution"
+                    );
+                    setCampuses(fresh?.campuses || []);
+                    setAdmins(fresh?.admins || []);
+                }
             );
             setInstitutionName(
-                res?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
+                res?.data?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
             );
-            setCampuses(res?.campuses || []);
-            setAdmins(res?.admins || []);
+            setCampuses(res?.data?.campuses || []);
+            setAdmins(res?.data?.admins || []);
         } catch (err: any) {
-            onToast(err?.message || "Failed to load campus administrators.");
+            if (admins.length === 0 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                onToast(err?.message || "Failed to load campus administrators.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [session.token, session.school?.groupName, session.school?.schoolName, onToast]);
+    }, [admins.length, directorScope, session.token, session.school?.groupName, session.school?.schoolName, onToast]);
 
     useEffect(() => {
         void loadDirectory();
     }, [loadDirectory]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(directorScope, "admins_directory", (entry) => {
+            if (entry?.data) {
+                setCampuses(entry.data.campuses || []);
+                setAdmins(entry.data.admins || []);
+            }
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadDirectory();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [directorScope, loadDirectory]);
 
     const kpis = useMemo(
         () => ({
@@ -390,20 +438,58 @@ export function DirectorAdminsDirectorySection({
 
     const handleQuickApprove = async (admin: any) => {
         setApprovingId(admin.id);
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
-                method: "PATCH",
-                token: session.token,
-                body: JSON.stringify({ action: "APPROVE_ADMIN", adminProfileId: admin.id }),
-            });
             setAdmins((prev) =>
                 prev.map((a) => (a.id === admin.id ? { ...a, isApproved: true } : a))
             );
             setSelectedAdmin((prev: any) =>
                 prev && prev.id === admin.id ? { ...prev, isApproved: true } : prev
             );
-            onToast(`${admin.name} approved and activated.`);
-            await onRefreshBootstrap();
+            await mutateVaultSnapshot<any>(directorScope, "admins_directory", (prev) =>
+                prev
+                    ? {
+                        ...prev,
+                        admins: (prev.admins || []).map((a: any) =>
+                            a.id === admin.id ? { ...a, isApproved: true } : a
+                        ),
+                    }
+                    : prev
+            );
+            await mutateVaultSnapshot<any>(directorScope, "bootstrap", (prev) =>
+                prev
+                    ? {
+                        ...prev,
+                        admins: (prev.admins || []).map((a: any) =>
+                            a.id === admin.id ? { ...a, isApproved: true } : a
+                        ),
+                    }
+                    : prev
+            );
+
+            if (offlineNow) {
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_ADMIN_DECISION",
+                    label: `Approve admin ${admin.name}`,
+                    payload: { action: "APPROVE_ADMIN", adminProfileId: admin.id },
+                    token: session.token,
+                    snapshotPatches: [
+                        { scope: directorScope, key: "admins_directory" },
+                        { scope: directorScope, key: "bootstrap" },
+                    ],
+                });
+                onToast(`${admin.name} approved offline & queued for sync.`);
+            } else {
+                await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
+                    method: "PATCH",
+                    token: session.token,
+                    body: JSON.stringify({ action: "APPROVE_ADMIN", adminProfileId: admin.id }),
+                });
+                onToast(`${admin.name} approved and activated.`);
+                await onRefreshBootstrap();
+            }
         } catch (err: any) {
             onToast(err?.message || "Failed to approve administrator.");
         } finally {
@@ -441,37 +527,37 @@ export function DirectorAdminsDirectorySection({
     }, [campuses, filteredAdmins, selectedCampusId]);
 
     if (loading && admins.length === 0) {
+        return <SectionSkeleton variant="directory" label="Loading Campus Administrators Directory" />;
+    }
+
+    if (admins.length === 0 && typeof navigator !== "undefined" && !navigator.onLine) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 gap-3 text-xs text-slate-500">
-                <Loader2 className="w-7 h-7 animate-spin text-primary" />
-                <span>Loading Campus Administrators Directory &amp; Credential Vault...</span>
-            </div>
+            <OfflineColdNotice
+                title="Campus Administrators Directory Not Cached Offline Yet"
+                onRetry={() => void loadDirectory()}
+                isOnline={false}
+            />
         );
     }
 
     return (
         <div className="space-y-6 text-xs pb-12">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                        <Shield className="w-4 h-4" /> Executive Credentials &amp; Profiles
-                    </div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Campus Administrators Directory
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Complete profiles, official designations, login emails, and passwords for all administrators across {institutionName}.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => void loadDirectory()}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-900 self-start"
-                >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
-                </button>
-            </div>
+            <DirectorSectionHero
+                badge="Executive Credentials & Profiles"
+                badgeIcon={<Shield className="w-3.5 h-3.5" />}
+                title="Campus Administrators Directory"
+                subtitle={`Complete profiles, official designations, login emails, and passwords for all administrators across ${institutionName}.`}
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => void loadDirectory()}
+                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
+                    </button>
+                }
+            />
 
             {/* KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -533,11 +619,10 @@ export function DirectorAdminsDirectorySection({
                     <button
                         type="button"
                         onClick={() => setSelectedCampusId("ALL")}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
-                            selectedCampusId === "ALL"
-                                ? "bg-primary text-white shadow-xs"
-                                : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedCampusId === "ALL"
+                            ? "bg-primary text-white shadow-xs"
+                            : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+                            }`}
                     >
                         All Campuses ({admins.length})
                     </button>
@@ -548,11 +633,10 @@ export function DirectorAdminsDirectorySection({
                                 key={c.id}
                                 type="button"
                                 onClick={() => setSelectedCampusId(c.id)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
-                                    selectedCampusId === c.id
-                                        ? "bg-primary text-white shadow-xs"
-                                        : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
-                                }`}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedCampusId === c.id
+                                    ? "bg-primary text-white shadow-xs"
+                                    : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+                                    }`}
                             >
                                 {c.campusName} ({count})
                             </button>
@@ -603,11 +687,10 @@ export function DirectorAdminsDirectorySection({
                                     </div>
                                     <span className="font-bold text-sm">{campus.campusName}</span>
                                     <span
-                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                            campus.status === "ACTIVE"
-                                                ? "bg-emerald-500/10 text-emerald-600"
-                                                : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                        }`}
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${campus.status === "ACTIVE"
+                                            ? "bg-emerald-500/10 text-emerald-600"
+                                            : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                            }`}
                                     >
                                         {campus.status}
                                     </span>
@@ -815,28 +898,60 @@ export function DirectorTeachersDirectorySection({
     const [search, setSearch] = useState("");
     const [selectedTeacher, setSelectedTeacher] = useState<any | null>(null);
 
+    const directorScope = `director:${session.user.id}`;
+
     const loadDirectory = useCallback(async () => {
-        setLoading(true);
+        if (teachers.length === 0) setLoading(true);
         try {
-            const res = await portalFetch<any>(
+            const res = await portalFetchWithVault<any>(
+                directorScope,
+                "teachers_directory",
                 PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "teachers_directory" }),
-                { token: session.token }
+                { token: session.token },
+                (fresh) => {
+                    setInstitutionName(
+                        fresh?.institutionName ||
+                        session.school?.groupName ||
+                        session.school?.schoolName ||
+                        "Institution"
+                    );
+                    setCampuses(fresh?.campuses || []);
+                    setTeachers(fresh?.teachers || []);
+                }
             );
             setInstitutionName(
-                res?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
+                res?.data?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
             );
-            setCampuses(res?.campuses || []);
-            setTeachers(res?.teachers || []);
+            setCampuses(res?.data?.campuses || []);
+            setTeachers(res?.data?.teachers || []);
         } catch (err: any) {
-            onToast(err?.message || "Failed to load faculty directory.");
+            if (teachers.length === 0 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+                onToast(err?.message || "Failed to load faculty directory.");
+            }
         } finally {
             setLoading(false);
         }
-    }, [session.token, session.school?.groupName, session.school?.schoolName, onToast]);
+    }, [directorScope, session.token, session.school?.groupName, session.school?.schoolName, teachers.length, onToast]);
 
     useEffect(() => {
         void loadDirectory();
     }, [loadDirectory]);
+
+    useEffect(() => {
+        const unsubKey = subscribeVaultKey<any>(directorScope, "teachers_directory", (entry) => {
+            if (entry?.data) {
+                setCampuses(entry.data.campuses || []);
+                setTeachers(entry.data.teachers || []);
+            }
+        });
+        const unsubRec = subscribeVaultReconcile(() => {
+            void loadDirectory();
+        });
+        return () => {
+            unsubKey();
+            unsubRec();
+        };
+    }, [directorScope, loadDirectory]);
 
     const kpis = useMemo(
         () => ({
@@ -899,37 +1014,37 @@ export function DirectorTeachersDirectorySection({
     }, [campuses, filteredTeachers, selectedCampusId]);
 
     if (loading && teachers.length === 0) {
+        return <SectionSkeleton variant="directory" label="Loading Teachers & Class Teachers Directory" />;
+    }
+
+    if (teachers.length === 0 && typeof navigator !== "undefined" && !navigator.onLine) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 gap-3 text-xs text-slate-500">
-                <Loader2 className="w-7 h-7 animate-spin text-primary" />
-                <span>Loading Teachers, Class Teachers &amp; Credentials Vault...</span>
-            </div>
+            <OfflineColdNotice
+                title="Teachers Directory Not Cached Offline Yet"
+                onRetry={() => void loadDirectory()}
+                isOnline={false}
+            />
         );
     }
 
     return (
         <div className="space-y-6 text-xs pb-12">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                        <GraduationCap className="w-4 h-4" /> Faculty &amp; Form Masters Registry
-                    </div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Teachers &amp; Class Teachers Directory
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Full profiles, class teacher roles, subject assignments, login emails, and passwords across every campus of {institutionName}.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => void loadDirectory()}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-900 self-start"
-                >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
-                </button>
-            </div>
+            <DirectorSectionHero
+                badge="Faculty & Form Masters Registry"
+                badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
+                title="Teachers & Class Teachers Directory"
+                subtitle={`Full profiles, class teacher roles, subject assignments, login emails, and passwords across every campus of ${institutionName}.`}
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => void loadDirectory()}
+                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
+                    </button>
+                }
+            />
 
             {/* KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -991,11 +1106,10 @@ export function DirectorTeachersDirectorySection({
                     <button
                         type="button"
                         onClick={() => setSelectedCampusId("ALL")}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${
-                            selectedCampusId === "ALL"
-                                ? "bg-primary text-white shadow-xs"
-                                : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${selectedCampusId === "ALL"
+                            ? "bg-primary text-white shadow-xs"
+                            : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+                            }`}
                     >
                         All Campuses ({teachers.length})
                     </button>
@@ -1006,11 +1120,10 @@ export function DirectorTeachersDirectorySection({
                                 key={c.id}
                                 type="button"
                                 onClick={() => setSelectedCampusId(c.id)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${
-                                    selectedCampusId === c.id
-                                        ? "bg-primary text-white shadow-xs"
-                                        : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
-                                }`}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${selectedCampusId === c.id
+                                    ? "bg-primary text-white shadow-xs"
+                                    : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+                                    }`}
                             >
                                 {c.campusName} ({count})
                             </button>
@@ -1124,21 +1237,13 @@ export function DirectorTeachersDirectorySection({
                                                             </div>
                                                         )}
                                                         {(teacher.subjects || []).length > 0 ? (
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {teacher.subjects.slice(0, 3).map((sub: any) => (
-                                                                    <span
-                                                                        key={sub.id}
-                                                                        className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                                                                    >
-                                                                        {sub.label}
-                                                                    </span>
-                                                                ))}
-                                                                {teacher.subjects.length > 3 && (
-                                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
-                                                                        +{teacher.subjects.length - 3} more
-                                                                    </span>
-                                                                )}
-                                                            </div>
+                                                            <UniPortSubjectAllocationsCell
+                                                                teacherName={teacher.name}
+                                                                teacherEmail={teacher.email}
+                                                                assignments={teacher.subjects || []}
+                                                                emptyLabel=""
+                                                                compact
+                                                            />
                                                         ) : (
                                                             teacher.classRoles.length === 0 && (
                                                                 <span className="text-[11px] italic text-slate-400">
@@ -1290,16 +1395,11 @@ export function DirectorTeachersDirectorySection({
                             {(selectedTeacher.subjects || []).length === 0 ? (
                                 <p className="text-slate-400 italic">No subjects assigned.</p>
                             ) : (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {selectedTeacher.subjects.map((sub: any) => (
-                                        <span
-                                            key={sub.id}
-                                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
-                                        >
-                                            {sub.label}
-                                        </span>
-                                    ))}
-                                </div>
+                                <UniPortSubjectAllocationsMatrix
+                                    allocations={buildStructuredSubjectAllocations(
+                                        selectedTeacher.subjects || []
+                                    )}
+                                />
                             )}
                         </div>
 
@@ -1362,19 +1462,50 @@ export function DirectorApprovalsSection({
 
     const handleDecision = async (admin: any, action: "APPROVE_ADMIN" | "REJECT_ADMIN") => {
         setBusyId(admin.id);
+        const directorScope = `director:${session.user.id}`;
+        const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
         try {
-            await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
-                method: "PATCH",
-                token: session.token,
-                body: JSON.stringify({ action, adminProfileId: admin.id }),
+            await mutateVaultSnapshot<any>(directorScope, "bootstrap", (prev) => {
+                if (!prev) return prev;
+                const nextAdmins =
+                    action === "APPROVE_ADMIN"
+                        ? (prev.admins || []).map((a: any) =>
+                            a.id === admin.id ? { ...a, isApproved: true } : a
+                        )
+                        : (prev.admins || []).filter((a: any) => a.id !== admin.id);
+                return { ...prev, admins: nextAdmins };
             });
-            setConfirmRejectAdmin(null);
-            onToast(
-                action === "APPROVE_ADMIN"
-                    ? `${admin.name} approved and activated.`
-                    : `Rejected and deleted appointment for ${admin.name}.`
-            );
-            await onRefreshBootstrap();
+
+            if (offlineNow) {
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    action: "DIRECTOR_ADMIN_DECISION",
+                    label: `${action === "APPROVE_ADMIN" ? "Approve" : "Reject"} ${admin.name}`,
+                    payload: { action, adminProfileId: admin.id },
+                    token: session.token,
+                    snapshotPatches: [{ scope: directorScope, key: "bootstrap" }],
+                });
+                setConfirmRejectAdmin(null);
+                onToast(
+                    action === "APPROVE_ADMIN"
+                        ? `${admin.name} approved offline & queued for sync.`
+                        : `Rejected ${admin.name} offline & queued for sync.`
+                );
+            } else {
+                await portalFetch(ENDPOINTS.DIRECTOR_CAMPUSES(), {
+                    method: "PATCH",
+                    token: session.token,
+                    body: JSON.stringify({ action, adminProfileId: admin.id }),
+                });
+                setConfirmRejectAdmin(null);
+                onToast(
+                    action === "APPROVE_ADMIN"
+                        ? `${admin.name} approved and activated.`
+                        : `Rejected and deleted appointment for ${admin.name}.`
+                );
+                await onRefreshBootstrap();
+            }
         } catch (err: any) {
             onToast(err?.message || "Unable to update co-admin request.");
         } finally {
@@ -1385,25 +1516,20 @@ export function DirectorApprovalsSection({
     return (
         <div className="space-y-6 text-xs pb-12">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20 mb-1.5">
-                        <ShieldAlert className="w-3.5 h-3.5" /> Executive Authorization
+            <DirectorSectionHero
+                badge="Executive Authorization"
+                badgeIcon={<ShieldAlert className="w-3.5 h-3.5" />}
+                title="Co-Admin Approvals"
+                subtitle="Review administrator accounts created by campus administrators before granting them active login access."
+                actions={
+                    <div className="text-xs font-semibold px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300">
+                        Pending Verification:{" "}
+                        <span className="font-black text-slate-900 dark:text-white">
+                            {pendingAdmins.length}
+                        </span>
                     </div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Co-Admin Approvals
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                        Review administrator accounts created by campus administrators before granting them active login access.
-                    </p>
-                </div>
-                <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 self-start">
-                    Pending Verification:{" "}
-                    <span className="font-black text-slate-900 dark:text-slate-100">
-                        {pendingAdmins.length}
-                    </span>
-                </div>
-            </div>
+                }
+            />
 
             {/* Policy Notice */}
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1">

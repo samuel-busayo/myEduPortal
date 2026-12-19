@@ -17,6 +17,7 @@ import { ENDPOINTS } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
 import { clampScoreValue, parseTeacherScoreCsv } from "../../lib/parityHelpers";
 import { persistPortalSnapshot, portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultKey } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
@@ -24,6 +25,10 @@ import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
+import { SectionSkeleton } from "../shared/SectionSkeleton";
+import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
+import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 import { ClassTeacherWorkspace } from "./ClassTeacherWorkspace";
 
 interface TeacherDashboardProps {
@@ -48,6 +53,15 @@ export function TeacherDashboard({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
+    const [notifUnread, setNotifUnread] = useState<number>(0);
+
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setNotifUnread(snap.unreadCount);
+            }
+        });
+    }, []);
 
     // Subject Teacher score entry state
     const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
@@ -140,6 +154,24 @@ export function TeacherDashboard({
     useEffect(() => {
         void loadBootstrap();
     }, [loadBootstrap]);
+
+    useEffect(() => {
+        return subscribeVaultKey<any>(scope, "bootstrap", (entry) => {
+            if (entry?.data) {
+                setData(entry.data);
+                if (entry.data?.school && brandingCbRef.current) {
+                    brandingCbRef.current(entry.data.school);
+                }
+            }
+        });
+    }, [scope]);
+
+    const classTeacherTabs = useMemo(
+        () => new Set(["overview", "class_students", "class_subjects", "class_scores", "broadsheet", "reports"]),
+        []
+    );
+    const keepAliveKey = classTeacherTabs.has(activeTab) ? "class_teacher_workspace" : activeTab;
+    const { visitedIds } = useVisitedTabs(keepAliveKey, scope);
 
     const activeCT = useMemo(() => {
         const list: any[] = data?.classTeacherAssignments || [];
@@ -273,9 +305,29 @@ export function TeacherDashboard({
         }
 
         if (!selectedMockId) return;
+        const mockEntries = subjectStudents.map((st) => ({
+            studentId: st.id,
+            examScore: Number(scoreDrafts[st.id]?.examScore || 0),
+        }));
+
+        await persistUpdatedSnapshot((prev) => {
+            const others = (prev.mockScores || []).filter(
+                (m: any) => !(m.subjectId === subjectId && m.mockId === selectedMockId)
+            );
+            const nextRows = mockEntries.map((e) => ({
+                studentId: e.studentId,
+                subjectId,
+                mockId: selectedMockId,
+                examScore: e.examScore,
+                totalScore: e.examScore,
+            }));
+            return { ...prev, mockScores: [...others, ...nextRows] };
+        });
+
+        let syncedCount = 0;
         for (const st of subjectStudents) {
             const val = Number(scoreDrafts[st.id]?.examScore || 0);
-            await uniportSyncEngine.enqueueAndMaybeSync({
+            const res = await uniportSyncEngine.enqueueAndMaybeSync({
                 userId: session.user.id,
                 role: session.user.role,
                 campusId: session.activeCampusId,
@@ -285,39 +337,90 @@ export function TeacherDashboard({
                 payload: { studentId: st.id, subjectId, mockId: selectedMockId, examScore: val },
                 token: session.token,
             });
+            if (res.syncedImmediately) syncedCount += 1;
         }
-        showToast("Mock scores saved & queued cleanly.");
+        showToast(
+            syncedCount === subjectStudents.length
+                ? "Mock scores saved & synced."
+                : "Mock scores saved offline & queued cleanly."
+        );
     };
 
     const handleSubmitScoreSheet = async () => {
         if (!currentAssignment || !data?.selectedTermId || !data?.selectedSessionId) return;
+        const isMock = scoreMode === "MOCK";
+        await persistUpdatedSnapshot((prev) => {
+            if (isMock) {
+                const list: any[] = prev.mockSubmissions || [];
+                const idx = list.findIndex(
+                    (s: any) =>
+                        s.subjectId === currentAssignment.subjectId &&
+                        s.classId === currentAssignment.classId &&
+                        (s.classArmId || null) === (currentAssignment.classArmId || null) &&
+                        s.mockId === selectedMockId
+                );
+                const nextItem = {
+                    ...(idx >= 0 ? list[idx] : {}),
+                    subjectId: currentAssignment.subjectId,
+                    classId: currentAssignment.classId,
+                    classArmId: currentAssignment.classArmId || null,
+                    mockId: selectedMockId,
+                    termId: data.selectedTermId,
+                    sessionId: data.selectedSessionId,
+                    status: "PENDING",
+                    submittedAt: new Date().toISOString(),
+                };
+                const updated = idx >= 0 ? list.map((x, i) => (i === idx ? nextItem : x)) : [...list, nextItem];
+                return { ...prev, mockSubmissions: updated };
+            }
+            const list: any[] = prev.scoreSubmissions || [];
+            const idx = list.findIndex(
+                (s: any) =>
+                    s.subjectId === currentAssignment.subjectId &&
+                    s.classId === currentAssignment.classId &&
+                    (s.classArmId || null) === (currentAssignment.classArmId || null)
+            );
+            const nextItem = {
+                ...(idx >= 0 ? list[idx] : {}),
+                subjectId: currentAssignment.subjectId,
+                classId: currentAssignment.classId,
+                classArmId: currentAssignment.classArmId || null,
+                termId: data.selectedTermId,
+                sessionId: data.selectedSessionId,
+                status: "PENDING",
+                submittedAt: new Date().toISOString(),
+            };
+            const updated = idx >= 0 ? list.map((x, i) => (i === idx ? nextItem : x)) : [...list, nextItem];
+            return { ...prev, scoreSubmissions: updated };
+        });
+
         const res = await uniportSyncEngine.enqueueAndMaybeSync({
             userId: session.user.id,
             role: session.user.role,
             campusId: session.activeCampusId,
             activeClassId: session.activeClassId,
-            action: scoreMode === "MOCK" ? "MOCK_SUBMIT" : "SCORE_SUBMIT",
+            action: isMock ? "MOCK_SUBMIT" : "SCORE_SUBMIT",
             label: `Submit ${currentAssignment.subject?.name} sheet`,
             payload:
-                scoreMode === "MOCK"
+                isMock
                     ? {
-                          mockId: selectedMockId,
-                          subjectId: currentAssignment.subjectId,
-                          classId: currentAssignment.classId,
-                          classArmId: currentAssignment.classArmId || null,
-                          termId: data.selectedTermId,
-                          sessionId: data.selectedSessionId,
-                      }
+                        mockId: selectedMockId,
+                        subjectId: currentAssignment.subjectId,
+                        classId: currentAssignment.classId,
+                        classArmId: currentAssignment.classArmId || null,
+                        termId: data.selectedTermId,
+                        sessionId: data.selectedSessionId,
+                    }
                     : {
-                          subjectId: currentAssignment.subjectId,
-                          classId: currentAssignment.classId,
-                          classArmId: currentAssignment.classArmId || null,
-                          termId: data.selectedTermId,
-                          sessionId: data.selectedSessionId,
-                      },
+                        subjectId: currentAssignment.subjectId,
+                        classId: currentAssignment.classId,
+                        classArmId: currentAssignment.classArmId || null,
+                        termId: data.selectedTermId,
+                        sessionId: data.selectedSessionId,
+                    },
             token: session.token,
         });
-        showToast(res.syncedImmediately ? "Score sheet submitted for Admin approval." : "Submission queued offline.");
+        showToast(res.syncedImmediately ? "Score sheet submitted for Admin approval." : "Submission saved offline & queued.");
     };
 
     const filteredSubjectStudents = useMemo(() => {
@@ -341,6 +444,28 @@ export function TeacherDashboard({
             if (scoreMode === "TERMLY") {
                 const caVal = d.caScore === "" ? null : Number(d.caScore);
                 const examVal = d.examScore === "" ? null : Number(d.examScore);
+                const total = caVal === null && examVal === null ? null : (caVal ?? 0) + (examVal ?? 0);
+                await persistUpdatedSnapshot((prev) => {
+                    const others = (prev.scores || []).filter(
+                        (s: any) => !(s.studentId === st.id && s.subjectId === subjectId)
+                    );
+                    return {
+                        ...prev,
+                        scores: [
+                            ...others,
+                            {
+                                studentId: st.id,
+                                subjectId,
+                                termId,
+                                sessionId,
+                                caScore: caVal,
+                                examScore: examVal,
+                                totalScore: total,
+                            },
+                        ],
+                    };
+                });
+
                 const res = await uniportSyncEngine.enqueueAndMaybeSync({
                     userId: session.user.id,
                     role: session.user.role,
@@ -359,10 +484,34 @@ export function TeacherDashboard({
                 showToast(
                     res.syncedImmediately
                         ? `Saved score for ${st.firstName} ${st.lastName}.`
-                        : `Queued score offline for ${st.firstName}.`
+                        : `Saved & queued score offline for ${st.firstName}.`
                 );
             } else if (selectedMockId) {
                 const val = Number(d.examScore || 0);
+                await persistUpdatedSnapshot((prev) => {
+                    const others = (prev.mockScores || []).filter(
+                        (m: any) =>
+                            !(
+                                m.studentId === st.id &&
+                                m.subjectId === subjectId &&
+                                m.mockId === selectedMockId
+                            )
+                    );
+                    return {
+                        ...prev,
+                        mockScores: [
+                            ...others,
+                            {
+                                studentId: st.id,
+                                subjectId,
+                                mockId: selectedMockId,
+                                examScore: val,
+                                totalScore: val,
+                            },
+                        ],
+                    };
+                });
+
                 const res = await uniportSyncEngine.enqueueAndMaybeSync({
                     userId: session.user.id,
                     role: session.user.role,
@@ -376,7 +525,7 @@ export function TeacherDashboard({
                 showToast(
                     res.syncedImmediately
                         ? `Saved mock score for ${st.firstName} ${st.lastName}.`
-                        : `Queued mock score offline.`
+                        : `Saved & queued mock score offline.`
                 );
             }
         } finally {
@@ -415,6 +564,123 @@ export function TeacherDashboard({
             showToast("CSV appears empty or missing valid student rows.");
             return;
         }
+        const applyImportedLocally = async () => {
+            const byAdm = new Map<string, any>();
+            for (const st of subjectStudents) {
+                const adm = String(st.admissionNumber || "").trim().toLowerCase();
+                if (adm) byAdm.set(adm, st);
+            }
+            let imported = 0;
+            let unmatched = 0;
+            const nextDrafts: Record<string, { caScore: string; examScore: string }> = {
+                ...scoreDrafts,
+            };
+            const matchedEntries: Array<{ studentId: string; caScore: number | null; examScore: number | null }> = [];
+            for (const r of parsedRows) {
+                const st = byAdm.get(String(r.admissionNumber || "").trim().toLowerCase());
+                if (!st) {
+                    unmatched += 1;
+                    continue;
+                }
+                imported += 1;
+                if (scoreMode === "MOCK") {
+                    const exam = r.examScore === "" || r.examScore == null ? null : Number(r.examScore);
+                    nextDrafts[st.id] = { caScore: "", examScore: exam === null ? "" : String(exam) };
+                    matchedEntries.push({ studentId: st.id, caScore: null, examScore: exam });
+                } else {
+                    const ca = r.caScore === "" || r.caScore == null ? null : Number(r.caScore);
+                    const exam = r.examScore === "" || r.examScore == null ? null : Number(r.examScore);
+                    nextDrafts[st.id] = {
+                        caScore: ca === null ? "" : String(ca),
+                        examScore: exam === null ? "" : String(exam),
+                    };
+                    matchedEntries.push({ studentId: st.id, caScore: ca, examScore: exam });
+                }
+            }
+            setScoreDrafts(nextDrafts);
+            if (matchedEntries.length === 0) {
+                showToast(`No matching students found in CSV (${unmatched} unmatched).`);
+                return;
+            }
+            const subjectId = currentAssignment.subjectId;
+            const termId = data.selectedTermId;
+            const sessionId = data.selectedSessionId;
+            if (scoreMode === "TERMLY") {
+                await persistUpdatedSnapshot((prev) => {
+                    const map = new Map<string, any>();
+                    for (const s of prev.scores || []) map.set(`${s.studentId}:${s.subjectId}`, s);
+                    for (const e of matchedEntries) {
+                        const total =
+                            e.caScore === null && e.examScore === null
+                                ? null
+                                : (e.caScore ?? 0) + (e.examScore ?? 0);
+                        map.set(`${e.studentId}:${subjectId}`, {
+                            studentId: e.studentId,
+                            subjectId,
+                            termId,
+                            sessionId,
+                            caScore: e.caScore,
+                            examScore: e.examScore,
+                            totalScore: total,
+                        });
+                    }
+                    return { ...prev, scores: Array.from(map.values()) };
+                });
+                await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: session.activeCampusId,
+                    activeClassId: session.activeClassId,
+                    action: "SCORE_BULK_SAVE",
+                    label: `CSV import ${currentAssignment.subject?.name} (${imported})`,
+                    payload: { subjectId, termId, sessionId, entries: matchedEntries },
+                    token: session.token,
+                });
+            } else if (selectedMockId) {
+                await persistUpdatedSnapshot((prev) => {
+                    const map = new Map<string, any>();
+                    for (const m of prev.mockScores || []) {
+                        map.set(`${m.studentId}:${m.subjectId}:${m.mockId}`, m);
+                    }
+                    for (const e of matchedEntries) {
+                        const val = Number(e.examScore ?? 0);
+                        map.set(`${e.studentId}:${subjectId}:${selectedMockId}`, {
+                            studentId: e.studentId,
+                            subjectId,
+                            mockId: selectedMockId,
+                            examScore: val,
+                            totalScore: val,
+                        });
+                    }
+                    return { ...prev, mockScores: Array.from(map.values()) };
+                });
+                for (const e of matchedEntries) {
+                    await uniportSyncEngine.enqueueAndMaybeSync({
+                        userId: session.user.id,
+                        role: session.user.role,
+                        campusId: session.activeCampusId,
+                        activeClassId: session.activeClassId,
+                        action: "MOCK_SCORE_SAVE",
+                        label: `CSV mock import (${imported})`,
+                        payload: {
+                            studentId: e.studentId,
+                            subjectId,
+                            mockId: selectedMockId,
+                            examScore: Number(e.examScore ?? 0),
+                        },
+                        token: session.token,
+                    });
+                }
+            }
+            showToast(
+                `Imported ${imported} scores offline (${unmatched} unmatched) — queued for sync.`
+            );
+        };
+
+        if (!isOnline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+            await applyImportedLocally();
+            return;
+        }
         try {
             const res = await portalFetch<any>(PORTAL_ENDPOINTS.TEACHER_ACTIONS(), {
                 method: "POST",
@@ -430,9 +696,13 @@ export function TeacherDashboard({
                 }),
             });
             showToast(`Imported ${res?.imported ?? 0} scores (${res?.unmatched?.length || 0} unmatched).`);
-            void loadBootstrap();
+            void loadBootstrap(true);
         } catch (err: any) {
-            showToast(err?.message || "CSV score import failed.");
+            if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                await applyImportedLocally();
+            } else {
+                showToast(err?.message || "CSV score import failed.");
+            }
         }
     };
 
@@ -458,64 +728,64 @@ export function TeacherDashboard({
     // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx`)
     const navItems: ShellNavItem[] = isClassTeacher
         ? [
-              { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
-              {
-                  id: "class_room",
-                  label: "Class Room",
-                  icon: <GraduationCap className="w-4 h-4" />,
-                  children: [
-                      { id: "class_students", label: "Students", badge: classStudents.length },
-                      { id: "class_subjects", label: "Subjects" },
-                      { id: "class_scores", label: "Class Scores" },
-                      { id: "reports", label: "Report Sheets" },
-                  ],
-              },
-              {
-                  id: "subject_teaching",
-                  label: "Subject Teaching",
-                  icon: <BookOpen className="w-4 h-4" />,
-                  children: [
-                      {
-                          id: "my_classes",
-                          label: "My Classes",
-                          badge: subjectAssignments.length || undefined,
-                      },
-                      { id: "scores", label: "Upload Scores" },
-                      { id: "cbt", label: "Assessment Hub" },
-                      { id: "enotes", label: "E-Notes" },
-                  ],
-              },
-              {
-                  id: "notifications",
-                  label: "Notifications",
-                  icon: <Bell className="w-4 h-4" />,
-                  badge: data?.announcements?.length || 0,
-              },
-          ]
+            { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
+            {
+                id: "class_room",
+                label: "Class Room",
+                icon: <GraduationCap className="w-4 h-4" />,
+                children: [
+                    { id: "class_students", label: "Students", badge: classStudents.length },
+                    { id: "class_subjects", label: "Subjects" },
+                    { id: "class_scores", label: "Class Scores" },
+                    { id: "reports", label: "Report Sheets" },
+                ],
+            },
+            {
+                id: "subject_teaching",
+                label: "Subject Teaching",
+                icon: <BookOpen className="w-4 h-4" />,
+                children: [
+                    {
+                        id: "my_classes",
+                        label: "My Classes",
+                        badge: subjectAssignments.length || undefined,
+                    },
+                    { id: "scores", label: "Upload Scores" },
+                    { id: "cbt", label: "Assessment Hub" },
+                    { id: "enotes", label: "E-Notes" },
+                ],
+            },
+            {
+                id: "notifications",
+                label: "Notifications",
+                icon: <Bell className="w-4 h-4" />,
+                badge: notifUnread || undefined,
+            },
+        ]
         : [
-              { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
-              {
-                  id: "teaching_hub",
-                  label: "Teaching Hub",
-                  icon: <BookOpen className="w-4 h-4" />,
-                  children: [
-                      {
-                          id: "my_classes",
-                          label: "My Classes",
-                          badge: subjectAssignments.length || undefined,
-                      },
-                      { id: "scores", label: "Upload Scores" },
-                      { id: "cbt", label: "Assessment Hub" },
-                      { id: "enotes", label: "E-Notes" },
-                  ],
-              },
-              {
-                  id: "notifications",
-                  label: "Notifications",
-                  icon: <Bell className="w-4 h-4" />,
-                  badge: data?.announcements?.length || 0,
-              },
-          ];
+            { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
+            {
+                id: "teaching_hub",
+                label: "Teaching Hub",
+                icon: <BookOpen className="w-4 h-4" />,
+                children: [
+                    {
+                        id: "my_classes",
+                        label: "My Classes",
+                        badge: subjectAssignments.length || undefined,
+                    },
+                    { id: "scores", label: "Upload Scores" },
+                    { id: "cbt", label: "Assessment Hub" },
+                    { id: "enotes", label: "E-Notes" },
+                ],
+            },
+            {
+                id: "notifications",
+                label: "Notifications",
+                icon: <Bell className="w-4 h-4" />,
+                badge: notifUnread || undefined,
+            },
+        ];
 
     return (
         <UnifiedShellLayout
@@ -524,7 +794,7 @@ export function TeacherDashboard({
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            unreadNotificationsCount={data?.announcements?.length || 0}
+            unreadNotificationsCount={notifUnread || data?.announcements?.length || 0}
             onOpenNotifications={() => setActiveTab("notifications")}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -532,23 +802,19 @@ export function TeacherDashboard({
             {toastMsg && (
                 <div
                     role="status"
-                    className={`fixed top-4 right-4 z-[140] max-w-md rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl ${
-                        /fail|error|invalid|cannot|not assigned|required|already exists|warning|denied/i.test(
-                            toastMsg
-                        )
+                    className={`fixed top-4 right-4 z-[140] max-w-md rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl ${/fail|error|invalid|cannot|not assigned|required|already exists|warning|denied/i.test(
+                        toastMsg
+                    )
                             ? "bg-rose-50 dark:bg-rose-950/90 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200"
                             : "bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
-                    }`}
+                        }`}
                 >
                     {toastMsg}
                 </div>
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 gap-3 text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Loading Teacher Workspace...</span>
-                </div>
+                <SectionSkeleton variant="overview" label="Loading Teacher Workspace" />
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
@@ -557,12 +823,18 @@ export function TeacherDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {isClassTeacher &&
-                        (["overview", "class_students", "class_subjects", "class_scores", "broadsheet", "reports"].includes(
-                            activeTab
-                        ) ? (
+                    {isClassTeacher && (
+                        <KeepAlivePanel
+                            id="class_teacher_workspace"
+                            activeTab={keepAliveKey}
+                            visitedIds={visitedIds}
+                        >
                             <ClassTeacherWorkspace
-                                section={activeTab as any}
+                                section={
+                                    classTeacherTabs.has(activeTab)
+                                        ? (activeTab as any)
+                                        : "overview"
+                                }
                                 session={session}
                                 data={data}
                                 activeCT={activeCT}
@@ -578,9 +850,12 @@ export function TeacherDashboard({
                                 }}
                                 onToast={showToast}
                             />
-                        ) : null)}
+                        </KeepAlivePanel>
+                    )}
 
-                    {!isClassTeacher && activeTab === "overview" && (() => {
+                    {!isClassTeacher && (
+                        <KeepAlivePanel id="overview" activeTab={keepAliveKey} visitedIds={visitedIds}>
+                            {(() => {
                         const myTeacherId = data?.teacher?.id;
                         const mySubmissions = (data?.scoreSubmissions || []).filter(
                             (s: any) => !myTeacherId || s.teacherId === myTeacherId
@@ -633,55 +908,69 @@ export function TeacherDashboard({
                         return (
                             <div className="space-y-6 pb-8">
                                 {/* Executive Hero Banner matching Web /teacher */}
-                                <div className="rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                                    <div className="space-y-1.5 min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30">
-                                                Faculty Teaching Hub
+                                <PortalHeroHeader
+                                    badge="Faculty Teaching Hub"
+                                    extraBadges={
+                                        (termLabel || sessionLabel) ? (
+                                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                                {[termLabel, sessionLabel].filter(Boolean).join(" • ")}
                                             </span>
-                                            {(termLabel || sessionLabel) && (
-                                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                                                    {[termLabel, sessionLabel].filter(Boolean).join(" • ")}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-                                            Welcome, {data?.teacher?.name || session.user.name}
-                                        </h1>
-                                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium max-w-2xl">
+                                        ) : undefined
+                                    }
+                                    title={`Welcome, ${data?.teacher?.name || session.user.name}`}
+                                    subtitle={
+                                        <>
                                             Academic overview for{" "}
                                             <span className="text-slate-900 dark:text-white font-bold">
                                                 {termLabel || "the current"} term
                                             </span>{" "}
                                             across {subjectAssignments.length} assigned subject allocation
                                             {subjectAssignments.length === 1 ? "" : "s"}.
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("scores")}
-                                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                                        >
-                                            Enter Scores
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("cbt")}
-                                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                                        >
-                                            Assessments Hub
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTab("my_classes")}
-                                            className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-bold shadow-sm transition-all"
-                                        >
-                                            My Subjects
-                                        </button>
-                                    </div>
-                                </div>
+                                        </>
+                                    }
+                                    metaPills={
+                                        <>
+                                            {sessionLabel && (
+                                                <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                                    Session: {sessionLabel}
+                                                </span>
+                                            )}
+                                            {termLabel && (
+                                                <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                                    Term: {termLabel}
+                                                </span>
+                                            )}
+                                            <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                                Subjects Assigned: {subjectAssignments.length}
+                                            </span>
+                                        </>
+                                    }
+                                    actions={
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("scores")}
+                                                className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                            >
+                                                Enter Scores
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("cbt")}
+                                                className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                            >
+                                                Assessments Hub
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab("my_classes")}
+                                                className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-bold shadow-sm transition-all"
+                                            >
+                                                My Subjects
+                                            </button>
+                                        </>
+                                    }
+                                />
 
                                 {/* Triple KPI Strip matching Web /teacher */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -832,8 +1121,10 @@ export function TeacherDashboard({
                             </div>
                         );
                     })()}
+                        </KeepAlivePanel>
+                    )}
 
-                    {activeTab === "my_classes" && (
+                    <KeepAlivePanel id="my_classes" activeTab={keepAliveKey} visitedIds={visitedIds}>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                             {subjectAssignments.map((sa) => (
                                 <div
@@ -857,9 +1148,9 @@ export function TeacherDashboard({
                                 </div>
                             ))}
                         </div>
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "scores" && (
+                    <KeepAlivePanel id="scores" activeTab={keepAliveKey} visitedIds={visitedIds}>
                         <div className="space-y-4">
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-3 text-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -880,22 +1171,20 @@ export function TeacherDashboard({
                                         <button
                                             type="button"
                                             onClick={() => setScoreMode("TERMLY")}
-                                            className={`px-3 py-2 rounded-xl font-bold ${
-                                                scoreMode === "TERMLY"
+                                            className={`px-3 py-2 rounded-xl font-bold ${scoreMode === "TERMLY"
                                                     ? "bg-primary text-white"
                                                     : "bg-slate-100 dark:bg-slate-800"
-                                            }`}
+                                                }`}
                                         >
                                             Termly CA + Exam
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setScoreMode("MOCK")}
-                                            className={`px-3 py-2 rounded-xl font-bold ${
-                                                scoreMode === "MOCK"
+                                            className={`px-3 py-2 rounded-xl font-bold ${scoreMode === "MOCK"
                                                     ? "bg-primary text-white"
                                                     : "bg-slate-100 dark:bg-slate-800"
-                                            }`}
+                                                }`}
                                         >
                                             Mock Exams
                                         </button>
@@ -922,18 +1211,18 @@ export function TeacherDashboard({
                                                 st === "APPROVED"
                                                     ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                                     : st === "PENDING"
-                                                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                                                      : st === "REJECTED"
-                                                        ? "bg-rose-50 text-rose-800 border-rose-200"
-                                                        : "bg-slate-100 text-slate-700 border-slate-200";
+                                                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                                                        : st === "REJECTED"
+                                                            ? "bg-rose-50 text-rose-800 border-rose-200"
+                                                            : "bg-slate-100 text-slate-700 border-slate-200";
                                             const lbl =
                                                 st === "APPROVED"
                                                     ? "Approved by Admin"
                                                     : st === "PENDING"
-                                                      ? "Awaiting Admin Review"
-                                                      : st === "REJECTED"
-                                                        ? "Rejected — Please Revise"
-                                                        : "Draft Mode";
+                                                        ? "Awaiting Admin Review"
+                                                        : st === "REJECTED"
+                                                            ? "Rejected — Please Revise"
+                                                            : "Draft Mode";
                                             return (
                                                 <span className={`px-2.5 py-1 rounded-lg border font-bold text-[10px] ${cls}`}>
                                                     {lbl}
@@ -1068,11 +1357,10 @@ export function TeacherDashboard({
                                                     </td>
                                                     <td className="p-3">
                                                         <span
-                                                            className={`px-2 py-0.5 rounded-md font-black tabular-nums ${
-                                                                total >= 50
+                                                            className={`px-2 py-0.5 rounded-md font-black tabular-nums ${total >= 50
                                                                     ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent"
                                                                     : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {total}
                                                         </span>
@@ -1099,9 +1387,9 @@ export function TeacherDashboard({
                                 </table>
                             </div>
                         </div>
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "cbt" && (
+                    <KeepAlivePanel id="cbt" activeTab={keepAliveKey} visitedIds={visitedIds}>
                         <InAppAssessmentHub
                             session={session}
                             campusId={session.activeCampusId || undefined}
@@ -1111,9 +1399,9 @@ export function TeacherDashboard({
                             }}
                             onToast={showToast}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "enotes" && (
+                    <KeepAlivePanel id="enotes" activeTab={keepAliveKey} visitedIds={visitedIds}>
                         <InAppENotesManager
                             session={session}
                             mode="manage"
@@ -1126,9 +1414,9 @@ export function TeacherDashboard({
                             }}
                             onToast={showToast}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "notifications" && (
+                    <KeepAlivePanel id="notifications" activeTab={keepAliveKey} visitedIds={visitedIds}>
                         <InAppNotificationCenter
                             session={session}
                             campusId={session.activeCampusId || undefined}
@@ -1136,8 +1424,9 @@ export function TeacherDashboard({
                                 setViewerFetchFn(() => fn);
                                 setViewerDoc(doc);
                             }}
+                            onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
-                    )}
+                    </KeepAlivePanel>
                 </div>
             )}
 

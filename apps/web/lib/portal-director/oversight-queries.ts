@@ -6,6 +6,8 @@ import { resolveNoteArmNames } from "@/lib/enotes-targeting";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 import { deduplicateOpenAnswerAttachment, signEmbeddedCbtMediaUrls } from "@/lib/cbt-storage";
 import { loadCampusCompiledReportSheets } from "@/lib/report-sheet-loader";
+import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
+import type { SchoolBroadsheetBranding } from "@/lib/portal-broadsheet";
 
 export interface DirectorGroupContext {
     id: string;
@@ -1053,6 +1055,7 @@ export async function fetchDirectorBroadsheetData(
         classId?: string;
         armId?: string;
         includePending?: boolean;
+        includeLogoData?: boolean;
     }
 ) {
     const campuses = await db.school.findMany({
@@ -1108,6 +1111,29 @@ export async function fetchDirectorBroadsheetData(
         ? `${selectedCampus.name} (${selectedCampus.campusName})`
         : selectedCampus.name;
     const themePrimary = selectedCampus.themePrimary || group.themePrimary || "#3f51b5";
+    const themeSecondary = selectedCampus.themeSecondary || group.themeSecondary || "#f59e0b";
+    const resolvedLogoUrl = selectedCampus.logoUrl || group.logoUrl || null;
+    const logoDataUrl =
+        params.includeLogoData && resolvedLogoUrl
+            ? await resolveServerPdfImageSrc(resolvedLogoUrl)
+            : null;
+    const broadsheetBranding: SchoolBroadsheetBranding = {
+        schoolName:
+            selectedCampus.reportSettings?.reportSchoolName?.trim() ||
+            selectedCampus.name,
+        reportSchoolName: selectedCampus.reportSettings?.reportSchoolName || null,
+        campusName: selectedCampus.campusName || null,
+        motto: selectedCampus.reportSettings?.slogan || null,
+        address: selectedCampus.reportSettings?.address || null,
+        telephone: selectedCampus.reportSettings?.telephone || null,
+        email:
+            selectedCampus.reportSettings?.email || selectedCampus.email || null,
+        logoUrl: resolvedLogoUrl,
+        logoDataUrl,
+        themePrimary,
+        themeSecondary,
+        promotionThreshold,
+    };
     const termTitle = `${selectedTerm?.name || "Unknown Term"} • ${selectedSession?.name || "Unknown Session"}`;
 
     let payloads: any[] = [];
@@ -1293,6 +1319,7 @@ export async function fetchDirectorBroadsheetData(
                 termTitle,
                 schoolName: schoolDisplayName,
                 themePrimary,
+                branding: broadsheetBranding,
             });
         });
 

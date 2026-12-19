@@ -20,6 +20,7 @@ import {
 import { BroadsheetExportPdf } from "@/app/(portal)/class/scores/broadsheet/broadsheet-export-pdf";
 import { BroadsheetExportAll } from "@/app/(portal)/admin/broadsheet/broadsheet-export-all";
 import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusConfig {
     id: string;
@@ -196,49 +197,42 @@ export function DirectorBroadsheetClient({
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-14">
             {/* Executive Header */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-widest text-indigo-200 mb-3">
-                            <TableProperties className="h-3.5 w-3.5" /> Multi-Campus Academic Oversight
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-                            Master Broadsheets &amp; Statistical Analysis
-                        </h1>
-                        <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-                            Inspect full subject-by-subject score matrices, statistical class distributions, and download official broadsheet PDFs across every campus.
-                        </p>
+            <PortalHeroHeader
+                badge="Multi-Campus Academic Oversight"
+                badgeIcon={<TableProperties className="h-3.5 w-3.5" />}
+                title="Master Broadsheets & Statistical Analysis"
+                subtitle="Inspect full subject-by-subject score matrices, statistical class distributions, and download official broadsheet PDFs across every campus."
+                metaPills={
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                        <Lock className="h-3.5 w-3.5" /> Read-Only Audit
+                    </span>
+                }
+                actions={
+                    <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        {(
+                            [
+                                { key: "both", label: "Details + Stats" },
+                                { key: "stats", label: "Stats Only" },
+                                { key: "matrix", label: "Broadsheet Only" },
+                            ] as const
+                        ).map((tab) => (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setActiveView(tab.key)}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-lg text-xs font-black transition-all",
+                                    activeView === tab.key
+                                        ? "bg-primary text-white shadow-sm"
+                                        : "text-slate-600 hover:text-slate-900"
+                                )}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
-                            <Lock className="h-3.5 w-3.5" /> Read-Only Audit
-                        </span>
-                        <div className="inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
-                            {(
-                                [
-                                    { key: "both", label: "Details + Stats" },
-                                    { key: "stats", label: "Stats Only" },
-                                    { key: "matrix", label: "Broadsheet Only" },
-                                ] as const
-                            ).map((tab) => (
-                                <button
-                                    key={tab.key}
-                                    type="button"
-                                    onClick={() => setActiveView(tab.key)}
-                                    className={cn(
-                                        "px-3 py-1.5 rounded-lg text-xs font-black transition-all",
-                                        activeView === tab.key
-                                            ? "bg-white text-slate-900 shadow-sm"
-                                            : "text-slate-200 hover:text-white"
-                                    )}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
+                }
+            />
 
             {/* Multi-Campus Selector Bar */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -652,6 +646,7 @@ export function DirectorBroadsheetClient({
                                             termTitle={payload.termTitle}
                                             schoolName={payload.schoolName}
                                             themePrimary={payload.themePrimary}
+                                            branding={payload.branding}
                                         />
                                     </div>
 

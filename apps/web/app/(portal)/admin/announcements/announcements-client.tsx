@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,8 @@ import {
 } from "@/app/actions/parent-messages";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { uploadFileViaPresignedSlot } from "@/lib/client-upload";
+import { sanitizeUploadErrorForClient } from "@/lib/storage-error-utils";
 
 interface AdminAnnouncementsClientProps {
   schoolName: string;
@@ -227,31 +230,29 @@ export function AdminAnnouncementsClient({
           body: JSON.stringify({
             fileName: selectedFile.name,
             fileSize: selectedFile.size,
+            supportsBlobFailover: true,
           }),
         });
 
         const presignedData = await presignedRes.json();
         if (!presignedRes.ok) {
-          throw new Error(presignedData.error || "Failed to initialize file upload.");
+          throw new Error(
+            sanitizeUploadErrorForClient({
+              error: presignedData.error,
+              fileSizeBytes: selectedFile.size,
+              context: "announcement",
+              statusCode: presignedRes.status,
+            })
+          );
         }
 
-        const uploadRes = await fetch(presignedData.signedUrl, {
-          method: "PUT",
-          body: selectedFile,
-          headers: {
-            "Content-Type": selectedFile.type || "application/octet-stream",
-          },
+        const finalStoragePath = await uploadFileViaPresignedSlot({
+          provider: presignedData.provider,
+          slot: presignedData,
+          file: selectedFile,
+          context: "announcement",
+          route: "/api/announcements/presigned",
         });
-
-        if (!uploadRes.ok) {
-          throw new Error(`Failed to upload attachment "${selectedFile.name}".`);
-        }
-
-        let finalStoragePath = presignedData.storagePath;
-        if (presignedData.provider === "local") {
-          const localData = await uploadRes.json();
-          finalStoragePath = localData.storagePath;
-        }
 
         uploadedAttachment = {
           storagePath: finalStoragePath,
@@ -283,8 +284,15 @@ export function AdminAnnouncementsClient({
         if (fileInputRef.current) fileInputRef.current.value = "";
         router.refresh();
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to publish announcement.");
+    } catch (err: unknown) {
+      toast.error(
+        sanitizeUploadErrorForClient({
+          error: err,
+          fileSizeBytes: selectedFile?.size ?? null,
+          context: "announcement",
+          preserveSafeValidation: true,
+        })
+      );
     } finally {
       setIsSending(false);
     }
@@ -331,20 +339,17 @@ export function AdminAnnouncementsClient({
   return (
     <div className="space-y-6">
       {/* ── 1. HERO HEADER ─────────────────────────────────────────────────── */}
-      <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="space-y-2 max-w-3xl">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-              <Megaphone className="h-3.5 w-3.5" /> School Communications Hub
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
-              Multi-Audience Broadcast &amp; 20 MB File Sharing
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
-            School Announcements &amp; Broadcasts
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+      <PortalHeroHeader
+        badge="School Communications Hub"
+        badgeIcon={<Megaphone className="h-3.5 w-3.5" />}
+        extraBadges={
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+            Multi-Audience Broadcast &amp; 20 MB File Sharing
+          </span>
+        }
+        title={<span className="uppercase">School Announcements &amp; Broadcasts</span>}
+        subtitle={
+          <>
             Publish targeted notices, circulars, and file attachments (up to 20 MB) directly to the Notification Centers of{" "}
             <span className="font-bold text-slate-900">
               Class Teachers, Subject Teachers, Students, and Parents
@@ -355,9 +360,14 @@ export function AdminAnnouncementsClient({
               {campusName ? ` (${campusName})` : ""}
             </span>
             .
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        metaPills={
+          <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+            Published Notices: {initialAnnouncements.length}
+          </span>
+        }
+      />
 
       {/* ── 2. AUDIENCE & BROADCAST KPI STRIP ──────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">

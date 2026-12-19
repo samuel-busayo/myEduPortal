@@ -1,13 +1,14 @@
 import React from "react";
 import { prisma } from "@/lib/db";
 import { DashboardClient } from "./dashboard-client";
+import { SystemAlertItem } from "@/components/control-room/system-alerts-panel";
 import { Role } from "@repo/db";
 
 export const dynamic = "force-dynamic";
 
 export default async function ControlRoomDashboard() {
     // Run aggregate SQL queries concurrently instead of loading every student/teacher row
-    const [dbSchools, roleGroups, totalStudents, totalTeachers] = await Promise.all([
+    const [dbSchools, roleGroups, totalStudents, totalTeachers, rawAlerts] = await Promise.all([
         prisma.school.findMany({
             where: { deletedAt: null },
             orderBy: { createdAt: "desc" },
@@ -42,6 +43,12 @@ export default async function ControlRoomDashboard() {
         }),
         prisma.user.count({ where: { role: Role.STUDENT } }),
         prisma.user.count({ where: { role: Role.TEACHER } }),
+        prisma.systemAlert
+            .findMany({
+                orderBy: [{ status: "asc" }, { lastSeenAt: "desc" }],
+                take: 30,
+            })
+            .catch(() => [] as SystemAlertItem[]),
     ]);
 
     const countsBySchool = new Map<string, { students: number; teachers: number }>();
@@ -92,5 +99,26 @@ export default async function ControlRoomDashboard() {
         totalTeachers,
     };
 
-    return <DashboardClient schools={schools} metrics={metrics} />;
+    const systemAlerts: SystemAlertItem[] = rawAlerts.map((a) => ({
+        id: a.id,
+        severity: a.severity,
+        category: a.category,
+        provider: a.provider,
+        title: a.title,
+        message: a.message,
+        rawError: a.rawError,
+        route: a.route,
+        schoolId: a.schoolId,
+        schoolName: a.schoolName,
+        userId: a.userId,
+        metadataJson: a.metadataJson,
+        status: a.status,
+        occurrences: a.occurrences,
+        lastSeenAt: a.lastSeenAt,
+        resolvedAt: a.resolvedAt,
+        resolvedBy: a.resolvedBy,
+        createdAt: a.createdAt,
+    }));
+
+    return <DashboardClient schools={schools} metrics={metrics} systemAlerts={systemAlerts} />;
 }

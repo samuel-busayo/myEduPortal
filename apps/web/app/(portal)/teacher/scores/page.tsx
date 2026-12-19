@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -118,27 +119,33 @@ export default async function TeacherScoresSelectionPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Executive Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Academic Score Management
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Upload Subject Scores
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
-                        {activeSession?.name ?? "Active Session"} &bull; {activeTerm?.name ?? "Active Term"} &bull; Record continuous assessment (40) and examination (60) scores or upload via CSV template.
-                    </p>
-                </div>
-
-                <Button
-                    variant="outline"
-                    asChild
-                    className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 self-start lg:self-center shrink-0"
-                >
-                    <Link href="/teacher/classes">My Classes Overview</Link>
-                </Button>
-            </div>
+            <PortalHeroHeader
+                badge="Academic Score Management"
+                title="Upload Subject Scores"
+                subtitle={`${activeSession?.name ?? "Active Session"} • ${activeTerm?.name ?? "Active Term"} • Record continuous assessment (40) and examination (60) scores or upload via CSV template.`}
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Score Sheets: {assignmentItems.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                            Approved: {approvedCount}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+                            Pending: {pendingCount}
+                        </span>
+                    </>
+                }
+                actions={
+                    <Button
+                        variant="outline"
+                        asChild
+                        className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                        <Link href="/teacher/classes">My Classes Overview</Link>
+                    </Button>
+                }
+            />
 
             {/* Semantic KPI Stat Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

@@ -29,7 +29,9 @@ import {
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
-import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { uniportSyncEngine } from "../../lib/offlineSync";
+import { persistPortalSnapshot, portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultKey } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { NewMessagePopup } from "../NewMessagePopup";
@@ -38,6 +40,10 @@ import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
+import { SectionSkeleton } from "../shared/SectionSkeleton";
+import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
+import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 
 interface ParentDashboardProps {
     session: PortalSessionState;
@@ -60,6 +66,15 @@ export function ParentDashboard({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
+    const [notifUnread, setNotifUnread] = useState<number>(0);
+
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setNotifUnread(snap.unreadCount);
+            }
+        });
+    }, []);
 
     // Performance tab data
     const [perfData, setPerfData] = useState<any>(null);
@@ -76,9 +91,10 @@ export function ParentDashboard({
     // Bills filter state
     const [billSearch, setBillSearch] = useState("");
 
-    // Report Card inline preview modal + PDF viewer
+    // Report Card inline preview modal + in-memory cache
     const [previewReport, setPreviewReport] = useState<any | null>(null);
-    const [previewLoading, setPreviewLoading] = useState(false);
+    const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null);
+    const reportPreviewCacheRef = useRef<Map<string, any>>(new Map());
 
     // Link Another Child modal
     const [showLinkModal, setShowLinkModal] = useState(false);
@@ -137,12 +153,27 @@ export function ParentDashboard({
         void loadBootstrap();
     }, [loadBootstrap]);
 
+    const { visitedIds } = useVisitedTabs(activeTab, scope);
+
+    useEffect(() => {
+        return subscribeVaultKey<any>(scope, "bootstrap", (entry) => {
+            if (entry?.data) {
+                setData(entry.data);
+                if (entry.data?.school && brandingCbRef.current) {
+                    brandingCbRef.current(entry.data.school);
+                }
+            }
+        });
+    }, [scope]);
+
     const children: any[] = data?.children || [];
     const activeChild = children.find((c) => c.id === selectedChildId) || children[0] || null;
     const messages: any[] = data?.messages || [];
     const latestUnread = messages.find((m) => !m.isRead) || null;
-    const childReportsAll: any[] =
-        activeChild?.allReportStatuses || activeChild?.reportStatuses || [];
+    const childReportsAll = useMemo<any[]>(
+        () => activeChild?.allReportStatuses || activeChild?.reportStatuses || [],
+        [activeChild?.allReportStatuses, activeChild?.reportStatuses]
+    );
     const filteredChildReports = useMemo(() => {
         return childReportsAll.filter((r) => {
             const isPub = Boolean(r.isPublished);
@@ -214,77 +245,91 @@ export function ParentDashboard({
         }
     }, [activeChild?.id, activeTab, loadPerformance]);
 
+    useEffect(() => {
+        if (!activeChild?.id) return;
+        return subscribeVaultKey<any>(scope, `perf:${activeChild.id}`, (entry) => {
+            if (entry?.data) setPerfData(entry.data);
+        });
+    }, [activeChild?.id, scope]);
+
     const handleMarkRead = async (messageId?: string) => {
-        try {
-            await portalFetch(ENDPOINTS.PARENT_MESSAGES_READ(), {
-                method: "POST",
-                token: session.token,
-                body: JSON.stringify(messageId ? { messageId } : { markAll: true }),
-            });
-            setData((prev: any) =>
-                prev
-                    ? {
-                        ...prev,
-                        unreadCount: messageId ? Math.max(0, (prev.unreadCount || 1) - 1) : 0,
-                        messages: (prev.messages || []).map((m: any) =>
-                            !messageId || m.id === messageId ? { ...m, isRead: true } : m
-                        ),
-                    }
-                    : prev
-            );
-        } catch {
-            // Ignore offline
-        }
+        setData((prev: any) => {
+            if (!prev) return prev;
+            const next = {
+                ...prev,
+                unreadCount: messageId ? Math.max(0, (prev.unreadCount || 1) - 1) : 0,
+                messages: (prev.messages || []).map((m: any) =>
+                    !messageId || m.id === messageId ? { ...m, isRead: true } : m
+                ),
+            };
+            void persistPortalSnapshot(scope, "bootstrap", next);
+            return next;
+        });
+
+        await uniportSyncEngine.enqueueAndMaybeSync({
+            userId: session.user.id,
+            role: session.user.role,
+            campusId: activeChild?.schoolId || session.activeCampusId,
+            action: "PARENT_MESSAGE_READ",
+            label: messageId ? "Mark parent message read" : "Mark all parent messages read",
+            payload: messageId ? { messageId } : { markAll: true },
+            token: session.token,
+            snapshotPatches: [{ scope, key: "bootstrap" }],
+        });
     };
 
     const handlePreviewInlineReport = async (child: any, report: any) => {
         const termId = report.termId || report.term?.id;
         const sessionId = report.sessionId || report.session?.id;
-        setPreviewLoading(true);
+        const cacheKey = `${child.id}:${sessionId}:${termId}`;
+        const cached = reportPreviewCacheRef.current.get(cacheKey);
+        if (cached) {
+            setPreviewReport(cached);
+            return;
+        }
+        const rowKey = report.id || `${sessionId}:${termId}`;
+        setLoadingPreviewId(rowKey);
         try {
             const compiledRes = await portalFetchWithVault<any>(
                 scope,
                 `child-report:${child.id}:${sessionId}:${termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(child.id, termId, sessionId),
-                { token: session.token }
+                ENDPOINTS.STUDENT_REPORT_DETAILS(child.id, termId, sessionId, child.schoolId),
+                { token: session.token, campusId: child.schoolId },
+                (fresh) => {
+                    reportPreviewCacheRef.current.set(cacheKey, fresh);
+                }
             );
+            reportPreviewCacheRef.current.set(cacheKey, compiledRes.data);
             setPreviewReport(compiledRes.data);
         } catch (err: any) {
             showToast(err?.message || "Failed to load report card details.");
         } finally {
-            setPreviewLoading(false);
+            setLoadingPreviewId(null);
         }
     };
 
-    const handleOpenChildReportPdf = (child: any, report: any, autoDownload = false) => {
-        const termId = report.termId || report.term?.id;
-        const sessionId = report.sessionId || report.session?.id;
-        const label = `${report.term?.name || "Term"} - ${report.session?.name || "Session"}`;
-        if (autoDownload) armNextPreviewAutoSave();
-
-        setViewerFetchFn(() => async () => {
-            const compiledRes = await portalFetchWithVault<any>(
+    // Background pre-warm the top 2 published reports when Parent opens the Reports tab
+    useEffect(() => {
+        if (activeTab !== "reports" || !activeChild?.id) return;
+        const topPublished = childReportsAll.filter((r) => Boolean(r.isPublished)).slice(0, 2);
+        topPublished.forEach((rep) => {
+            const termId = rep.termId || rep.term?.id;
+            const sessionId = rep.sessionId || rep.session?.id;
+            if (!termId || !sessionId) return;
+            const cacheKey = `${activeChild.id}:${sessionId}:${termId}`;
+            if (reportPreviewCacheRef.current.has(cacheKey)) return;
+            void portalFetchWithVault<any>(
                 scope,
-                `child-report:${child.id}:${sessionId}:${termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(child.id, termId, sessionId),
-                { token: session.token }
-            );
-            return portalFetchBlob(ENDPOINTS.EXPORT_REPORT_PDF(), {
-                method: "POST",
-                token: session.token,
-                body: JSON.stringify({
-                    report: compiledRes.data,
-                    filename: `${child.firstName}_${child.lastName}_${label}_Report.pdf`,
-                }),
-            });
+                `child-report:${activeChild.id}:${sessionId}:${termId}`,
+                ENDPOINTS.STUDENT_REPORT_DETAILS(activeChild.id, termId, sessionId, activeChild.schoolId),
+                { token: session.token, campusId: activeChild.schoolId }
+            )
+                .then((res) => {
+                    if (res?.data) reportPreviewCacheRef.current.set(cacheKey, res.data);
+                })
+                .catch(() => { });
         });
-        setViewerDoc({
-            title: `${child.firstName} ${child.lastName} — Report Card`,
-            subtitle: `${label} • ${child.admissionNumber}`,
-            filename: `${child.firstName}_${child.lastName}_Report.pdf`,
-            mimeType: "application/pdf",
-        });
-    };
+    }, [activeTab, activeChild?.id, activeChild?.schoolId, childReportsAll, scope, session.token]);
 
     const handleOpenBillPdf = (bill: any, autoDownload = false) => {
         if (autoDownload) armNextPreviewAutoSave();
@@ -368,7 +413,7 @@ export function ParentDashboard({
             id: "notifications",
             label: "Notifications",
             icon: <Bell className="w-4 h-4" />,
-            badge: data?.unreadCount || 0,
+            badge: notifUnread || data?.unreadCount || 0,
         },
     ];
 
@@ -379,7 +424,7 @@ export function ParentDashboard({
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            unreadNotificationsCount={data?.unreadCount || 0}
+            unreadNotificationsCount={notifUnread || data?.unreadCount || 0}
             onOpenNotifications={() => setActiveTab("notifications")}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -391,10 +436,7 @@ export function ParentDashboard({
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 gap-3 text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Loading Parent Portal...</span>
-                </div>
+                <SectionSkeleton variant="overview" label="Loading Parent Portal" />
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
@@ -435,31 +477,32 @@ export function ParentDashboard({
                         </button>
                     </div>
 
-                    {activeTab === "overview" && (
+                    <KeepAlivePanel id="overview" activeTab={activeTab} visitedIds={visitedIds}>
                         <div className="space-y-6">
                             {/* Web-Parity Family Portal Hero */}
-                            <div className="rounded-2xl border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0 bg-white dark:bg-[#0b1224] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-1.5 text-primary dark:text-sky-300 font-bold text-[10px] uppercase tracking-widest">
-                                        <GraduationCap className="w-3.5 h-3.5" /> Family Portal
-                                    </div>
-                                    <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                                        Parent Hub
-                                    </h2>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Manage and monitor your children&apos;s academic activities, report cards, e-notes, and school bills.
-                                    </p>
-                                </div>
-                                {children.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowLinkModal(true)}
-                                        className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95"
-                                    >
-                                        <Plus className="w-3.5 h-3.5" /> Link Another Child
-                                    </button>
-                                )}
-                            </div>
+                            <PortalHeroHeader
+                                badge="Family Portal"
+                                badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
+                                title="Parent Hub"
+                                subtitle="Manage and monitor your children's academic activities, report cards, e-notes, and school bills."
+                                metaPills={
+                                    <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5">
+                                        <UserCheck className="w-3.5 h-3.5 text-primary dark:text-sky-300" />
+                                        Registered Children: {children.length}
+                                    </span>
+                                }
+                                actions={
+                                    children.length > 0 ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowLinkModal(true)}
+                                            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" /> Link Another Child
+                                        </button>
+                                    ) : undefined
+                                }
+                            />
 
                             {children.length === 0 ? (
                                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-8 text-center space-y-3 max-w-lg mx-auto shadow-sm">
@@ -624,9 +667,10 @@ export function ParentDashboard({
                                 </div>
                             )}
                         </div>
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "performance" && activeChild && (() => {
+                    <KeepAlivePanel id="performance" activeTab={activeTab} visitedIds={visitedIds}>
+                        {activeChild && (() => {
                         const analytics = perfData?.assessmentAnalytics;
                         const summary = analytics?.summary;
                         const insights: any[] = analytics?.insights || [];
@@ -635,9 +679,9 @@ export function ParentDashboard({
                         const hasAssessments = Boolean(summary && summary.totalAssessments > 0);
                         const avgDelta =
                             summary?.overallWardAvgPct !== null &&
-                            summary?.overallWardAvgPct !== undefined &&
-                            summary?.overallClassAvgPct !== null &&
-                            summary?.overallClassAvgPct !== undefined
+                                summary?.overallWardAvgPct !== undefined &&
+                                summary?.overallClassAvgPct !== null &&
+                                summary?.overallClassAvgPct !== undefined
                                 ? parseFloat((summary.overallWardAvgPct - summary.overallClassAvgPct).toFixed(1))
                                 : null;
 
@@ -685,9 +729,7 @@ export function ParentDashboard({
                         return (
                             <div className="space-y-5">
                                 {perfLoading && !perfData ? (
-                                    <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                                        <Loader2 className="w-4 h-4 animate-spin" /> Loading Performance &amp; Analytics...
-                                    </div>
+                                    <SectionSkeleton variant="analytics" label="Loading Performance & Analytics" />
                                 ) : (
                                     <>
                                         {/* Header */}
@@ -795,14 +837,14 @@ export function ParentDashboard({
                                                                         ins.tone === "positive"
                                                                             ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
                                                                             : ins.tone === "warning"
-                                                                              ? "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
-                                                                              : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200";
+                                                                                ? "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                                                                                : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200";
                                                                     const IconComp =
                                                                         ins.tone === "positive"
                                                                             ? CheckCircle2
                                                                             : ins.tone === "warning"
-                                                                              ? AlertTriangle
-                                                                              : Info;
+                                                                                ? AlertTriangle
+                                                                                : Info;
                                                                     return (
                                                                         <div
                                                                             key={idx}
@@ -885,11 +927,10 @@ export function ParentDashboard({
                                                                         key={tab.id}
                                                                         type="button"
                                                                         onClick={() => setAssessmentKindFilter(tab.id)}
-                                                                        className={`px-2.5 py-1 rounded-lg font-bold ${
-                                                                            assessmentKindFilter === tab.id
+                                                                        className={`px-2.5 py-1 rounded-lg font-bold ${assessmentKindFilter === tab.id
                                                                                 ? "bg-primary text-primary-foreground"
                                                                                 : "text-slate-600 dark:text-slate-300"
-                                                                        }`}
+                                                                            }`}
                                                                     >
                                                                         {tab.label}
                                                                     </button>
@@ -988,8 +1029,8 @@ export function ParentDashboard({
                                                                             {item.attemptStatus === "GRADED" && item.wardScore !== null
                                                                                 ? `${item.wardScore}/${item.totalScore} (${item.wardPercentage}%)`
                                                                                 : item.attemptStatus === "PENDING_GRADING"
-                                                                                  ? "Pending"
-                                                                                  : "—"}
+                                                                                    ? "Pending"
+                                                                                    : "—"}
                                                                         </strong>
                                                                     </div>
                                                                     <div>
@@ -1090,12 +1131,12 @@ export function ParentDashboard({
                                                                             const badgeCls = g.startsWith("A")
                                                                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                                                 : g.startsWith("B")
-                                                                                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                                                                                  : g.startsWith("C")
-                                                                                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                                                                                    : g.startsWith("F")
-                                                                                      ? "bg-rose-50 text-rose-700 border-rose-200"
-                                                                                      : "bg-slate-100 text-slate-700 border-slate-200";
+                                                                                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                                                                                    : g.startsWith("C")
+                                                                                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                                                        : g.startsWith("F")
+                                                                                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                                                                                            : "bg-slate-100 text-slate-700 border-slate-200";
                                                                             return (
                                                                                 <tr key={item.subjectId}>
                                                                                     <td className="p-3 font-bold">{item.subjectName}</td>
@@ -1124,8 +1165,10 @@ export function ParentDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {activeTab === "reports" && activeChild && (
+                    <KeepAlivePanel id="reports" activeTab={activeTab} visitedIds={visitedIds}>
+                        {activeChild && (
                         <div className="space-y-4">
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div>
@@ -1133,7 +1176,7 @@ export function ParentDashboard({
                                         {activeChild.firstName} {activeChild.lastName} — Report Sheets
                                     </h3>
                                     <p className="text-[11px] text-slate-500">
-                                        Preview or download official published termly report sheets.
+                                        View published termly report sheets for your ward (Preview Only).
                                     </p>
                                 </div>
                                 <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl gap-1">
@@ -1198,21 +1241,16 @@ export function ParentDashboard({
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
-                                                    disabled={previewLoading || !isPub}
+                                                    disabled={loadingPreviewId === (r.id || `${r.sessionId}:${r.termId}`) || !isPub}
                                                     onClick={() => void handlePreviewInlineReport(activeChild, r)}
-                                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+                                                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary/40"
                                                 >
-                                                    <Eye className="w-3.5 h-3.5" />
-                                                    Inspect
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={!isPub}
-                                                    onClick={() => handleOpenChildReportPdf(activeChild, r, false)}
-                                                    className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45"
-                                                >
-                                                    <FileText className="w-3.5 h-3.5" />
-                                                    PDF / Save
+                                                    {loadingPreviewId === (r.id || `${r.sessionId}:${r.termId}`) ? (
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                    ) : (
+                                                        <Eye className="w-3.5 h-3.5" />
+                                                    )}
+                                                    {loadingPreviewId === (r.id || `${r.sessionId}:${r.termId}`) ? "Loading..." : "View"}
                                                 </button>
                                             </div>
                                         </div>
@@ -1225,9 +1263,11 @@ export function ParentDashboard({
                                 )}
                             </div>
                         </div>
-                    )}
+                        )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "enotes" && activeChild && (
+                    <KeepAlivePanel id="enotes" activeTab={activeTab} visitedIds={visitedIds}>
+                        {activeChild && (
                         <InAppENotesManager
                             session={session}
                             mode="library"
@@ -1239,9 +1279,11 @@ export function ParentDashboard({
                             }}
                             onToast={showToast}
                         />
-                    )}
+                        )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "bills" && activeChild && (
+                    <KeepAlivePanel id="bills" activeTab={activeTab} visitedIds={visitedIds}>
+                        {activeChild && (
                         <div className="space-y-4">
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                                 <div>
@@ -1316,17 +1358,19 @@ export function ParentDashboard({
                                 </div>
                             )}
                         </div>
-                    )}
+                        )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "notifications" && (
+                    <KeepAlivePanel id="notifications" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppNotificationCenter
                             session={session}
                             onOpenDocument={(doc, fn) => {
                                 setViewerFetchFn(() => fn);
                                 setViewerDoc(doc);
                             }}
+                            onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
-                    )}
+                    </KeepAlivePanel>
                 </div>
             )}
 

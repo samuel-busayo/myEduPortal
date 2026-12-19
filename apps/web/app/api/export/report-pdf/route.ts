@@ -65,8 +65,6 @@ export async function POST(req: NextRequest) {
             "DIRECTOR",
             "ADMIN",
             "TEACHER",
-            "STUDENT",
-            "PARENT",
             "SUPERADMIN",
         ]);
         if (!auth.ok) {

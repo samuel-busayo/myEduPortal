@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
     FileText,
@@ -11,7 +11,6 @@ import {
     Clock,
     Lock,
     Loader2,
-    Printer,
     Filter,
     ArrowLeft,
     CheckCircle2,
@@ -41,7 +40,6 @@ import {
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog";
-import { generateTermlyReportPDF } from "@/lib/report-export-utils";
 
 interface StudentReportsDashboardProps {
     student: any;
@@ -68,6 +66,7 @@ export function ReportsDashboardClient({
     const [reportDetails, setReportDetails] = useState<any>(null);
     const [isFetching, setIsFetching] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+    const reportCacheRef = useRef<Map<string, any>>(new Map());
 
     const uniqueSessions = useMemo(() => {
         const sessions = reports.map((r) => r.session?.name).filter(Boolean);
@@ -103,36 +102,29 @@ export function ReportsDashboardClient({
     }, [reports, selectedSession, selectedTerm, statusFilter, searchQuery]);
 
     const fetchReportDetails = async (report: any) => {
-        setIsFetching(true);
+        const cacheKey = `${student.id}:${report.sessionId}:${report.termId}:${report.isMock ? report.id : "term"}`;
+        const cached = reportCacheRef.current.get(cacheKey);
         setSelectedReport(report);
+        if (cached) {
+            setReportDetails(cached);
+            setIsViewModalOpen(true);
+            return;
+        }
+        setReportDetails(null);
+        setIsViewModalOpen(true);
+        setIsFetching(true);
         try {
             const url = report.isMock
                 ? `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}&mockId=${report.id}`
                 : `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`;
             const res = await fetch(url);
             const data = await res.json();
-            setReportDetails(data);
-            setIsViewModalOpen(true);
+            if (res.ok && data) {
+                reportCacheRef.current.set(cacheKey, data);
+                setReportDetails(data);
+            }
         } catch (error) {
             console.error("Failed to fetch report details", error);
-        } finally {
-            setIsFetching(false);
-        }
-    };
-
-    const handleDownloadReport = async (report: any) => {
-        if (!report) return;
-        setIsFetching(true);
-        setSelectedReport(report);
-        try {
-            const url = report.isMock
-                ? `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}&mockId=${report.id}`
-                : `/api/student/reports/details?studentId=${student.id}&termId=${report.termId}&sessionId=${report.sessionId}`;
-            const res = await fetch(url);
-            const data = await res.json();
-            await generateTermlyReportPDF(data);
-        } catch (error) {
-            console.error("Failed to download PDF", error);
         } finally {
             setIsFetching(false);
         }
@@ -201,7 +193,7 @@ export function ReportsDashboardClient({
                         Termly Report Cards & Transcripts
                     </h1>
                     <p className="text-slate-700 font-medium text-xs sm:text-sm leading-relaxed">
-                        Preview your official termly evaluation sheets, subject grades, and download certified PDF report cards from{" "}
+                        View your published termly evaluation sheets and subject grades from{" "}
                         <span className="font-bold text-slate-900">{student.school?.name || "your school"}</span>.
                     </p>
                 </div>
@@ -237,7 +229,7 @@ export function ReportsDashboardClient({
                     <div>
                         <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Published Cards</p>
                         <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{publishedCount}</p>
-                        <p className="text-xs font-semibold text-emerald-700 mt-0.5">Ready for download</p>
+                        <p className="text-xs font-semibold text-emerald-700 mt-0.5">Ready to view</p>
                     </div>
                     <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shrink-0">
                         <CheckCircle2 className="h-5 w-5" />
@@ -284,7 +276,7 @@ export function ReportsDashboardClient({
                                     Termly Evaluation Records
                                 </CardTitle>
                                 <CardDescription className="font-medium text-slate-700 text-xs mt-0.5">
-                                    Filter by academic session or term to preview grades and print official report sheets.
+                                    Filter by academic session or term to view grades on your published report sheets (Preview Only).
                                 </CardDescription>
                             </div>
                         </div>
@@ -479,17 +471,7 @@ export function ReportsDashboardClient({
                                                             ) : (
                                                                 <Eye className="h-3.5 w-3.5 mr-1.5 text-slate-600" />
                                                             )}
-                                                            Preview
-                                                        </Button>
-
-                                                        <Button
-                                                            size="sm"
-                                                            className="rounded-xl font-bold uppercase text-[11px] tracking-wider bg-primary hover:bg-primary/90 text-white h-9 px-3.5 shadow-2xs"
-                                                            onClick={() => handleDownloadReport(report)}
-                                                            disabled={isFetching || !isPublished}
-                                                        >
-                                                            <Printer className="h-3.5 w-3.5 mr-1.5" />
-                                                            Print PDF
+                                                            View
                                                         </Button>
                                                     </div>
                                                 </TableCell>
@@ -567,24 +549,15 @@ export function ReportsDashboardClient({
                                             </span>
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-2 pt-1">
+                                        <div className="pt-1">
                                             <Button
                                                 variant="outline"
-                                                className="rounded-xl font-bold uppercase text-[11px] tracking-wider text-slate-800 border-slate-300 h-10"
+                                                className="w-full rounded-xl font-bold uppercase text-[11px] tracking-wider text-slate-800 border-slate-300 h-10"
                                                 onClick={() => fetchReportDetails(report)}
                                                 disabled={isFetching || !isPublished}
                                             >
                                                 <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                                Preview
-                                            </Button>
-
-                                            <Button
-                                                className="rounded-xl font-bold uppercase text-[11px] tracking-wider bg-primary text-white h-10 shadow-2xs"
-                                                onClick={() => handleDownloadReport(report)}
-                                                disabled={isFetching || !isPublished}
-                                            >
-                                                <Printer className="h-3.5 w-3.5 mr-1.5" />
-                                                Print PDF
+                                                View
                                             </Button>
                                         </div>
                                     </div>
@@ -671,16 +644,7 @@ export function ReportsDashboardClient({
                                                         disabled={isFetching}
                                                     >
                                                         <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                                        Preview
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        className="rounded-xl font-bold uppercase text-[11px] tracking-wider bg-amber-600 hover:bg-amber-700 text-white h-9 px-4"
-                                                        onClick={() => handleDownloadReport({ ...mock, isMock: true })}
-                                                        disabled={isFetching}
-                                                    >
-                                                        <Printer className="h-3.5 w-3.5 mr-1.5" />
-                                                        Print PDF
+                                                        View
                                                     </Button>
                                                 </div>
                                             </TableCell>
@@ -708,23 +672,15 @@ export function ReportsDashboardClient({
                                         <BookOpen className="h-3.5 w-3.5" />
                                         <span>{mock.subjectCount || "All"} Papers</span>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2 pt-1">
+                                    <div className="pt-1">
                                         <Button
                                             variant="outline"
-                                            className="rounded-xl font-bold uppercase text-[11px] tracking-wider text-slate-800 border-amber-300 h-10"
+                                            className="w-full rounded-xl font-bold uppercase text-[11px] tracking-wider text-slate-800 border-amber-300 h-10"
                                             onClick={() => fetchReportDetails({ ...mock, isMock: true })}
                                             disabled={isFetching}
                                         >
                                             <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                            Preview
-                                        </Button>
-                                        <Button
-                                            className="rounded-xl font-bold uppercase text-[11px] tracking-wider bg-amber-600 text-white h-10"
-                                            onClick={() => handleDownloadReport({ ...mock, isMock: true })}
-                                            disabled={isFetching}
-                                        >
-                                            <Printer className="h-3.5 w-3.5 mr-1.5" />
-                                            Print PDF
+                                            View
                                         </Button>
                                     </div>
                                 </div>
@@ -893,20 +849,15 @@ export function ReportsDashboardClient({
                     </div>
 
                     <div className="p-4 sm:p-5 bg-white border-t border-slate-200 flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Preview Only
+                        </span>
                         <Button
                             variant="outline"
-                            className="rounded-xl font-bold text-xs border-slate-300 text-slate-800"
+                            className="rounded-xl font-bold text-xs border-slate-300 text-slate-800 px-6"
                             onClick={() => setIsViewModalOpen(false)}
                         >
                             Close Preview
-                        </Button>
-                        <Button
-                            className="rounded-xl font-bold uppercase tracking-wider text-xs px-6 bg-primary hover:bg-primary/90 shadow-sm text-white h-10"
-                            onClick={() => handleDownloadReport(selectedReport)}
-                            disabled={isFetching || !selectedReport}
-                        >
-                            <Printer className="h-4 w-4 mr-2" />
-                            {isFetching ? "Generating PDF..." : "Print Official Copy (PDF)"}
                         </Button>
                     </div>
                 </DialogContent>

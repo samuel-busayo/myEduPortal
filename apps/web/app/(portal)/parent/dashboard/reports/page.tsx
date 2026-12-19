@@ -69,7 +69,7 @@ export default async function ParentReportsPage({
             >
                 <div>
                     <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">Report Sheets</h1>
-                    <p className="text-slate-500 mt-1 font-medium text-xs">Download or preview academic report sheets compiled for your children.</p>
+                    <p className="text-slate-500 mt-1 font-medium text-xs">View published academic report sheets compiled for your children.</p>
                 </div>
             </div>
 

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { SubmissionList, SubmissionRecord } from "./submission-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export default async function AdminSubmissionsPage() {
     const session = await getServerSession(authOptions);
@@ -123,46 +124,41 @@ export default async function AdminSubmissionsPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Results Governance
-                        </span>
+            <PortalHeroHeader
+                badge="Results Governance"
+                title="Score Submissions & Approvals"
+                subtitle="Review, verify, and approve subject score sheets submitted by teaching staff before publishing to class broadsheets and student report cards."
+                metaPills={
+                    <>
                         {activeSession && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 Session: {activeSession.name}
                             </span>
                         )}
                         {activeTerm && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                            <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
                                 Active Term: {activeTerm.name}
                             </span>
                         )}
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Score Submissions &amp; Approvals
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                        Review, verify, and approve subject score sheets submitted by teaching staff before publishing to class broadsheets and student report cards.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <Link
-                        href="/admin/broadsheet"
-                        className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
-                    >
-                        Master Broadsheet →
-                    </Link>
-                    <Link
-                        href="/admin/report-sheets"
-                        className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
-                    >
-                        Report Cards →
-                    </Link>
-                </div>
-            </div>
+                    </>
+                }
+                actions={
+                    <>
+                        <Link
+                            href="/admin/broadsheet"
+                            className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
+                        >
+                            Master Broadsheet →
+                        </Link>
+                        <Link
+                            href="/admin/report-sheets"
+                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
+                        >
+                            Report Cards →
+                        </Link>
+                    </>
+                }
+            />
 
             {/* 4-Card KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -172,11 +168,10 @@ export default async function AdminSubmissionsPage() {
                             Pending Review
                         </p>
                         <span
-                            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
-                                pendingSubmissions.length > 0
+                            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border ${pendingSubmissions.length > 0
                                     ? "bg-amber-50 text-amber-800 border-amber-200"
                                     : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            }`}
+                                }`}
                         >
                             {pendingSubmissions.length > 0 ? "Action Required" : "All Clear"}
                         </span>

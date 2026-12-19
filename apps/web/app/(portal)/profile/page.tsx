@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { ProfileForm } from "./profile-form";
 import { prisma } from "@/lib/db";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -200,31 +201,28 @@ export default async function ProfilePage() {
     return (
         <div className="space-y-6 pb-12 max-w-6xl mx-auto">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Account Settings
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        My Profile &amp; Security
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+            <PortalHeroHeader
+                badge="Account Settings"
+                title="My Profile & Security"
+                subtitle={
+                    <>
                         Manage your personal details, login email, and password credentials for{" "}
                         <span className="font-bold text-primary">{institutionName}</span>.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-                    <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">
-                        {roleDisplay}
-                    </span>
-                    {mustChangePassword && (
-                        <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
-                            Password Update Required
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="inline-flex items-center text-xs font-bold px-3 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            {roleDisplay}
                         </span>
-                    )}
-                </div>
-            </div>
+                        {mustChangePassword && (
+                            <span className="inline-flex items-center text-xs font-bold px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+                                Password Update Required
+                            </span>
+                        )}
+                    </>
+                }
+            />
 
             {mustChangePassword && !isDemo && (
                 <div className="bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-5">

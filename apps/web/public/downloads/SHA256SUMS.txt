@@ -1,0 +1,9 @@
+941baaa85bdb51b305bf56832ec5d5c50125aa8586125a55bc3679fed2b74283 *schmgt-uniport-setup-x64-0.0.8.exe
+adf26d5203e618cd5a1419035d0c432d211482ac3f3df17b688298c66ffe41bd *schmgt-uniport-setup-x86-0.0.8.exe
+4d0f78e377e3b48b1f5886d0edc947513adc90746c90fbe48c51ac5e46554889 *schmgt-uniport-android-0.0.8.apk
+824d3b2f86e48a35ed04adb3f9c2433dab767a5600c5f8cd151df414c5883ac6 *schmgtportal-cbt-setup-x64-2.0.7.exe
+1d6a52e75611f56f58311622e31b8e2be6e530b196e48e2a3cce7ee84c537c65 *schmgtportal-cbt-setup-x64-2.0.7.msi
+9cda567cf11e125c22e49bb4c44425e4aa86a5cab527c6d51fae9573d2dc7547 *schmgtportal-cbt-setup-x86-2.0.7.exe
+8f19aae86dfae0455143e9981ede38496d6f98fb0a753b5c84e83a8740a23620 *schmgtportal-cbt-setup-x86-2.0.7.msi
+5a18521291bc504c42a0c0b781c62342686d11ba0ca9b911bfa1aa1a27a09a83 *schmgtportal-cbt-android-2.0.7.apk
+f22692f83bb2e117ec9a23c875c0d77ce4f85e16cee743797f1bf1b91a7461d5 *genalpha-codesign.cer

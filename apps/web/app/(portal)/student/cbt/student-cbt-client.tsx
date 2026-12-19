@@ -37,6 +37,8 @@ import {
 import { PracticalSubmissionViewer } from "@/components/cbt/practical-submission-viewer";
 import { RichContent } from "@/components/editor/rich-content";
 import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
+import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
+import { CBT_RELEASE } from "@/lib/cbt-releases";
 import {
     getAssessmentWindowState,
     isPracticalAnswerItem,
@@ -1991,14 +1993,14 @@ export function StudentCBTClient({
                         <div className="flex items-center justify-between gap-4 flex-wrap relative z-10">
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-1.5 text-indigo-300 font-bold uppercase text-[11px] tracking-wider">
-                                    <Monitor className="h-4 w-4" /> Official Examination Client
+                                    <Monitor className="h-4 w-4" /> Official Examination Clients
                                 </div>
                                 <h2 className="text-lg sm:text-xl font-black tracking-tight">
-                                    CBT Web &amp; Offline Exam Player (v2.0.6)
+                                    Web CBT Player (v{CBT_RELEASE.version}) &amp; SchMgt UniPort (v{UNIPORT_RELEASE.version})
                                 </h2>
-                                <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
+                                <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
                                     Launch the Web CBT Player right in your browser with automatic sign-in, or
-                                    download the offline SchMgtPortal CBT App for Windows or Android tablets/phones.
+                                    download <strong className="text-white">SchMgt UniPort</strong> (which replaces the standalone CBT App from v{CBT_RELEASE.version} onward) for offline Windows &amp; Android exams.
                                 </p>
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
@@ -2017,11 +2019,11 @@ export function StudentCBTClient({
                                     className="bg-white text-slate-900 hover:bg-slate-100 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x64-2.0.6.exe"
+                                        href={UNIPORT_RELEASE.downloads.x64}
                                         download
                                     >
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x64
-                                        (v2.0.6)
+                                        <Download className="h-3.5 w-3.5 mr-2" /> UniPort Win x64
+                                        (v{UNIPORT_RELEASE.version})
                                     </a>
                                 </Button>
                                 <Button
@@ -2030,11 +2032,11 @@ export function StudentCBTClient({
                                     className="bg-indigo-900/80 text-white hover:bg-indigo-800 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl border border-indigo-700/60 shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-setup-x86-2.0.6.exe"
+                                        href={UNIPORT_RELEASE.downloads.x86}
                                         download
                                     >
-                                        <Download className="h-3.5 w-3.5 mr-2" /> Windows x86
-                                        (v2.0.6)
+                                        <Download className="h-3.5 w-3.5 mr-2" /> UniPort Win x86
+                                        (v{UNIPORT_RELEASE.version})
                                     </a>
                                 </Button>
                                 <Button
@@ -2043,10 +2045,10 @@ export function StudentCBTClient({
                                     className="bg-emerald-600 text-white hover:bg-emerald-700 font-bold uppercase tracking-wider text-[11px] px-4 py-2.5 h-10 rounded-xl shadow-sm"
                                 >
                                     <a
-                                        href="/downloads/schmgtportal-cbt-android-2.0.6.apk"
+                                        href={UNIPORT_RELEASE.downloads.android}
                                         download
                                     >
-                                        <Smartphone className="h-3.5 w-3.5 mr-2" /> Android APK
+                                        <Smartphone className="h-3.5 w-3.5 mr-2" /> UniPort Android APK
                                     </a>
                                 </Button>
                                 <CbtInstallGuideModal>

@@ -2,15 +2,55 @@ use base64::Engine as _;
 #[cfg(target_os = "windows")]
 use futures_util::StreamExt;
 use serde::Serialize;
+#[cfg(not(mobile))]
+use std::collections::HashSet;
 #[cfg(target_os = "windows")]
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(mobile))]
+use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{AppHandle, Emitter, Manager};
 #[cfg(not(mobile))]
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
+#[cfg(not(mobile))]
+use tokio::sync::Notify;
 
 static EXAM_KIOSK_ACTIVE: AtomicBool = AtomicBool::new(false);
+static SESSION_SIGNED_IN: AtomicBool = AtomicBool::new(false);
+#[cfg(not(mobile))]
+static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
+#[cfg(not(mobile))]
+static TRAY_NOTICE_SENT: AtomicBool = AtomicBool::new(false);
+
+#[cfg(not(mobile))]
+#[derive(Clone, Default)]
+struct BgNotifSession {
+    user_id: String,
+    token: String,
+    notifications_url: String,
+    seeded: bool,
+    seen_ids: HashSet<String>,
+}
+
+#[cfg(not(mobile))]
+static BG_NOTIF_STATE: OnceLock<Mutex<Option<BgNotifSession>>> = OnceLock::new();
+#[cfg(not(mobile))]
+static BG_POLL_WAKE: OnceLock<Arc<Notify>> = OnceLock::new();
+
+#[cfg(not(mobile))]
+fn bg_notif_state() -> &'static Mutex<Option<BgNotifSession>> {
+    BG_NOTIF_STATE.get_or_init(|| Mutex::new(None))
+}
+
+#[cfg(not(mobile))]
+fn bg_poll_wake() -> &'static Arc<Notify> {
+    BG_POLL_WAKE.get_or_init(|| Arc::new(Notify::new()))
+}
 
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[derive(Serialize, Clone)]
@@ -173,13 +213,22 @@ async fn open_in_app_browser(
 }
 
 #[tauri::command]
-async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), String> {
+async fn download_and_install_update(
+    app: AppHandle,
+    url: String,
+    expected_sha256: Option<String>,
+) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        use sha2::{Digest, Sha256};
         use std::os::windows::process::CommandExt;
         use std::process::Command;
 
         const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let expected_hash_norm = expected_sha256
+            .as_deref()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
 
         emit_update_progress(
             &app,
@@ -214,6 +263,7 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
             let file = std::fs::File::create(&installer_path)
                 .map_err(|e| format!("Unable to create temporary installer file: {}", e))?;
             let mut writer = std::io::BufWriter::new(file);
+            let mut hasher = Sha256::new();
             let mut stream = response.bytes_stream();
             let mut downloaded: u64 = 0;
             let mut last_emit = std::time::Instant::now();
@@ -223,6 +273,7 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
                 writer
                     .write_all(&chunk)
                     .map_err(|e| format!("Failed saving installer bytes: {}", e))?;
+                hasher.update(&chunk);
                 downloaded += chunk.len() as u64;
 
                 if last_emit.elapsed() >= std::time::Duration::from_millis(120) {
@@ -258,6 +309,19 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
                 drop(writer);
                 let _ = std::fs::remove_file(&installer_path);
                 return Err("Downloaded update package appears incomplete. Please try again.".to_string());
+            }
+
+            if let Some(ref expected) = expected_hash_norm {
+                let actual = format!("{:x}", hasher.finalize());
+                if actual != *expected {
+                    drop(writer);
+                    let _ = std::fs::remove_file(&installer_path);
+                    return Err(format!(
+                        "Security check failed: installer SHA-256 mismatch (expected {}..., got {}...).",
+                        &expected[..12],
+                        &actual[..12]
+                    ));
+                }
             }
 
             (downloaded, reported)
@@ -347,6 +411,7 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
         let app_handle = app.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(850));
+            ALLOW_EXIT.store(true, Ordering::SeqCst);
             app_handle.exit(0);
         });
 
@@ -354,21 +419,12 @@ async fn download_and_install_update(app: AppHandle, url: String) -> Result<(), 
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (app, url);
+        let _ = (app, url, expected_sha256);
         Err("In-app Windows silent installer runs on Windows desktop; mobile updates via APK service.".to_string())
     }
 }
 
-#[tauri::command]
-async fn send_system_notification(
-    title: String,
-    body: String,
-    only_if_fallback: Option<bool>,
-) -> Result<(), String> {
-    if only_if_fallback.unwrap_or(false) {
-        return Ok(());
-    }
-
+fn dispatch_windows_toast(title: &str, body: &str) {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
@@ -393,9 +449,13 @@ async fn send_system_notification(
             "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
              [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null; \
              $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
-             $xml.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual></toast>'); \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual><audio src=\"ms-winsoundevent:Notification.Default\" /></toast>'); \
              $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
-             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast);",
+             try {{ \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('SchMgt UniPort').Show($toast); \
+             }} catch {{ \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast); \
+             }}",
             safe_title, safe_body
         );
 
@@ -410,14 +470,257 @@ async fn send_system_notification(
                 &ps_script,
             ])
             .spawn();
-
-        Ok(())
     }
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (title, body);
-        Ok(())
     }
+}
+
+#[tauri::command]
+async fn send_system_notification(
+    title: String,
+    body: String,
+    only_if_fallback: Option<bool>,
+) -> Result<(), String> {
+    if only_if_fallback.unwrap_or(false) {
+        return Ok(());
+    }
+
+    dispatch_windows_toast(&title, &body);
+    Ok(())
+}
+
+#[tauri::command]
+fn set_notification_session(
+    #[allow(unused_variables)] user_id: String,
+    #[allow(unused_variables)] token: String,
+    #[allow(unused_variables)] notifications_url: String,
+    #[allow(unused_variables)] seen_ids: Option<Vec<String>>,
+) -> Result<(), String> {
+    SESSION_SIGNED_IN.store(true, Ordering::SeqCst);
+    #[cfg(not(mobile))]
+    {
+        if let Ok(mut guard) = bg_notif_state().lock() {
+            let mut next = match guard.take() {
+                Some(prev) if prev.user_id == user_id => prev,
+                _ => BgNotifSession::default(),
+            };
+            next.user_id = user_id;
+            next.token = token;
+            next.notifications_url = notifications_url;
+            if let Some(ids) = seen_ids {
+                for id in ids {
+                    if !id.is_empty() {
+                        next.seen_ids.insert(id);
+                    }
+                }
+                if !next.seen_ids.is_empty() {
+                    next.seeded = true;
+                }
+            }
+            *guard = Some(next);
+        }
+        bg_poll_wake().notify_one();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn mark_notification_ids_seen(#[allow(unused_variables)] ids: Vec<String>) -> Result<(), String> {
+    #[cfg(not(mobile))]
+    {
+        if let Ok(mut guard) = bg_notif_state().lock() {
+            if let Some(ref mut cfg) = *guard {
+                for id in ids {
+                    if !id.is_empty() {
+                        cfg.seen_ids.insert(id);
+                    }
+                }
+                cfg.seeded = true;
+                if cfg.seen_ids.len() > 800 {
+                    cfg.seen_ids = cfg.seen_ids.iter().take(500).cloned().collect();
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn clear_notification_session() -> Result<(), String> {
+    SESSION_SIGNED_IN.store(false, Ordering::SeqCst);
+    #[cfg(not(mobile))]
+    {
+        if let Ok(mut guard) = bg_notif_state().lock() {
+            *guard = None;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(mobile))]
+fn restore_main_window(app: &AppHandle, open_notifications: bool) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+    if open_notifications {
+        let _ = app.emit("uniport://open-notifications", ());
+    }
+}
+
+#[cfg(not(mobile))]
+async fn poll_notifications_once(app: &AppHandle, force_when_visible: bool) {
+    if EXAM_KIOSK_ACTIVE.load(Ordering::Relaxed) || !SESSION_SIGNED_IN.load(Ordering::Relaxed) {
+        return;
+    }
+
+    if !force_when_visible {
+        if let Some(win) = app.get_webview_window("main") {
+            let visible = win.is_visible().unwrap_or(true);
+            let minimized = win.is_minimized().unwrap_or(false);
+            let focused = win.is_focused().unwrap_or(true);
+            if visible && !minimized && focused {
+                // Foreground WebView poller already handles visible/focused intervals cleanly
+                return;
+            }
+        }
+    }
+
+    let snapshot = bg_notif_state().lock().ok().and_then(|g| g.clone());
+    let Some(cfg) = snapshot else {
+        return;
+    };
+    if cfg.token.trim().is_empty() || cfg.notifications_url.trim().is_empty() {
+        return;
+    }
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .user_agent(concat!("SchMgt-UniPort/", env!("CARGO_PKG_VERSION")))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+
+    let resp = match client
+        .get(&cfg.notifications_url)
+        .bearer_auth(&cfg.token)
+        .header("Accept", "application/json")
+        .send()
+        .await
+    {
+        Ok(r) if r.status().is_success() => r,
+        _ => return,
+    };
+
+    let body_text = match resp.text().await {
+        Ok(t) => t,
+        Err(_) => return,
+    };
+
+    let json_val: serde_json::Value = match serde_json::from_str(&body_text) {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+
+    let Some(items) = json_val.get("notifications").and_then(|v| v.as_array()) else {
+        return;
+    };
+
+    let mut all_ids: Vec<String> = Vec::new();
+    let mut unseen: Vec<(String, String, String)> = Vec::new();
+
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if id.is_empty() {
+            continue;
+        }
+        all_ids.push(id.clone());
+        let is_read = item.get("isRead").and_then(|v| v.as_bool()).unwrap_or(false);
+        if !is_read && !cfg.seen_ids.contains(&id) {
+            let title = item
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("SchMgt UniPort")
+                .to_string();
+            let body = item
+                .get("body")
+                .and_then(|v| v.as_str())
+                .unwrap_or("You have a new portal notification.")
+                .to_string();
+            unseen.push((id, title, body));
+        }
+    }
+
+    if !cfg.seeded {
+        if let Ok(mut guard) = bg_notif_state().lock() {
+            if let Some(ref mut inner) = *guard {
+                if inner.user_id == cfg.user_id {
+                    for id in all_ids {
+                        inner.seen_ids.insert(id);
+                    }
+                    inner.seeded = true;
+                }
+            }
+        }
+        return;
+    }
+
+    if !unseen.is_empty() {
+        for (_, title, body) in unseen.iter().take(2) {
+            dispatch_windows_toast(title, body);
+        }
+        if unseen.len() > 2 {
+            let rem = unseen.len() - 2;
+            dispatch_windows_toast(
+                "SchMgt UniPort",
+                &format!(
+                    "You have {} more new notification{}. Open UniPort to view.",
+                    rem,
+                    if rem == 1 { "" } else { "s" }
+                ),
+            );
+        }
+
+        if let Ok(mut guard) = bg_notif_state().lock() {
+            if let Some(ref mut inner) = *guard {
+                if inner.user_id == cfg.user_id {
+                    for (id, _, _) in &unseen {
+                        inner.seen_ids.insert(id.clone());
+                    }
+                }
+            }
+        }
+
+        let _ = app.emit("uniport://notifications-refresh", ());
+    }
+}
+
+#[cfg(not(mobile))]
+fn spawn_desktop_notification_poller(app: AppHandle) {
+    let wake = bg_poll_wake().clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(std::time::Duration::from_secs(45)) => {
+                    poll_notifications_once(&app, false).await;
+                }
+                _ = wake.notified() => {
+                    // Explicit manual check or session update; still avoid duplicate toast if window focused
+                    poll_notifications_once(&app, false).await;
+                }
+            }
+        }
+    });
 }
 
 // ── Conditional Windows-Key Hook (active ONLY while inside an active CBT exam) ──
@@ -515,13 +818,87 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            #[cfg(not(mobile))]
+            {
+                let open_item = MenuItem::with_id(app, "tray_open", "Open SchMgt UniPort", true, None::<&str>)?;
+                let check_item = MenuItem::with_id(app, "tray_check", "Check for Notifications Now", true, None::<&str>)?;
+                let quit_item = MenuItem::with_id(app, "tray_quit", "Quit SchMgt UniPort", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&open_item, &check_item, &quit_item])?;
+
+                let mut tray_builder = TrayIconBuilder::with_id("uniport-tray")
+                    .tooltip("SchMgt UniPort — Live Notifications Active")
+                    .menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app_handle, event| match event.id().as_ref() {
+                        "tray_open" => restore_main_window(app_handle, false),
+                        "tray_check" => {
+                            let h = app_handle.clone();
+                            tauri::async_runtime::spawn(async move {
+                                poll_notifications_once(&h, true).await;
+                            });
+                            let _ = app_handle.emit("uniport://notifications-refresh", ());
+                        }
+                        "tray_quit" => {
+                            ALLOW_EXIT.store(true, Ordering::SeqCst);
+                            app_handle.exit(0);
+                        }
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if let TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } = event
+                        {
+                            restore_main_window(tray.app_handle(), false);
+                        }
+                    });
+
+                if let Some(icon) = app.default_window_icon().cloned() {
+                    tray_builder = tray_builder.icon(icon);
+                }
+                let _ = tray_builder.build(app)?;
+
+                spawn_desktop_notification_poller(app.handle().clone());
+            }
+            let _ = app;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            #[cfg(not(mobile))]
+            {
+                if window.label() == "main" {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        if !ALLOW_EXIT.load(Ordering::SeqCst)
+                            && !EXAM_KIOSK_ACTIVE.load(Ordering::SeqCst)
+                            && SESSION_SIGNED_IN.load(Ordering::SeqCst)
+                        {
+                            api.prevent_close();
+                            let _ = window.hide();
+                            if !TRAY_NOTICE_SENT.swap(true, Ordering::SeqCst) {
+                                dispatch_windows_toast(
+                                    "SchMgt UniPort is running in the background",
+                                    "You will keep receiving live notifications while connected to the internet. Click the tray icon to reopen or quit.",
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            let _ = (window, event);
+        })
         .invoke_handler(tauri::generate_handler![
             greet,
             set_exam_active,
             save_download_file,
             open_in_app_browser,
             download_and_install_update,
-            send_system_notification
+            send_system_notification,
+            set_notification_session,
+            mark_notification_ids_seen,
+            clear_notification_session
         ])
         .run(tauri::generate_context!())
         .expect("error while running SchMgt UniPort application");

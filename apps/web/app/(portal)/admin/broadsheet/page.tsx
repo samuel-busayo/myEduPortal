@@ -6,6 +6,8 @@ import Link from "next/link";
 import { BroadsheetSelector } from "./broadsheet-selector";
 import { BroadsheetExportAll, BroadsheetPayload } from "./broadsheet-export-all";
 import { BroadsheetArmMatrix } from "./broadsheet-arm-matrix";
+import { fetchSchoolBroadsheetBranding } from "@/lib/broadsheet-branding";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +39,7 @@ export default async function AdminBroadsheetPage({
     const armId =
         resolvedParams?.armId === "all" ? undefined : resolvedParams?.armId;
 
-    const [classes, sessions, dbUser] = await Promise.all([
+    const [classes, sessions, branding] = await Promise.all([
         prisma.class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
             include: { arms: { orderBy: { name: "asc" } } },
@@ -48,10 +50,7 @@ export default async function AdminBroadsheetPage({
             include: { terms: { orderBy: { startDate: "asc" } } },
             orderBy: { startDate: "desc" },
         }),
-        (prisma as any).user.findUnique({
-            where: { id: user.id },
-            select: { school: { select: { name: true, themePrimary: true } } },
-        }),
+        fetchSchoolBroadsheetBranding(user.schoolId, true),
     ]);
 
     const defaultSession =
@@ -74,8 +73,8 @@ export default async function AdminBroadsheetPage({
           targetSession?.terms?.[0] ??
           null;
 
-    const schoolName = dbUser?.school?.name || "School System";
-    const themePrimary = dbUser?.school?.themePrimary || undefined;
+    const schoolName = branding.schoolName;
+    const themePrimary = branding.themePrimary || undefined;
 
     let selectedClassData: any = null;
     let armsToRender: any[] = [];
@@ -263,6 +262,7 @@ export default async function AdminBroadsheetPage({
             termTitle,
             schoolName,
             themePrimary,
+            branding,
         });
         excludedLookupByArm.push(excludedLookup);
     });
@@ -318,12 +318,11 @@ export default async function AdminBroadsheetPage({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hide-print">
-                <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Institutional Results
-                        </span>
+            <PortalHeroHeader
+                className="hide-print"
+                badge="Institutional Results"
+                extraBadges={
+                    <>
                         {targetSession && (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 {targetSession.name}
@@ -334,32 +333,36 @@ export default async function AdminBroadsheetPage({
                                 {targetTerm.name}
                             </span>
                         )}
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Master Broadsheet
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                        Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF broadsheets for any class or arm.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <Link
-                        href="/admin/submissions"
-                        className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
-                    >
-                        Score Approvals
-                        {rawPendingCount > 0 && (
-                            <span className="ml-2 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                {rawPendingCount}
-                            </span>
+                    </>
+                }
+                title="Master Broadsheet"
+                subtitle="Inspect approved subject score matrices, student rankings, subject averages, and export landscape PDF broadsheets for any class or arm."
+                metaPills={
+                    rawPendingCount > 0 ? (
+                        <span className="px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+                            Pending Subject Sheets: {rawPendingCount}
+                        </span>
+                    ) : undefined
+                }
+                actions={
+                    <>
+                        <Link
+                            href="/admin/submissions"
+                            className="inline-flex items-center justify-center bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
+                        >
+                            Score Approvals
+                            {rawPendingCount > 0 && (
+                                <span className="ml-2 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                    {rawPendingCount}
+                                </span>
+                            )}
+                        </Link>
+                        {isShowingMultipleArms && (
+                            <BroadsheetExportAll payloads={allArmsPayloads} />
                         )}
-                    </Link>
-                    {isShowingMultipleArms && (
-                        <BroadsheetExportAll payloads={allArmsPayloads} />
-                    )}
-                </div>
-            </div>
+                    </>
+                }
+            />
 
             <BroadsheetSelector
                 classes={classes}

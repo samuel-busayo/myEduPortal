@@ -22,6 +22,7 @@ import {
 } from "@/lib/admin-notification-read-state";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface Props {
     schoolName: string;
@@ -100,9 +101,8 @@ export function AdminNotificationsClient({
             }
             if (priorityFilter !== "ALL" && n.priority !== priorityFilter) return false;
             if (q) {
-                const hay = `${n.title} ${n.description} ${n.announcementBody || ""} ${
-                    n.senderName || ""
-                } ${n.category}`.toLowerCase();
+                const hay = `${n.title} ${n.description} ${n.announcementBody || ""} ${n.senderName || ""
+                    } ${n.category}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -163,40 +163,42 @@ export function AdminNotificationsClient({
     return (
         <div className="space-y-6 pb-14 max-w-5xl mx-auto">
             {/* Hero Page Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Operational Feed &amp; Approvals
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        Notifications Center
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
+            <PortalHeroHeader
+                badge="Operational Feed & Approvals"
+                title="Notifications Center"
+                subtitle={
+                    <>
                         Operational alerts, score &amp; report approvals, parent onboarding notices, and academic calendar reminders for{" "}
                         <span className="font-bold text-primary">{schoolName}</span>.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleRefresh}
-                        disabled={isRefreshing}
-                        className="h-10 px-4 rounded-xl text-xs font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
-                    >
-                        {isRefreshing ? "Refreshing..." : "Refresh Feed"}
-                    </Button>
-                    <Button
-                        type="button"
-                        onClick={handleMarkAllRead}
-                        disabled={summary.unreadCount === 0}
-                        className="h-10 px-4 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary/90 shadow-sm disabled:opacity-50"
-                    >
-                        Mark All as Read
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                        Unread Notices: {summary.unreadCount}
+                    </span>
+                }
+                actions={
+                    <>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleRefresh}
+                            disabled={isRefreshing}
+                            className="h-10 px-4 rounded-xl text-xs font-bold bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50"
+                        >
+                            {isRefreshing ? "Refreshing..." : "Refresh Feed"}
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleMarkAllRead}
+                            disabled={summary.unreadCount === 0}
+                            className="h-10 px-4 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary/90 shadow-sm disabled:opacity-50"
+                        >
+                            Mark All as Read
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Summary KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

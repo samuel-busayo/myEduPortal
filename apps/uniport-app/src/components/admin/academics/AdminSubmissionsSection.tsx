@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     CheckCircle2,
     Loader2,
@@ -13,9 +13,12 @@ import {
 import type { PortalSessionState } from "../../../lib/auth";
 import { uniportSyncEngine } from "../../../lib/offlineSync";
 import { portalFetch } from "../../../lib/portalApi";
+import { useVaultQuery } from "../../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
 import { formatDateDdMmmYyyy, getInitials } from "../../../lib/staffUtils";
 import { AdminConfirmRemoveModal } from "../personnel/AdminTeacherBulkModal";
+import { PortalHeroHeader } from "../../shared/PortalHeroHeader";
+import { OfflineColdNotice, SectionSkeleton } from "../../shared/SectionSkeleton";
 
 interface AdminSubmissionsSectionProps {
     session: PortalSessionState;
@@ -34,8 +37,27 @@ export function AdminSubmissionsSection({
     onNavigateSection,
     onToast,
 }: AdminSubmissionsSectionProps) {
-    const [subsData, setSubsData] = useState<{ pending: any[]; approved: any[] } | null>(null);
-    const [loading, setLoading] = useState(false);
+    const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || "default"}`;
+    const isOnline = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+
+    const {
+        data: subsData,
+        isInitialLoading: loading,
+        isBackgroundSyncing: backgroundSyncing,
+        isOfflineUnavailable,
+        refresh: refreshSubmissions,
+        setOptimistic: setOptimisticSubs,
+    } = useVaultQuery<{ pending: any[]; approved: any[] }>({
+        scope: adminScope,
+        key: "submissions",
+        isOnline,
+        fetcher: () =>
+            portalFetch<{ pending: any[]; approved: any[] }>(
+                PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "submissions", campusId }),
+                { token: session.token, campusId }
+            ),
+    });
+
     const [subsTab, setSubsTab] = useState<"PENDING" | "APPROVED">("PENDING");
 
     // Filters
@@ -58,24 +80,9 @@ export function AdminSubmissionsSection({
     const [reopenTarget, setReopenTarget] = useState<any | null>(null);
     const [reopening, setReopening] = useState(false);
 
-    const loadSubmissions = useCallback(async () => {
-        setLoading(true);
-        try {
-            const res = await portalFetch<any>(
-                PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "submissions", campusId }),
-                { token: session.token, campusId }
-            );
-            setSubsData(res);
-        } catch (err: any) {
-            onToast(err?.message || "Failed to load score approvals.");
-        } finally {
-            setLoading(false);
-        }
-    }, [campusId, onToast, session.token]);
-
-    useEffect(() => {
-        void loadSubmissions();
-    }, [loadSubmissions]);
+    const loadSubmissions = () => {
+        void refreshSubmissions(true);
+    };
 
     const pendingList: any[] = subsData?.pending || [];
     const approvedList: any[] = subsData?.approved || [];
@@ -172,7 +179,16 @@ export function AdminSubmissionsSection({
     const handleApproveSingle = async (sub: any) => {
         setProcessingId(sub.id);
         try {
-            await uniportSyncEngine.enqueueAndMaybeSync({
+            await setOptimisticSubs((prev) => {
+                const pending = (prev?.pending || []).filter((s) => s.id !== sub.id);
+                const approvedItem = { ...sub, status: "APPROVED" };
+                const approved = [
+                    approvedItem,
+                    ...(prev?.approved || []).filter((s) => s.id !== sub.id),
+                ];
+                return { pending, approved };
+            });
+            const res = await uniportSyncEngine.enqueueAndMaybeSync({
                 userId: session.user.id,
                 role: session.user.role,
                 campusId: campusId || null,
@@ -180,14 +196,17 @@ export function AdminSubmissionsSection({
                 label: `Approve ${sub.subject?.name || "score sheet"}`,
                 payload: { submissionId: sub.id, status: "APPROVED", isMock: sub.isMock },
                 token: session.token,
+                snapshotPatches: [{ scope: adminScope, key: "submissions" }],
             });
             setSelectedIds((prev) => prev.filter((x) => x !== sub.id));
             onToast(
-                `Approved ${sub.subject?.name || "scores"} (${sub.class?.name || ""}${
-                    sub.classArm?.name ? ` ${sub.classArm.name}` : ""
-                }).`
+                res.syncedImmediately
+                    ? `Approved ${sub.subject?.name || "scores"} (${sub.class?.name || ""}${sub.classArm?.name ? ` ${sub.classArm.name}` : ""}).`
+                    : `Approved ${sub.subject?.name || "scores"} offline & queued for sync.`
             );
-            void loadSubmissions();
+            if (res.syncedImmediately) {
+                void refreshSubmissions(false);
+            }
         } catch (err: any) {
             onToast(err?.message || "Failed to approve submission.");
         } finally {
@@ -206,13 +225,40 @@ export function AdminSubmissionsSection({
 
         setBulkApproving(true);
         try {
+            const targetIds = new Set(targets.map((s) => s.id));
             const items = targets.map((s) => ({ id: s.id, isMock: Boolean(s.isMock) }));
-            await postAdmin({ action: "BULK_APPROVE_SUBMISSIONS", items });
+            await setOptimisticSubs((prev) => {
+                const pending = (prev?.pending || []).filter((s) => !targetIds.has(s.id));
+                const approvedTargets = targets.map((s) => ({ ...s, status: "APPROVED" }));
+                const existingApproved = (prev?.approved || []).filter((s) => !targetIds.has(s.id));
+                return { pending, approved: [...approvedTargets, ...existingApproved] };
+            });
             setSelectedIds([]);
-            onToast(`Approved ${items.length} score submission${items.length === 1 ? "" : "s"}.`);
-            void loadSubmissions();
+
+            if (isOnline) {
+                await postAdmin({ action: "BULK_APPROVE_SUBMISSIONS", items });
+                onToast(`Approved ${items.length} score submission${items.length === 1 ? "" : "s"}.`);
+                void refreshSubmissions(false);
+            } else {
+                const res = await uniportSyncEngine.enqueueAndMaybeSync({
+                    userId: session.user.id,
+                    role: session.user.role,
+                    campusId: campusId || null,
+                    action: "SCORE_SUBMISSION_BULK_STATUS",
+                    label: `Bulk approve ${items.length} score sheet(s)`,
+                    payload: { items, status: "APPROVED" },
+                    token: session.token,
+                    snapshotPatches: [{ scope: adminScope, key: "submissions" }],
+                });
+                onToast(
+                    res.syncedImmediately
+                        ? `Approved ${items.length} score submission${items.length === 1 ? "" : "s"}.`
+                        : `Approved ${items.length} submission(s) offline & queued for sync.`
+                );
+            }
         } catch (err: any) {
             onToast(err?.message || "Bulk approval failed.");
+            void refreshSubmissions(true);
         } finally {
             setBulkApproving(false);
         }
@@ -220,28 +266,36 @@ export function AdminSubmissionsSection({
 
     const handleConfirmReopen = async () => {
         if (!reopenTarget) return;
+        const target = reopenTarget;
         setReopening(true);
         try {
-            await uniportSyncEngine.enqueueAndMaybeSync({
+            await setOptimisticSubs((prev) => ({
+                pending: (prev?.pending || []).filter((s) => s.id !== target.id),
+                approved: (prev?.approved || []).filter((s) => s.id !== target.id),
+            }));
+            const res = await uniportSyncEngine.enqueueAndMaybeSync({
                 userId: session.user.id,
                 role: session.user.role,
                 campusId: campusId || null,
                 action: "SCORE_SUBMISSION_STATUS",
-                label: `Return ${reopenTarget.subject?.name || "sheet"} to Draft`,
+                label: `Return ${target.subject?.name || "sheet"} to Draft`,
                 payload: {
-                    submissionId: reopenTarget.id,
+                    submissionId: target.id,
                     status: "DRAFT",
-                    isMock: reopenTarget.isMock,
+                    isMock: target.isMock,
                 },
                 token: session.token,
+                snapshotPatches: [{ scope: adminScope, key: "submissions" }],
             });
             onToast(
-                `Returned ${reopenTarget.subject?.name || "sheet"} (${
-                    reopenTarget.class?.name || ""
-                }) to Draft for teacher editing.`
+                res.syncedImmediately
+                    ? `Returned ${target.subject?.name || "sheet"} (${target.class?.name || ""}) to Draft for teacher editing.`
+                    : `Returned ${target.subject?.name || "sheet"} to Draft offline & queued for sync.`
             );
             setReopenTarget(null);
-            void loadSubmissions();
+            if (res.syncedImmediately) {
+                void refreshSubmissions(false);
+            }
         } catch (err: any) {
             onToast(err?.message || "Failed to return sheet to Draft.");
         } finally {
@@ -255,50 +309,45 @@ export function AdminSubmissionsSection({
     return (
         <div className="space-y-6">
             {/* Hero Banner matching Web /admin/submissions */}
-            <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 dark:ring-offset-slate-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent">
-                            Results Governance
-                        </span>
+            <PortalHeroHeader
+                badge="Results Governance"
+                title="Score Submissions & Approvals"
+                subtitle="Review, verify, and approve subject score sheets submitted by teaching staff before publishing to class broadsheets and student report cards."
+                metaPills={
+                    <>
                         {activeSession && (
-                            <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
+                            <span className="px-3 py-1 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
                                 Session: {activeSession.name}
                             </span>
                         )}
                         {activeTerm && (
-                            <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800">
+                            <span className="px-3 py-1 rounded-xl text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800">
                                 Active Term: {activeTerm.name}
                             </span>
                         )}
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Score Submissions &amp; Approvals
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                        Review, verify, and approve subject score sheets submitted by teaching staff before publishing to class broadsheets and student report cards.
-                    </p>
-                </div>
-
-                {onNavigateSection && (
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => onNavigateSection("broadsheet")}
-                            className="px-3.5 py-2.5 rounded-xl border border-primary/25 bg-white dark:bg-slate-950 text-primary dark:text-primary-accent font-bold hover:border-primary/50"
-                        >
-                            Master Broadsheet →
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onNavigateSection("report_sheets")}
-                            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold shadow-sm hover:opacity-95"
-                        >
-                            Report Cards →
-                        </button>
-                    </div>
-                )}
-            </div>
+                    </>
+                }
+                actions={
+                    onNavigateSection ? (
+                        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                            <button
+                                type="button"
+                                onClick={() => onNavigateSection("broadsheet")}
+                                className="px-3.5 py-2.5 rounded-xl border border-primary/25 bg-white dark:bg-slate-950 text-primary dark:text-primary-accent font-bold hover:border-primary/50"
+                            >
+                                Master Broadsheet →
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onNavigateSection("report_sheets")}
+                                className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold shadow-sm hover:opacity-95"
+                            >
+                                Report Cards →
+                            </button>
+                        </div>
+                    ) : undefined
+                }
+            />
 
             {/* 4-Card KPI Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -494,7 +543,7 @@ export function AdminSubmissionsSection({
                             className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                             title="Refresh Queue"
                         >
-                            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                            <RefreshCw className={`w-4 h-4 ${loading || backgroundSyncing ? "animate-spin" : ""}`} />
                         </button>
                     </div>
                 </div>
@@ -576,9 +625,15 @@ export function AdminSubmissionsSection({
             {/* Submissions Register Table */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
                 {loading && !subsData ? (
-                    <div className="p-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Loading Score Submissions...
+                    <div className="p-4 sm:p-6">
+                        <SectionSkeleton variant="directory" label="Loading Score Submissions" />
                     </div>
+                ) : isOfflineUnavailable && !subsData ? (
+                    <OfflineColdNotice
+                        title="Score Submissions Not Synced Offline Yet"
+                        onRetry={() => void refreshSubmissions(true)}
+                        isOnline={isOnline}
+                    />
                 ) : currentQueue.length === 0 ? (
                     <div className="p-12 text-center space-y-1.5 text-xs">
                         <p className="text-base font-black text-slate-800 dark:text-slate-100">

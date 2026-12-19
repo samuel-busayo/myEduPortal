@@ -13,11 +13,12 @@ import type { PortalSessionState } from "../../lib/auth";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
 import { getReportSheetStageFlags } from "../../lib/parityHelpers";
-import { portalFetch } from "../../lib/portalApi";
+import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { formatStudentFullName, formatStudentListName } from "../../lib/studentUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 
 interface ClassTeacherWorkspaceProps {
     section: "overview" | "class_students" | "class_subjects" | "class_scores" | "broadsheet" | "reports";
@@ -118,12 +119,21 @@ export function ClassTeacherWorkspace({
     useEffect(() => {
         if (section !== "reports") return;
         let cancelled = false;
-        void portalFetch<any>(PORTAL_ENDPOINTS.TEACHER_REPORTS_SUMMARY(), {
-            token: session.token,
-            activeClassId: activeCT?.id || session.activeClassId || undefined,
-        })
+        const summaryScope = `teacher:${session.user.id}:${activeCT?.id || session.activeClassId || "default"}`;
+        void portalFetchWithVault<any>(
+            summaryScope,
+            "reports_summary",
+            PORTAL_ENDPOINTS.TEACHER_REPORTS_SUMMARY(),
+            {
+                token: session.token,
+                activeClassId: activeCT?.id || session.activeClassId || undefined,
+            },
+            (fresh) => {
+                if (!cancelled && fresh?.isClassTeacher) setReportSummary(fresh);
+            }
+        )
             .then((res) => {
-                if (!cancelled && res?.isClassTeacher) setReportSummary(res);
+                if (!cancelled && res?.data?.isClassTeacher) setReportSummary(res.data);
             })
             .catch(() => {
                 // Keep graceful offline fallback
@@ -131,7 +141,7 @@ export function ClassTeacherWorkspace({
         return () => {
             cancelled = true;
         };
-    }, [activeCT?.id, section, session.activeClassId, session.token]);
+    }, [activeCT?.id, section, session.activeClassId, session.token, session.user.id]);
 
     const currentStudent =
         classStudents.find((s) => s.id === selectedStudentId) || classStudents[0] || null;
@@ -226,7 +236,10 @@ export function ClassTeacherWorkspace({
         if (!biodataDraft) return;
         setSavingBiodata(true);
         try {
-            if (biodataDraft.passportPhoto?.startsWith("data:image/")) {
+            const hasNewPhoto = Boolean(biodataDraft.passportPhoto?.startsWith("data:image/"));
+            const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+            if (hasNewPhoto && !offlineNow) {
                 await portalFetch(PORTAL_ENDPOINTS.TEACHER_ACTIONS(), {
                     method: "POST",
                     token: session.token,
@@ -248,6 +261,12 @@ export function ClassTeacherWorkspace({
                         passportPhoto: biodataDraft.passportPhoto,
                     }),
                 });
+                await onPersistSnapshot((prev) => ({
+                    ...prev,
+                    students: (prev.students || []).map((st: any) =>
+                        st.id === biodataDraft.id ? { ...st, ...biodataDraft } : st
+                    ),
+                }));
                 onToast("Student biodata & passport photo saved.");
                 onReloadBootstrap();
             } else {
@@ -276,10 +295,15 @@ export function ClassTeacherWorkspace({
                         parentEmail: biodataDraft.parentEmail,
                         parentAddress: biodataDraft.parentAddress,
                         address: biodataDraft.address,
+                        ...(hasNewPhoto ? { passportPhoto: biodataDraft.passportPhoto } : {}),
                     },
                     token: session.token,
                 });
-                onToast(res.syncedImmediately ? "Student biodata updated." : "Biodata edit queued offline.");
+                onToast(
+                    res.syncedImmediately
+                        ? "Student biodata updated."
+                        : "Biodata saved locally & queued for cloud sync."
+                );
             }
             setBiodataDraft(null);
         } catch (err: any) {
@@ -319,6 +343,28 @@ export function ClassTeacherWorkspace({
 
     const handleSaveDaysOpened = async () => {
         if (!activeCT || !data?.selectedTermId || !data?.selectedSessionId) return;
+        const parsedDays = Math.max(0, Number(daysOpenedDraft || 0));
+        await onPersistSnapshot((prev) => {
+            const list: any[] = prev.reportSheetSessions || [];
+            const idx = list.findIndex(
+                (x: any) =>
+                    x.classId === activeCT.classId &&
+                    (x.classArmId || null) === (activeCT.classArmId || null)
+            );
+            const nextRow = {
+                ...(idx >= 0 ? list[idx] : {}),
+                classId: activeCT.classId,
+                classArmId: activeCT.classArmId || null,
+                termId: data.selectedTermId,
+                sessionId: data.selectedSessionId,
+                daysOpened: parsedDays,
+            };
+            return {
+                ...prev,
+                reportSheetSessions:
+                    idx >= 0 ? list.map((x, i) => (i === idx ? nextRow : x)) : [...list, nextRow],
+            };
+        });
         const res = await uniportSyncEngine.enqueueAndMaybeSync({
             userId: session.user.id,
             role: session.user.role,
@@ -331,11 +377,11 @@ export function ClassTeacherWorkspace({
                 classArmId: activeCT.classArmId || null,
                 termId: data.selectedTermId,
                 sessionId: data.selectedSessionId,
-                daysOpened: Number(daysOpenedDraft || 0),
+                daysOpened: parsedDays,
             },
             token: session.token,
         });
-        onToast(res.syncedImmediately ? "Days opened saved." : "Days opened queued offline.");
+        onToast(res.syncedImmediately ? "Days opened saved." : "Days opened saved offline & queued.");
     };
 
     const handleSaveStudentReport = async () => {
@@ -371,6 +417,30 @@ export function ClassTeacherWorkspace({
 
     const handleSubmitClassReports = async () => {
         if (!activeCT || !data?.selectedTermId || !data?.selectedSessionId) return;
+        await onPersistSnapshot((prev) => {
+            const list: any[] = prev.termlyReportSubmissions || [];
+            const idx = list.findIndex(
+                (x: any) =>
+                    x.classId === activeCT.classId &&
+                    (x.classArmId || null) === (activeCT.classArmId || null)
+            );
+            const nextRow = {
+                ...(idx >= 0 ? list[idx] : {}),
+                classId: activeCT.classId,
+                classArmId: activeCT.classArmId || null,
+                termId: data.selectedTermId,
+                sessionId: data.selectedSessionId,
+                status: "SUBMITTED",
+            };
+            return {
+                ...prev,
+                termlyReportSubmissions:
+                    idx >= 0 ? list.map((x, i) => (i === idx ? nextRow : x)) : [...list, nextRow],
+            };
+        });
+        setReportSummary((prev: any) =>
+            prev ? { ...prev, termlyStatus: "SUBMITTED" } : prev
+        );
         const res = await uniportSyncEngine.enqueueAndMaybeSync({
             userId: session.user.id,
             role: session.user.role,
@@ -387,7 +457,7 @@ export function ClassTeacherWorkspace({
             },
             token: session.token,
         });
-        onToast(res.syncedImmediately ? "Class report sheets submitted for publishing." : "Submission queued offline.");
+        onToast(res.syncedImmediately ? "Class report sheets submitted for publishing." : "Submission saved offline & queued.");
     };
 
     const handleAddCustomLookup = async (kind: "CLUB" | "PREFECT" | "CLASS_POSITION") => {
@@ -435,71 +505,87 @@ export function ClassTeacherWorkspace({
         return (
             <div className="space-y-6 pb-8">
                 {/* Executive Hero Banner matching Web /class */}
-                <div className="rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    <div className="space-y-1.5 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30">
-                                Class Teacher Hub
+                <PortalHeroHeader
+                    badge="Class Teacher Hub"
+                    extraBadges={
+                        (termLabel || sessionLabel) ? (
+                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                {[termLabel, sessionLabel].filter(Boolean).join(" • ")}
                             </span>
-                            {(termLabel || sessionLabel) && (
-                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                                    {[termLabel, sessionLabel].filter(Boolean).join(" • ")}
-                                </span>
-                            )}
-                        </div>
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight uppercase">
+                        ) : undefined
+                    }
+                    title={
+                        <span className="uppercase">
                             {activeCT?.class?.name}{" "}
                             <span className="text-primary dark:text-sky-300">
                                 {activeCT?.classArm?.name || "Global Arm"}
                             </span>
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
+                        </span>
+                    }
+                    subtitle={
+                        <>
                             Academic overview for{" "}
                             <span className="text-slate-900 dark:text-white font-bold">
                                 {classStudents.length} active student{classStudents.length === 1 ? "" : "s"}
                             </span>{" "}
                             across {classSubjects.length} scheduled subject{classSubjects.length === 1 ? "" : "s"}.
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                        {allCTRoles.length > 1 && (
-                            <select
-                                value={activeCT?.id || ""}
-                                onChange={(e) => onSwitchActiveClass(e.target.value)}
-                                aria-label="Switch Assigned Class"
-                                className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+                        </>
+                    }
+                    metaPills={
+                        <>
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                Class Size: {classStudents.length}
+                            </span>
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                Subjects: {classSubjects.length}
+                            </span>
+                            {(termLabel || sessionLabel) && (
+                                <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                    {[termLabel, sessionLabel].filter(Boolean).join(" · ")}
+                                </span>
+                            )}
+                        </>
+                    }
+                    actions={
+                        <>
+                            {allCTRoles.length > 1 && (
+                                <select
+                                    value={activeCT?.id || ""}
+                                    onChange={(e) => onSwitchActiveClass(e.target.value)}
+                                    aria-label="Switch Assigned Class"
+                                    className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+                                >
+                                    {allCTRoles.map((r) => (
+                                        <option key={r.id} value={r.id}>
+                                            {r.class?.name} {r.classArm?.name || "(All Arms)"}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate("class_scores")}
+                                className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                             >
-                                {allCTRoles.map((r) => (
-                                    <option key={r.id} value={r.id}>
-                                        {r.class?.name} {r.classArm?.name || "(All Arms)"}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => onNavigate("class_scores")}
-                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                        >
-                            Student Scores
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onNavigate("reports")}
-                            className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                        >
-                            Report Sheets
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onNavigate("class_students")}
-                            className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-bold shadow-sm transition-all"
-                        >
-                            Manage Roster
-                        </button>
-                    </div>
-                </div>
+                                Student Scores
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate("reports")}
+                                className="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                Report Sheets
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate("class_students")}
+                                className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-bold shadow-sm transition-all"
+                            >
+                                Manage Roster
+                            </button>
+                        </>
+                    }
+                />
 
                 {/* Class KPI Strip matching Web /class */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -728,42 +814,50 @@ export function ClassTeacherWorkspace({
         return (
             <div className="space-y-6 pb-8">
                 {/* Executive Hero Banner matching Web /class/students */}
-                <div className="rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    <div className="space-y-1.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30">
-                            Class Teacher Roster
-                        </span>
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                            {activeCT?.class?.name}{" "}
-                            {activeCT?.classArm?.name ? `· ${activeCT.classArm.name}` : "· All Arms"}
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-2xl">
+                <PortalHeroHeader
+                    badge="Class Teacher Roster"
+                    title={`${activeCT?.class?.name || ""} ${
+                        activeCT?.classArm?.name ? `· ${activeCT.classArm.name}` : "· All Arms"
+                    }`.trim()}
+                    subtitle={
+                        <>
                             Official enrollment directory for{" "}
                             <span className="font-bold text-slate-900 dark:text-white">
                                 {data?.activeSession?.name ?? "No Active Session"} ·{" "}
                                 {data?.activeTerm?.name ?? "No Active Term"}
                             </span>
                             . View guardian contacts or update student biodata and passport photographs.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => onNavigate("class_subjects")}
-                            className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                        >
-                            Class Subjects
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => onNavigate("overview")}
-                            className="h-10 px-4 rounded-xl bg-primary hover:opacity-95 text-primary-foreground text-xs font-bold shadow-sm transition-all"
-                        >
-                            ← Back to Hub
-                        </button>
-                    </div>
-                </div>
+                        </>
+                    }
+                    metaPills={
+                        <>
+                            <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                Enrolled: {classStudents.length}
+                            </span>
+                            <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                                Male {maleCount} · Female {femaleCount}
+                            </span>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate("class_subjects")}
+                                className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                Class Subjects
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate("overview")}
+                                className="h-10 px-4 rounded-xl bg-primary hover:opacity-95 text-primary-foreground text-xs font-bold shadow-sm transition-all"
+                            >
+                                ← Back to Hub
+                            </button>
+                        </>
+                    }
+                />
 
                 {/* 4-Card Semantic KPI Stat Strip matching Web /class/students */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { approveCoAdmin, rejectCoAdmin } from "@/app/actions/director";
 import { useRouter } from "next/navigation";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface PendingAdmin {
     id: string;
@@ -86,24 +87,17 @@ export function ApprovalsClient({ admins }: ApprovalsClientProps) {
     return (
         <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
             {/* Top Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/60">
-                <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20 mb-1.5">
-                        <ShieldAlert className="w-3.5 h-3.5" />
-                        Executive Authorization
-                    </div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                        Co-Admin Approvals
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Review administrator accounts created by campus administrators before granting them active login access.
-                    </p>
-                </div>
-
-                <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-muted border border-border/60 text-muted-foreground">
-                    Pending Verification: <span className="text-foreground font-bold">{admins.length}</span>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Executive Authorization"
+                badgeIcon={<ShieldAlert className="w-3.5 h-3.5" />}
+                title="Co-Admin Approvals"
+                subtitle="Review administrator accounts created by campus administrators before granting them active login access."
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+                        Pending Verification: {admins.length}
+                    </span>
+                }
+            />
 
             {/* Explanatory Policy Notice */}
             <div className="p-4 rounded-xl bg-muted/40 border border-border/60 text-xs text-muted-foreground space-y-1">

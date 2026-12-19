@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn, formatStudentListName, formatStudentFullName } from "@/lib/utils";
 import { ReportSheetTemplate } from "@/app/(portal)/admin/report-sheets/report-sheet-template";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusOverview {
     campusId: string;
@@ -374,24 +375,17 @@ export function DirectorReportCardsClient({
     return (
         <div className="space-y-6 animate-in fade-in duration-500 pb-14">
             {/* Executive Header */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-widest text-indigo-200 mb-3">
-                            <BookMarked className="h-3.5 w-3.5" /> Multi-Campus Report Card Inspector
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-                            Student Report Cards &amp; Statistical Analysis
-                        </h1>
-                        <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-                            Audit individual student report cards, psychomotor/affective ratings, attendance, teacher/principal remarks, and statistical class distributions across {institutionName}.
-                        </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold shrink-0">
+            <PortalHeroHeader
+                badge="Multi-Campus Report Card Inspector"
+                badgeIcon={<BookMarked className="h-3.5 w-3.5" />}
+                title="Student Report Cards & Statistical Analysis"
+                subtitle={`Audit individual student report cards, psychomotor/affective ratings, attendance, teacher/principal remarks, and statistical class distributions across ${institutionName}.`}
+                metaPills={
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
                         <Lock className="h-3.5 w-3.5" /> Read-Only Audit &amp; PDF Export
                     </span>
-                </div>
-            </div>
+                }
+            />
 
             {/* Cross-Campus Report Card Readiness Cards */}
             <div>

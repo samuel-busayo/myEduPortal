@@ -1009,4 +1009,31 @@ model PortalSyncReceipt {
   @@index([schoolId, createdAt])
 }
 
+/// Platform infrastructure & third-party provider alerts routed strictly to SuperAdmin Control Room
+model SystemAlert {
+  id           String    @id @default(cuid())
+  severity     String    @default("CRITICAL") // "CRITICAL" | "WARNING" | "INFO"
+  category     String    // "STORAGE_QUOTA" | "STORAGE_FAILOVER" | "STORAGE_ERROR" | "EMAIL_ERROR" | "SYSTEM"
+  provider     String?   // e.g. "supabase" | "vercel-blob" | "postgres"
+  title        String
+  message      String
+  rawError     String?
+  route        String?
+  schoolId     String?
+  schoolName   String?
+  userId       String?
+  metadataJson String?
+  status       String    @default("OPEN") // "OPEN" | "RESOLVED"
+  occurrences  Int       @default(1)
+  lastSeenAt   DateTime  @default(now())
+  resolvedAt   DateTime?
+  resolvedBy   String?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([category, createdAt])
+  @@index([lastSeenAt])
+}
+
+
 

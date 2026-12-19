@@ -7,6 +7,7 @@ import { CreateBillDialog } from "./create-bill-dialog";
 import { PublishAllButton } from "./publish-all-button";
 import { BillsTableClient, BillListItem } from "./bills-table-client";
 import { cn } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface AdminBillsPageProps {
     searchParams: Promise<{ status?: string }>;
@@ -107,12 +108,10 @@ export default async function AdminBillsPage({
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Banner Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                            Bursary &amp; Fee Schedules
-                        </span>
+            <PortalHeroHeader
+                badge="Bursary & Fee Schedules"
+                extraBadges={
+                    <>
                         {activeSession && (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                 {activeSession.name}
@@ -123,27 +122,24 @@ export default async function AdminBillsPage({
                                 {activeTerm.name}
                             </span>
                         )}
-                    </div>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        School Bills &amp; Fee Schedules
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                        Create class-specific fee schedules, itemize tuition and levies, duplicate breakdowns across classes, and publish official PDF invoices to parent portals.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    {activeTab === "DRAFT" && (
-                        <PublishAllButton draftsCount={readyDraftsCount} />
-                    )}
-                    <CreateBillDialog
-                        sessions={sessions}
-                        terms={terms}
-                        classes={classes}
-                        classArms={classArms}
-                    />
-                </div>
-            </div>
+                    </>
+                }
+                title="School Bills & Fee Schedules"
+                subtitle="Create class-specific fee schedules, itemize tuition and levies, duplicate breakdowns across classes, and publish official PDF invoices to parent portals."
+                actions={
+                    <>
+                        {activeTab === "DRAFT" && (
+                            <PublishAllButton draftsCount={readyDraftsCount} />
+                        )}
+                        <CreateBillDialog
+                            sessions={sessions}
+                            terms={terms}
+                            classes={classes}
+                            classArms={classArms}
+                        />
+                    </>
+                }
+            />
 
             {/* 4-Card Summary Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

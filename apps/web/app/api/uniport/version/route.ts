@@ -13,14 +13,17 @@ export async function GET() {
         {
             version: UNIPORT_RELEASE.version,
             appName: "SchMgt UniPort",
-            releaseNotes:
-                "Release v0.0.7: Strict assessment start-date scheduling enforcement (Scheduled vs Active Now live gating across UniPort, Web Portal & CBT Exam Room), CBP & CBE assessment creation/authoring fixes with teacher subject scoping and visible error alerts, sequential A/B/C/D option lettering, and Bulk Reset support.",
+            releaseNotes: `Release v${UNIPORT_RELEASE.version}: ${UNIPORT_RELEASE.changelog.join("; ")}.`,
+            changelog: UNIPORT_RELEASE.changelog,
             pubDate: new Date().toISOString(),
             downloads: {
                 x64: UNIPORT_RELEASE.updaterUrls.x64,
                 x86: UNIPORT_RELEASE.updaterUrls.x86,
                 android: UNIPORT_RELEASE.updaterUrls.android,
+                checksums: UNIPORT_RELEASE.downloads.checksums,
+                certificate: UNIPORT_RELEASE.downloads.certificate,
             },
+            checksums: UNIPORT_RELEASE.checksums,
         },
         {
             headers: {
@@ -30,4 +33,3 @@ export async function GET() {
         }
     );
 }
-

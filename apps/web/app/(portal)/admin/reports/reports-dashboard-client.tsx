@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { updateMockGradingSystem } from "@/app/actions/admin-academics";
 import { ReportSheetInfoSection } from "./report-sheet-info-section";
 import { cn } from "@/lib/utils";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface GradingRule {
     id?: string;
@@ -732,12 +733,10 @@ export function ReportsDashboardClient({
 
             <div className="space-y-6 pb-12">
                 {/* Hero Banner Header */}
-                <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                                Academic Grading &amp; Publishing
-                            </span>
+                <PortalHeroHeader
+                    badge="Academic Grading & Publishing"
+                    extraBadges={
+                        <>
                             {activeSession && (
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
                                     Session: {activeSession.name}
@@ -748,30 +747,27 @@ export function ReportsDashboardClient({
                                     Active Term: {activeTerm.name}
                                 </span>
                             )}
-                        </div>
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                            Grading Logic &amp; Report Configuration
-                        </h1>
-                        <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
-                            Manage score-to-grade scales and configure printed report card masthead metadata and display rules.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                        <Link
-                            href="/admin/management-comments"
-                            className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
-                        >
-                            Management Comments →
-                        </Link>
-                        <Link
-                            href="/admin/report-sheets"
-                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
-                        >
-                            Open Student Report Sheets →
-                        </Link>
-                    </div>
-                </div>
+                        </>
+                    }
+                    title="Grading Logic & Report Configuration"
+                    subtitle="Manage score-to-grade scales and configure printed report card masthead metadata and display rules."
+                    actions={
+                        <>
+                            <Link
+                                href="/admin/management-comments"
+                                className="inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-4 h-10 rounded-xl transition-colors"
+                            >
+                                Management Comments →
+                            </Link>
+                            <Link
+                                href="/admin/report-sheets"
+                                className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 h-10 rounded-xl shadow-sm transition-colors"
+                            >
+                                Open Student Report Sheets →
+                            </Link>
+                        </>
+                    }
+                />
 
                 {/* 4-Card Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

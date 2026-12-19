@@ -26,6 +26,7 @@ import {
     Loader2,
 } from "lucide-react";
 import { StaffCredentialControls } from "@/components/director/credential-cell";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 import { approveCoAdmin } from "@/app/actions/director";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -146,20 +147,22 @@ export function AdminsDirectoryClient({
     return (
         <div className="p-4 md:p-8 space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border/60">
-                <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
-                        <ShieldCheck className="w-4 h-4" />
-                        Executive Credentials &amp; Profiles
-                    </div>
-                    <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                        Campus Administrators Directory
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        Complete profiles, official designations, login emails, and passwords for all administrators across {institutionName}.
-                    </p>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Executive Credentials & Profiles"
+                badgeIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+                title="Campus Administrators Directory"
+                subtitle={`Complete profiles, official designations, login emails, and passwords for all administrators across ${institutionName}.`}
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Total Admins: {kpis.totalAdmins}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Campuses Indexed: {campuses.length}
+                        </span>
+                    </>
+                }
+            />
 
             {/* KPI Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

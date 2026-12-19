@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { PortalSessionState } from "../../../lib/auth";
 import { resolvePortalAssetUrl } from "../../../lib/config";
 import { uniportSyncEngine } from "../../../lib/offlineSync";
+import { mutateVaultSnapshot } from "../../../lib/portalQueryStore";
 import {
     compressPassportPhotoFile,
     getStudentDefaultPasswordHint,
@@ -126,16 +127,47 @@ export function AdminStudentProfileView({
         };
 
         try {
+            const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
+            const optimisticStudent = {
+                ...student,
+                ...payload,
+                class: selectedClass ? { id: selectedClass.id, name: selectedClass.name } : student.class,
+                classArm:
+                    selectedArmId !== "NONE"
+                        ? filteredArms.find((a: any) => a.id === selectedArmId) || null
+                        : null,
+            };
+
             if (typeof navigator === "undefined" || navigator.onLine !== false) {
                 const res = await postAdmin({ action: "UPDATE_STUDENT", ...payload });
-                if (res?.student) {
-                    onStudentUpdated(res.student);
-                }
+                const nextStudent = res?.student || optimisticStudent;
+                onStudentUpdated(nextStudent);
+                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              students: (prev.students || []).map((st: any) =>
+                                  st.id === student.id ? { ...st, ...nextStudent } : st
+                              ),
+                          }
+                        : prev
+                );
                 setStagedPhotoDataUrl(null);
                 setMessage({ type: "success", text: "Student profile record saved." });
                 onToast("Student profile record updated.");
                 onReloadBootstrap();
             } else {
+                onStudentUpdated(optimisticStudent);
+                await mutateVaultSnapshot<any>(adminScope, "bootstrap", (prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              students: (prev.students || []).map((st: any) =>
+                                  st.id === student.id ? { ...st, ...optimisticStudent } : st
+                              ),
+                          }
+                        : prev
+                );
                 await uniportSyncEngine.enqueueAndMaybeSync({
                     userId: session.user.id,
                     role: session.user.role,
@@ -144,21 +176,13 @@ export function AdminStudentProfileView({
                     label: `Update student ${firstName} ${lastName}`,
                     payload,
                     token: session.token,
-                });
-                onStudentUpdated({
-                    ...student,
-                    ...payload,
-                    class: selectedClass ? { id: selectedClass.id, name: selectedClass.name } : student.class,
-                    classArm:
-                        selectedArmId !== "NONE"
-                            ? filteredArms.find((a: any) => a.id === selectedArmId) || null
-                            : null,
+                    snapshotPatches: [{ scope: adminScope, key: "bootstrap" }],
                 });
                 setMessage({
                     type: "success",
-                    text: "Offline edit saved and queued for automatic cloud sync.",
+                    text: "Offline edit saved locally and queued for automatic cloud sync.",
                 });
-                onToast("Edit queued offline.");
+                onToast("Edit saved offline & queued.");
             }
         } catch (err: any) {
             setMessage({

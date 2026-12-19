@@ -168,6 +168,7 @@ export function BroadsheetArmMatrix({
                             termTitle={payload.termTitle}
                             schoolName={payload.schoolName}
                             themePrimary={payload.themePrimary}
+                            branding={payload.branding}
                         />
                     </div>
                 </div>

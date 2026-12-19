@@ -23,11 +23,14 @@ import {
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
 import { computeDirectorReportCohortStats } from "../../lib/directorUtils";
-import { portalFetch, portalFetchBlob } from "../../lib/portalApi";
+import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { ReportSheetPreviewModal } from "../shared/ReportSheetPreviewModal";
+import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
+import { DirectorSectionHero } from "./DirectorSectionHero";
 
 interface CampusOverview {
     campusId: string;
@@ -100,14 +103,11 @@ export function DirectorReportCardsSection({
     const [searchQuery, setSearchQuery] = useState("");
     const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
-    const loadContext = useCallback(async () => {
-        setContextLoading(true);
-        setContextError(null);
-        try {
-            const res = await portalFetch<any>(
-                PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "report_cards" }),
-                { token: session.token }
-            );
+    const directorScope = `director:${session.user.id}`;
+
+    const applyContextPayload = useCallback(
+        (res: any) => {
+            if (!res) return;
             const list: CampusContextNode[] = res?.campuses || [];
             setInstitutionName(
                 res?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
@@ -127,14 +127,34 @@ export function DirectorReportCardsSection({
                 setSelectedClassId(clsId);
                 setSelectedArmId("");
             }
+        },
+        [selectedCampusId, session.school?.groupName, session.school?.schoolName]
+    );
+
+    const loadContext = useCallback(async () => {
+        if (campuses.length === 0) setContextLoading(true);
+        setContextError(null);
+        try {
+            const res = await portalFetchWithVault<any>(
+                directorScope,
+                "report_cards",
+                PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({ view: "report_cards" }),
+                { token: session.token },
+                (fresh) => applyContextPayload(fresh)
+            );
+            applyContextPayload(res.data);
         } catch (err: any) {
-            const msg = err?.message || "Failed to load report card context.";
-            setContextError(msg);
-            onToast(msg);
+            if (campuses.length === 0) {
+                const msg = err?.message || "Failed to load report card context.";
+                setContextError(msg);
+                if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                    onToast(msg);
+                }
+            }
         } finally {
             setContextLoading(false);
         }
-    }, [session.token, session.school?.groupName, session.school?.schoolName, selectedCampusId, onToast]);
+    }, [applyContextPayload, campuses.length, directorScope, onToast, session.token]);
 
     useEffect(() => {
         void loadContext();
@@ -167,7 +187,10 @@ export function DirectorReportCardsSection({
             if (!campusId || !classId || !sessId || !termId) return;
             setReportLoading(true);
             try {
-                const res = await portalFetch<any>(
+                const cacheKey = `report_cards_students:${campusId}:${classId}:${armId || "ALL"}:${sessId}:${termId}`;
+                const res = await portalFetchWithVault<any>(
+                    directorScope,
+                    cacheKey,
                     PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
                         view: "report_cards_students",
                         campusId,
@@ -176,18 +199,22 @@ export function DirectorReportCardsSection({
                         sessionId: sessId,
                         termId,
                     }),
-                    { token: session.token }
+                    { token: session.token },
+                    (fresh) => setReportData(fresh)
                 );
-                setReportData(res);
+                setReportData(res.data);
                 setPreviewIndex(null);
             } catch (err: any) {
                 setReportData(null);
-                onToast(err?.message || "Failed to compile campus report cards.");
+                if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                    onToast(err?.message || "Failed to compile campus report cards.");
+                }
             } finally {
                 setReportLoading(false);
             }
         },
         [
+            directorScope,
             selectedCampusId,
             selectedClassId,
             selectedArmId,
@@ -197,6 +224,15 @@ export function DirectorReportCardsSection({
             onToast,
         ]
     );
+
+    useEffect(() => {
+        return subscribeVaultReconcile(() => {
+            void loadContext();
+            if (selectedCampusId && selectedClassId && selectedSessionId && selectedTermId) {
+                void fetchClassReports();
+            }
+        });
+    }, [fetchClassReports, loadContext, selectedCampusId, selectedClassId, selectedSessionId, selectedTermId]);
 
     useEffect(() => {
         if (selectedCampusId && selectedClassId && selectedSessionId && selectedTermId) {
@@ -250,9 +286,8 @@ export function DirectorReportCardsSection({
         const q = searchQuery.trim().toLowerCase();
         if (!q) return list;
         return list.filter((sr) => {
-            const hay = `${sr.student?.lastName || ""} ${sr.student?.firstName || ""} ${
-                sr.student?.middleName || ""
-            } ${sr.student?.admissionNumber || ""} ${sr.student?.classArmName || ""}`.toLowerCase();
+            const hay = `${sr.student?.lastName || ""} ${sr.student?.firstName || ""} ${sr.student?.middleName || ""
+                } ${sr.student?.admissionNumber || ""} ${sr.student?.classArmName || ""}`.toLowerCase();
             return hay.includes(q);
         });
     }, [reportData, searchQuery]);
@@ -287,15 +322,19 @@ export function DirectorReportCardsSection({
     };
 
     if (contextLoading && campuses.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center py-20 gap-3 text-xs text-slate-500">
-                <Loader2 className="w-7 h-7 animate-spin text-primary" />
-                <span>Loading cross-campus report card readiness &amp; academic structures...</span>
-            </div>
-        );
+        return <SectionSkeleton variant="directory" label="Loading cross-campus report cards" />;
     }
 
     if (contextError && campuses.length === 0) {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+            return (
+                <OfflineColdNotice
+                    title="Report Cards Context Not Cached Offline Yet"
+                    onRetry={() => void loadContext()}
+                    isOnline={false}
+                />
+            );
+        }
         return (
             <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 p-8 text-center space-y-3 text-xs">
                 <p className="font-bold text-rose-700 dark:text-rose-300">{contextError}</p>
@@ -313,34 +352,27 @@ export function DirectorReportCardsSection({
     return (
         <div className="space-y-6 text-xs pb-12">
             {/* Executive Header */}
-            <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-7 text-white shadow-xl">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-indigo-200 mb-3">
-                            <BookMarked className="w-3.5 h-3.5" /> Multi-Campus Report Card Inspector
-                        </div>
-                        <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-                            Student Report Cards &amp; Statistical Analysis
-                        </h2>
-                        <p className="text-slate-300 text-xs mt-1 max-w-2xl">
-                            Audit individual student report cards, psychomotor &amp; affective ratings, attendance, teacher/management remarks, and statistical class distributions across {institutionName}.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
+            <DirectorSectionHero
+                badge="Multi-Campus Report Card Inspector"
+                badgeIcon={<BookMarked className="w-3.5 h-3.5" />}
+                title="Student Report Cards & Statistical Analysis"
+                subtitle={`Audit individual student report cards, psychomotor & affective ratings, attendance, teacher/management remarks, and statistical class distributions across ${institutionName}.`}
+                actions={
+                    <>
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300 text-xs font-bold">
                             <Lock className="w-3.5 h-3.5" /> Read-Only Audit &amp; PDF Export
                         </span>
                         <button
                             type="button"
                             onClick={() => void loadContext()}
-                            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1.5 border border-white/15"
+                            className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
                         >
                             <RefreshCw className={`w-3.5 h-3.5 ${contextLoading ? "animate-spin" : ""}`} />
                             Sync Campuses
                         </button>
-                    </div>
-                </div>
-            </div>
+                    </>
+                }
+            />
 
             {/* Cross-Campus Report Card Readiness Cards */}
             <div className="space-y-3">
@@ -355,11 +387,10 @@ export function DirectorReportCardsSection({
                                 key={co.campusId}
                                 type="button"
                                 onClick={() => handleSelectCampus(co.campusId)}
-                                className={`text-left rounded-2xl border p-5 transition-all bg-white dark:bg-[#090f24] shadow-sm hover:shadow-md ${
-                                    isSelected
+                                className={`text-left rounded-2xl border p-5 transition-all bg-white dark:bg-[#090f24] shadow-sm hover:shadow-md ${isSelected
                                         ? "border-primary ring-2 ring-primary/20"
                                         : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
-                                }`}
+                                    }`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
@@ -371,13 +402,12 @@ export function DirectorReportCardsSection({
                                         </h4>
                                     </div>
                                     <span
-                                        className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${
-                                            co.publishRate >= 80
+                                        className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${co.publishRate >= 80
                                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                                                 : co.publishRate > 0
-                                                  ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
-                                                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                                        }`}
+                                                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                                                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                            }`}
                                     >
                                         {co.publishRate}% Published
                                     </span>
@@ -529,13 +559,8 @@ export function DirectorReportCardsSection({
                 </div>
             </div>
 
-            {reportLoading && (
-                <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-16 text-center">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
-                    <p className="text-sm font-black text-slate-800 dark:text-slate-100">
-                        Compiling Report Cards &amp; Statistical Metrics...
-                    </p>
-                </div>
+            {reportLoading && !reportData && (
+                <SectionSkeleton variant="matrix" label="Compiling Report Cards" />
             )}
 
             {!reportLoading && !reportData && (
@@ -823,11 +848,10 @@ export function DirectorReportCardsSection({
                                                     </td>
                                                     <td className="py-3.5 px-4 text-center">
                                                         <span
-                                                            className={`px-2.5 py-0.5 rounded-full font-black text-[11px] ${
-                                                                pct >= (classStats.threshold ?? 40)
+                                                            className={`px-2.5 py-0.5 rounded-full font-black text-[11px] ${pct >= (classStats.threshold ?? 40)
                                                                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                                                                     : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {pct.toFixed(1)}%
                                                         </span>
@@ -843,8 +867,8 @@ export function DirectorReportCardsSection({
                                                     </td>
                                                     <td className="py-3.5 px-4 text-center font-semibold text-slate-600 dark:text-slate-400">
                                                         {sr.attendance?.daysPresent !== null &&
-                                                        sr.attendance?.daysPresent !== undefined &&
-                                                        sr.attendance?.daysOpened > 0
+                                                            sr.attendance?.daysPresent !== undefined &&
+                                                            sr.attendance?.daysOpened > 0
                                                             ? `${sr.attendance.daysPresent}/${sr.attendance.daysOpened}`
                                                             : "—"}
                                                     </td>

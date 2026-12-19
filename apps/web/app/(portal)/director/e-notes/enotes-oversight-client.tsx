@@ -18,6 +18,7 @@ import {
     X,
 } from "lucide-react";
 import { formatBytes } from "@/lib/announcements";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 interface CampusClassInfo {
     id: string;
@@ -241,38 +242,27 @@ export function ENotesOversightClient({ institutionName, campuses, notes }: Prop
     return (
         <div className="space-y-6 pb-12">
             {/* Header */}
-            <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-700/60">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-3">
-                            <BookOpen className="w-3.5 h-3.5" />
-                            Executive Academic Oversight
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                            E-Notes Oversight Repository
-                        </h1>
-                        <p className="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl">
-                            Inspect, filter by campus, class, subject, or targeted arm, and download learning
-                            materials published across all campuses of{" "}
-                            <span className="font-semibold text-white">{institutionName}</span>.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3">
-                            <p className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">
-                                Campuses Monitored
-                            </p>
-                            <p className="text-2xl font-extrabold mt-0.5">{campuses.length}</p>
-                        </div>
-                        <div className="bg-indigo-500/20 backdrop-blur-md border border-indigo-400/30 rounded-2xl px-4 py-3">
-                            <p className="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">
-                                Total E-Notes
-                            </p>
-                            <p className="text-2xl font-extrabold mt-0.5">{notes.length}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PortalHeroHeader
+                badge="Executive Academic Oversight"
+                badgeIcon={<BookOpen className="w-3.5 h-3.5" />}
+                title="E-Notes Oversight Repository"
+                subtitle={
+                    <>
+                        Inspect, filter by campus, class, subject, or targeted arm, and download learning materials published across all campuses of{" "}
+                        <span className="font-bold text-slate-900">{institutionName}</span>.
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                            Campuses Monitored: {campuses.length}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 border border-primary/20 text-primary">
+                            Total E-Notes: {notes.length}
+                        </span>
+                    </>
+                }
+            />
 
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

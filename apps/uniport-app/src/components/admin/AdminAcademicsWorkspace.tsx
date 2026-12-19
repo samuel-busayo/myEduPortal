@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import type { PortalSessionState } from "../../lib/auth";
-import { portalFetch } from "../../lib/portalApi";
-import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
+import { executeAdminMutationWithOffline } from "../../lib/adminOfflineSync";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { AdminAcademicSetupSection } from "./academics/AdminAcademicSetupSection";
 import { AdminGradingLogicSection } from "./academics/AdminGradingLogicSection";
@@ -32,13 +31,12 @@ export function AdminAcademicsWorkspace({
 }: AdminAcademicsWorkspaceProps) {
     const postAdmin = useCallback(
         (payload: Record<string, any>) =>
-            portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
-                method: "POST",
-                token: session.token,
+            executeAdminMutationWithOffline({
+                session,
                 campusId,
-                body: JSON.stringify({ campusId, ...payload }),
+                payload,
             }),
-        [campusId, session.token]
+        [campusId, session]
     );
 
     if (section === "academics") {

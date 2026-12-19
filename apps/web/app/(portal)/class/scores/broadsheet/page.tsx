@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { BroadsheetExportPdf } from "./broadsheet-export-pdf";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { fetchSchoolBroadsheetBranding } from "@/lib/broadsheet-branding";
 import { formatStudentFullName, formatStudentListName } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +17,8 @@ export default async function ClassBroadsheetPage() {
     const { active: classTeacherRole } = await resolveActiveClassTeacher(user.id);
     if (!classTeacherRole) redirect("/class");
 
-    const [dbUser, activeSession, activeTerm, students, fetchedSubjects] = await Promise.all([
-        (prisma as any).user.findUnique({
-            where: { id: user.id },
-            select: { school: { select: { name: true, themePrimary: true } } },
-        }),
+    const [branding, activeSession, activeTerm, students, fetchedSubjects] = await Promise.all([
+        fetchSchoolBroadsheetBranding(user.schoolId, true),
         (prisma as any).academicSession.findFirst({
             where: { schoolId: user.schoolId, isActive: true },
         }),
@@ -48,8 +46,8 @@ export default async function ClassBroadsheetPage() {
         }),
     ]);
 
-    const schoolName = dbUser?.school?.name || "School System";
-    const themePrimary = dbUser?.school?.themePrimary || undefined;
+    const schoolName = branding.schoolName;
+    const themePrimary = branding.themePrimary || undefined;
 
     const classTitle = `${classTeacherRole.class.name}${classTeacherRole.classArm?.name ? ` - ${classTeacherRole.classArm.name}` : ""
         }`;
@@ -135,6 +133,7 @@ export default async function ClassBroadsheetPage() {
                     termTitle={termTitle}
                     schoolName={schoolName}
                     themePrimary={themePrimary}
+                    branding={branding}
                 />
             </div>
 

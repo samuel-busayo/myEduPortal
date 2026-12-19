@@ -177,6 +177,7 @@ export class SyncQueue {
                 studentId: submission.studentId,
                 fileName,
                 fileSize: decoded.bytes.byteLength,
+                supportsBlobFailover: true,
               }),
               connectTimeout: 15000,
             } as any);
@@ -186,16 +187,20 @@ export class SyncQueue {
               if (presignData?.signedUrl) {
                 const putRes = await fetch(presignData.signedUrl, {
                   method: "PUT",
-                  headers: { "Content-Type": decoded.mimeType },
+                  headers: {
+                    "Content-Type": decoded.mimeType,
+                    ...(presignData.signedHeaders || {}),
+                  },
                   body: decoded.bytes,
                   connectTimeout: 60000,
                 } as any);
 
                 if (putRes.ok) {
                   let uploadedPublicUrl = presignData.publicUrl || "";
-                  if (presignData.provider === "local") {
+                  if (presignData.provider === "local" || presignData.provider === "vercel-blob") {
                     const localJson: any = await putRes.json().catch(() => null);
-                    uploadedPublicUrl = localJson?.publicUrl || "";
+                    uploadedPublicUrl =
+                      localJson?.publicUrl || localJson?.storagePath || localJson?.url || "";
                   }
                   if (uploadedPublicUrl) {
                     fileUrl = uploadedPublicUrl;

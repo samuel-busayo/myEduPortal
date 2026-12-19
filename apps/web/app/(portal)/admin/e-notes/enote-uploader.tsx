@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { resolveNoteArmNames, ArmOption } from "@/lib/enotes-targeting";
+import { uploadFileViaPresignedSlot } from "@/lib/client-upload";
+import { sanitizeUploadErrorForClient } from "@/lib/storage-error-utils";
 
 interface ENoteFile {
     file: File;
@@ -342,12 +344,14 @@ export function ENoteUploader({
     const allArmsSelected = canTargetWholeClass
         ? targetArmIds.length === 0
         : selectableArms.length > 0 &&
-          selectableArms.every((a) => targetArmIds.includes(a.id));
+        selectableArms.every((a) => targetArmIds.includes(a.id));
 
     const handleUpload = async () => {
         if (!selectedSubjectId || !pendingFiles.length || armSelectionMissing) return;
         setIsUploading(true);
         setError(null);
+
+        const largestPendingSize = pendingFiles.reduce((m, pf) => Math.max(m, pf.file.size), 0);
 
         try {
             const presignedRes = await fetch("/api/enotes/presigned", {
@@ -356,13 +360,24 @@ export function ENoteUploader({
                 body: JSON.stringify({
                     subjectId: selectedSubjectId,
                     targetArmIds,
-                    files: pendingFiles.map((pf) => ({ name: pf.file.name })),
+                    supportsBlobFailover: true,
+                    files: pendingFiles.map((pf) => ({
+                        name: pf.file.name,
+                        size: pf.file.size,
+                    })),
                 }),
             });
 
             const presignedData = await presignedRes.json();
             if (!presignedRes.ok) {
-                throw new Error(presignedData.error || "Failed to obtain upload URLs");
+                throw new Error(
+                    sanitizeUploadErrorForClient({
+                        error: presignedData.error,
+                        fileSizeBytes: largestPendingSize,
+                        context: "enote",
+                        statusCode: presignedRes.status,
+                    })
+                );
             }
 
             const urls = presignedData.urls;
@@ -373,21 +388,13 @@ export function ENoteUploader({
                 const urlInfo = urls[i];
                 if (!pf || !urlInfo) continue;
 
-                const uploadRes = await fetch(urlInfo.signedUrl, {
-                    method: "PUT",
-                    body: pf.file,
-                    headers: {
-                        "Content-Type": pf.file.type || "application/octet-stream",
-                    },
+                const finalStoragePath = await uploadFileViaPresignedSlot({
+                    provider: presignedData.provider,
+                    slot: urlInfo,
+                    file: pf.file,
+                    context: "enote",
+                    route: "/api/enotes/presigned",
                 });
-
-                if (!uploadRes.ok) throw new Error(`Failed to upload ${pf.file.name}`);
-
-                let finalStoragePath = urlInfo.storagePath;
-                if (presignedData.provider === "local") {
-                    const localResData = await uploadRes.json();
-                    finalStoragePath = localResData.storagePath;
-                }
 
                 uploadedNotesData.push({
                     storagePath: finalStoragePath,
@@ -423,8 +430,15 @@ export function ENoteUploader({
                 } published successfully.`
             );
             setTimeout(() => setSuccessMsg(null), 4000);
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(
+                sanitizeUploadErrorForClient({
+                    error: err,
+                    fileSizeBytes: largestPendingSize,
+                    context: "enote",
+                    preserveSafeValidation: true,
+                })
+            );
         } finally {
             setIsUploading(false);
         }
@@ -559,8 +573,8 @@ export function ENoteUploader({
                                         {armSelectionMissing
                                             ? "Select at least 1 arm"
                                             : allArmsSelected
-                                              ? `${canTargetWholeClass ? "All Arms" : "All Assigned Arms"} (${selectableArms.length})`
-                                              : `${targetArmIds.length} of ${selectableArms.length} Arm${selectableArms.length === 1 ? "" : "s"} Selected`}
+                                                ? `${canTargetWholeClass ? "All Arms" : "All Assigned Arms"} (${selectableArms.length})`
+                                                : `${targetArmIds.length} of ${selectableArms.length} Arm${selectableArms.length === 1 ? "" : "s"} Selected`}
                                     </span>
                                 )}
                             </div>

@@ -619,8 +619,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <button
               onClick={() => handleTabChange("tests")}
               className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${activeTab === "tests"
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-                  : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
+                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
                 }`}
             >
               <Monitor className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -635,8 +635,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <button
               onClick={() => handleTabChange("assignments")}
               className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${activeTab === "assignments"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                  : "text-slate-400 hover:text-emerald-600 hover:bg-slate-50"
+                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
+                : "text-slate-400 hover:text-emerald-600 hover:bg-slate-50"
                 }`}
             >
               <BookOpenCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -651,8 +651,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
             <button
               onClick={() => handleTabChange("history")}
               className={`h-8 sm:h-10 lg:h-11 px-2.5 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 ${activeTab === "history"
-                  ? "bg-slate-900 text-white shadow-md"
-                  : "text-slate-400 hover:text-slate-800 hover:bg-slate-50"
+                ? "bg-slate-900 text-white shadow-md"
+                : "text-slate-400 hover:text-slate-800 hover:bg-slate-50"
                 }`}
             >
               <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -701,10 +701,10 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                       <div className="p-4 sm:p-5 lg:p-7 space-y-3 sm:space-y-4 lg:space-y-5">
                         <div className="flex items-start justify-between gap-2">
                           <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 ${(exam.assessmentType || "CBT").toUpperCase() === "CBP"
-                              ? "bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white"
-                              : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
-                                ? "bg-teal-50 text-teal-600 border-teal-100 group-hover:bg-teal-600 group-hover:text-white"
-                                : "bg-indigo-50 text-indigo-600 border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white"
+                            ? "bg-violet-50 text-violet-600 border-violet-100 group-hover:bg-violet-600 group-hover:text-white"
+                            : (exam.assessmentType || "CBT").toUpperCase() === "CBE"
+                              ? "bg-teal-50 text-teal-600 border-teal-100 group-hover:bg-teal-600 group-hover:text-white"
+                              : "bg-indigo-50 text-indigo-600 border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white"
                             }`}>
                             {(exam.assessmentType || "CBT").toUpperCase() === "CBP" ? (
                               <FlaskConical className="h-6 w-6" />
@@ -1040,8 +1040,8 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
                       key={filter}
                       onClick={() => setHistoryFilter(filter)}
                       className={`px-3 py-1 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${historyFilter === filter
-                          ? "bg-slate-900 text-white shadow-sm"
-                          : "text-slate-500 hover:text-slate-800"
+                        ? "bg-slate-900 text-white shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
                         }`}
                     >
                       {filter === "ALL" ? "All" : filter === "TESTS" ? "Tests & Exams" : "Assignments"}
@@ -1353,7 +1353,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut }: Da
 
       {/* Footer */}
       <footer className="h-16 border-t px-10 flex items-center justify-between text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] bg-white shrink-0">
-        <span>{isTauriRuntime() ? "Standalone Build v2.0.6" : "Web CBT Player v2.0.6"}</span>
+        <span>{isTauriRuntime() ? "Standalone Build v2.0.7" : "Web CBT Player v2.0.7"}</span>
         <div className="flex gap-6">
           <span className="flex items-center gap-2">
             <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full" /> {isTauriRuntime() ? "Local Vault Encrypted" : "Browser Offline Vault Active"}

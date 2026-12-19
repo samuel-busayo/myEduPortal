@@ -1,10 +1,12 @@
 import { NextRequest } from "next/server";
+import { isProd } from "@/lib/enotes-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 import {
   SERVER_DIRECT_UPLOAD_MAX_BYTES,
   storeFileAsset,
 } from "@/lib/file-asset-storage";
+import { reportAndSanitizeStorageFailure } from "@/lib/storage-alerts";
 
 export const runtime = "nodejs";
 
@@ -38,7 +40,7 @@ export async function PUT(req: NextRequest) {
     if (arrayBuffer.byteLength === 0) {
       return portalJson({ error: "Empty file payload" }, { status: 400 });
     }
-    if (process.env.NODE_ENV === "production" && arrayBuffer.byteLength > SERVER_DIRECT_UPLOAD_MAX_BYTES) {
+    if (isProd && arrayBuffer.byteLength > SERVER_DIRECT_UPLOAD_MAX_BYTES) {
       return portalJson(
         { error: "Direct server upload supports files up to 4 MB." },
         { status: 400 }
@@ -56,7 +58,16 @@ export async function PUT(req: NextRequest) {
     return portalJson({
       storagePath: stored.fileUrl,
     });
-  } catch (error: any) {
-    return portalJson({ error: error.message || "Failed to store uploaded file" }, { status: 500 });
+  } catch (error: unknown) {
+    const safeMessage = await reportAndSanitizeStorageFailure({
+      error,
+      provider: "vercel-blob",
+      route: "/api/enotes/local-upload",
+      context: "enote",
+      schoolId,
+      userId: auth.context.user.id,
+      fileName,
+    });
+    return portalJson({ error: safeMessage }, { status: 500 });
   }
 }

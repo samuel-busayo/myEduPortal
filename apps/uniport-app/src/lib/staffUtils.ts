@@ -39,6 +39,138 @@ export interface GroupedTeacherSubject {
     placements: string[];
 }
 
+export interface SubjectClassGroup {
+    className: string;
+    arms: string[];
+    wholeClass: boolean;
+    placementCount: number;
+}
+
+export interface StructuredSubjectAllocation {
+    subjectName: string;
+    classGroups: SubjectClassGroup[];
+    totalPlacements: number;
+    inlineSummary: string;
+    fullTitle: string;
+}
+
+const naturalSort = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * Normalizes both Admin (`subject.name / class.name / classArm.name`) and Director
+ * (`subjectName / className / classArmName / label`) subject assignment arrays into
+ * naturally sorted `Subject -> Class Level -> Arms` groups for compact UX display.
+ */
+export function buildStructuredSubjectAllocations(
+    subjectAssignments: any[] = []
+): StructuredSubjectAllocation[] {
+    const subjectMap = new Map<
+        string,
+        Map<string, { arms: Set<string>; wholeClass: boolean }>
+    >();
+
+    for (const raw of subjectAssignments) {
+        if (!raw) continue;
+        const subjectName = String(
+            raw.subject?.name || raw.subjectName || "Subject"
+        ).trim();
+
+        let className = String(raw.class?.name || raw.className || "").trim();
+        let armName = String(raw.classArm?.name || raw.classArmName || "").trim();
+
+        if (!className && typeof raw.label === "string" && raw.label.includes(" - ")) {
+            const afterDash = raw.label.split(" - ").slice(1).join(" - ").trim();
+            const armMatch = afterDash.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+            if (armMatch) {
+                className = armMatch[1]!.trim();
+                if (!armName) armName = armMatch[2]!.trim();
+            } else {
+                className = afterDash;
+            }
+        }
+
+        if (!className) className = "Unassigned Class";
+
+        if (!subjectMap.has(subjectName)) {
+            subjectMap.set(subjectName, new Map());
+        }
+        const classMap = subjectMap.get(subjectName)!;
+        if (!classMap.has(className)) {
+            classMap.set(className, { arms: new Set(), wholeClass: false });
+        }
+        const entry = classMap.get(className)!;
+        if (armName) {
+            entry.arms.add(armName);
+        } else {
+            entry.wholeClass = true;
+        }
+    }
+
+    return Array.from(subjectMap.entries())
+        .sort(([a], [b]) => naturalSort(a, b))
+        .map(([subjectName, classMap]) => {
+            const classGroups: SubjectClassGroup[] = Array.from(classMap.entries())
+                .sort(([a], [b]) => naturalSort(a, b))
+                .map(([className, data]) => {
+                    const arms = Array.from(data.arms).sort(naturalSort);
+                    const placementCount = arms.length > 0 ? arms.length : 1;
+                    return {
+                        className,
+                        arms,
+                        wholeClass: data.wholeClass,
+                        placementCount,
+                    };
+                });
+
+            const totalPlacements = classGroups.reduce(
+                (acc, cg) => acc + cg.placementCount,
+                0
+            );
+
+            let inlineSummary = "";
+            if (totalPlacements <= 3) {
+                inlineSummary = classGroups
+                    .map((cg) =>
+                        cg.arms.length > 0
+                            ? `${cg.className} (${cg.arms.join(", ")})`
+                            : cg.className
+                    )
+                    .join(" · ");
+            } else if (classGroups.length <= 3) {
+                inlineSummary = classGroups
+                    .map((cg) =>
+                        cg.arms.length > 1 ? `${cg.className} (${cg.arms.length})` : cg.className
+                    )
+                    .join(" · ");
+            } else {
+                const head = classGroups
+                    .slice(0, 2)
+                    .map((cg) =>
+                        cg.arms.length > 1 ? `${cg.className} (${cg.arms.length})` : cg.className
+                    )
+                    .join(", ");
+                inlineSummary = `${head} +${classGroups.length - 2} classes`;
+            }
+
+            const fullTitle = `${subjectName}: ${classGroups
+                .map((cg) =>
+                    cg.arms.length > 0
+                        ? `${cg.className} (${cg.arms.join(", ")})`
+                        : cg.className
+                )
+                .join("; ")}`;
+
+            return {
+                subjectName,
+                classGroups,
+                totalPlacements,
+                inlineSummary,
+                fullTitle,
+            };
+        });
+}
+
 export function groupTeacherSubjects(subjectAssignments: any[] = []): GroupedTeacherSubject[] {
     const subjectMap = new Map<string, Set<string>>();
     for (const sa of subjectAssignments) {

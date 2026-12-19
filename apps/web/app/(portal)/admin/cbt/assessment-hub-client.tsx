@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { resetBulkAttempts } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import type { ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 const ExamPdfExportModal = dynamic(
     () => import("@/components/cbt/exam-pdf-export-modal").then((m) => m.ExamPdfExportModal),
@@ -735,46 +736,44 @@ export function AssessmentHubClient({
     return (
         <div className="space-y-6 pb-16">
             {/* Hero Page Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Academics &amp; Assessment Command
+            <PortalHeroHeader
+                badge="Academics & Assessment Command"
+                title="Assessment Hub & Statistical Analytics"
+                subtitle="Administer computer-based tests, practical coursework, and analyze cohort performance across assignments and examinations."
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                        Completed Scripts: {completedScriptsTotal.toLocaleString()}
                     </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight">
-                        Assessment Hub &amp; Statistical Analytics
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-2xl">
-                        Administer computer-based tests, practical coursework, and analyze cohort performance across assignments and examinations.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <Button
-                        asChild
-                        className="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href={`${baseUrl}/results`}>
-                            Unified Result Analytics →
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
-                            + New Assignment
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
-                    >
-                        <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
-                            + New Test / Exam
-                        </Link>
-                    </Button>
-                </div>
-            </div>
+                }
+                actions={
+                    <>
+                        <Button
+                            asChild
+                            className="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href={`${baseUrl}/results`}>
+                                Unified Result Analytics →
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href={`${baseUrl}/create?hub=ASSIGNMENT`}>
+                                + New Assignment
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="h-10 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-sm"
+                        >
+                            <Link href={`${baseUrl}/create?hub=TEST_EXAM`}>
+                                + New Test / Exam
+                            </Link>
+                        </Button>
+                    </>
+                }
+            />
 
             {/* Institution-Wide Executive Pulse Strip */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

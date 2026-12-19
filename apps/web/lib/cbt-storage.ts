@@ -234,11 +234,64 @@ export async function uploadCbtAttachmentBuffer(params: {
                 cacheControl: "31536000",
                 upsert: false,
             });
-        if (error) {
-            console.error("[cbt-storage] Supabase upload error:", error.message);
+        if (!error) {
+            return getCbtStorageReferenceUrl(storagePath);
+        }
+        console.error("[cbt-storage] Supabase upload error:", error.message);
+        try {
+            const { storeFileAsset } = await import("./file-asset-storage");
+            const {
+                reportSystemAlert,
+                extractRawErrorMessage,
+                isStorageQuotaOrBillingError,
+            } = await import("./storage-alerts");
+            const stored = await storeFileAsset({
+                buffer: params.buffer,
+                fileName: params.fileName,
+                mimeType: params.mimeType || "application/octet-stream",
+                schoolFolder: params.schoolId,
+                subFolder: folder,
+            });
+            const rawErr = extractRawErrorMessage(error);
+            void reportSystemAlert({
+                severity: "WARNING",
+                category: isStorageQuotaOrBillingError(rawErr)
+                    ? "STORAGE_QUOTA"
+                    : "STORAGE_FAILOVER",
+                provider: "supabase",
+                title: "CBT attachment failed over to backup storage",
+                message: `Primary storage rejected CBT attachment "${params.fileName}"; file was stored via backup asset storage.`,
+                rawError: rawErr,
+                route: "cbt-storage.uploadCbtAttachmentBuffer",
+                schoolId: params.schoolId,
+                metadata: {
+                    examId: params.examId,
+                    fileName: params.fileName,
+                    fileSizeBytes: params.buffer.byteLength,
+                },
+            });
+            return stored.fileUrl;
+        } catch (fallbackErr) {
+            console.error("[cbt-storage] Backup asset failover failed:", fallbackErr);
             return null;
         }
-        return getCbtStorageReferenceUrl(storagePath);
+    }
+
+    if (isProd) {
+        try {
+            const { storeFileAsset } = await import("./file-asset-storage");
+            const stored = await storeFileAsset({
+                buffer: params.buffer,
+                fileName: params.fileName,
+                mimeType: params.mimeType || "application/octet-stream",
+                schoolFolder: params.schoolId,
+                subFolder: folder,
+            });
+            return stored.fileUrl;
+        } catch (err) {
+            console.error("[cbt-storage] Fallback upload error:", err);
+            return null;
+        }
     }
 
     if (!isProd) {
@@ -540,6 +593,38 @@ export async function offloadInlineHtmlImages(
             });
         if (error) {
             console.error("[cbt-storage] Inline question image upload error:", error.message);
+            try {
+                const { storeFileAsset } = await import("./file-asset-storage");
+                const {
+                    reportSystemAlert,
+                    extractRawErrorMessage,
+                    isStorageQuotaOrBillingError,
+                } = await import("./storage-alerts");
+                const stored = await storeFileAsset({
+                    buffer: decoded.buffer,
+                    fileName: `question-image${ext}`,
+                    mimeType: decoded.mimeType || "image/png",
+                    schoolFolder: context.schoolId,
+                    subFolder: `cbt-questions-${context.examId}`,
+                });
+                uploadedMap.set(dataUri, stored.fileUrl);
+                const rawErr = extractRawErrorMessage(error);
+                void reportSystemAlert({
+                    severity: "WARNING",
+                    category: isStorageQuotaOrBillingError(rawErr)
+                        ? "STORAGE_QUOTA"
+                        : "STORAGE_FAILOVER",
+                    provider: "supabase",
+                    title: "Question media failed over to backup storage",
+                    message: "Inline CBT question image failed over from primary storage to backup asset storage.",
+                    rawError: rawErr,
+                    route: "cbt-storage.offloadInlineHtmlImages",
+                    schoolId: context.schoolId,
+                    metadata: { examId: context.examId, sizeBytes: decoded.buffer.byteLength },
+                });
+            } catch {
+                // Keep inline image untouched if backup storage also fails
+            }
             continue;
         }
         const { data } = supabase.storage

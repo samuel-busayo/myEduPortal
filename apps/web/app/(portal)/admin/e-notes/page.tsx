@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ENoteUploader } from "./enote-uploader";
+import { PortalHeroHeader } from "@/components/portal-hero-header";
 
 export const dynamic = "force-dynamic";
 
@@ -70,24 +71,25 @@ export default async function AdminENotesPage() {
     return (
         <div className="space-y-6 pb-12">
             {/* Hero Page Header */}
-            <div className="rounded-3xl bg-white shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div className="space-y-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20">
-                        Curriculum Resources
-                    </span>
-                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
-                        E-Notes &amp; Study Materials
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-2xl">
+            <PortalHeroHeader
+                badge="Curriculum Resources"
+                title="E-Notes & Study Materials"
+                subtitle={
+                    <>
                         Publish digital lesson notes, handouts, and study resources by class and subject for{" "}
                         <span className="font-bold text-primary">
                             {school?.name || "your school"}
                             {school?.campusName ? ` (${school.campusName})` : ""}
                         </span>
                         .
-                    </p>
-                </div>
-            </div>
+                    </>
+                }
+                metaPills={
+                    <span className="px-3 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                        Published Materials: {notesWithUploaderId.length}
+                    </span>
+                }
+            />
 
             <ENoteUploader
                 classes={classes}

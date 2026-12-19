@@ -15,7 +15,6 @@ import {
     GraduationCap,
     Laptop,
     LayoutDashboard,
-    Loader2,
     Megaphone,
     Receipt,
     RefreshCw,
@@ -28,6 +27,7 @@ import {
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
 import { persistPortalSnapshot, portalFetch, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultKey } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
@@ -36,6 +36,10 @@ import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
+import { SectionSkeleton } from "../shared/SectionSkeleton";
+import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
+import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 import { AdminAcademicsWorkspace } from "./AdminAcademicsWorkspace";
 import { AdminBillsAnnouncementsSettings } from "./AdminBillsAnnouncementsSettings";
 import { AdminUsersWorkspace } from "./AdminUsersWorkspace";
@@ -68,6 +72,14 @@ export function AdminDashboard({
     const [expiryAlert, setExpiryAlert] = useState<any | null>(null);
     const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setUnreadNotifications(snap.unreadCount);
+            }
+        });
+    }, []);
+
     const [profileOverride, setProfileOverride] = useState<{
         name?: string;
         email?: string;
@@ -98,26 +110,23 @@ export function AdminDashboard({
     );
 
     const loadSupplementary = useCallback(async () => {
-        if (!isOnline) return;
         try {
-            const [expRes, notifRes] = await Promise.all([
-                portalFetch<{ expiry: any }>(
-                    PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "expiry", campusId: effectiveCampusId }),
-                    { token: session.token, campusId: effectiveCampusId }
-                ).catch(() => null),
-                portalFetch<{ unreadCount: number }>(
-                    PORTAL_ENDPOINTS.NOTIFICATIONS(effectiveCampusId),
-                    { token: session.token, campusId: effectiveCampusId }
-                ).catch(() => null),
-            ]);
-            if (expRes !== null) setExpiryAlert(expRes?.expiry || null);
-            if (typeof notifRes?.unreadCount === "number") {
-                setUnreadNotifications(notifRes.unreadCount);
+            const expVault = await portalFetchWithVault<{ expiry: any }>(
+                scope,
+                "expiry",
+                PORTAL_ENDPOINTS.ADMIN_ACTIONS({ view: "expiry", campusId: effectiveCampusId }),
+                { token: session.token, campusId: effectiveCampusId },
+                (fresh) => {
+                    if (fresh) setExpiryAlert(fresh.expiry || null);
+                }
+            );
+            if (expVault?.data) {
+                setExpiryAlert(expVault.data.expiry || null);
             }
         } catch {
-            // Non-blocking supplementary checks
+            // Non-blocking supplementary check
         }
-    }, [effectiveCampusId, isOnline, session.token]);
+    }, [effectiveCampusId, scope, session.token]);
 
     const brandingCbRef = useRef(onSchoolBrandingUpdated);
     brandingCbRef.current = onSchoolBrandingUpdated;
@@ -171,6 +180,19 @@ export function AdminDashboard({
     useEffect(() => {
         void loadBootstrap();
     }, [loadBootstrap]);
+
+    useEffect(() => {
+        return subscribeVaultKey<any>(scope, "bootstrap", (entry) => {
+            if (entry?.data) {
+                setData(entry.data);
+                if (entry.data?.school && brandingCbRef.current) {
+                    brandingCbRef.current(entry.data.school);
+                }
+            }
+        });
+    }, [scope]);
+
+    const { visitedIds } = useVisitedTabs(activeTab, scope);
 
     const stats = data?.stats || {};
     const studentsCount =
@@ -259,22 +281,6 @@ export function AdminDashboard({
         }
         : session;
 
-    const isUsersSection =
-        activeTab === "students" ||
-        activeTab === "teachers" ||
-        activeTab === "parents" ||
-        activeTab === "administrators";
-
-    const isAcademicsSection =
-        activeTab === "academics" ||
-        activeTab === "submissions" ||
-        activeTab === "report_sheets" ||
-        activeTab === "reports_grading" ||
-        activeTab === "comments";
-
-    const isBillsSettingsSection =
-        activeTab === "bills" || activeTab === "announcements" || activeTab === "settings";
-
     return (
         <UnifiedShellLayout
             session={sessionForShell}
@@ -307,9 +313,7 @@ export function AdminDashboard({
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading admin workspace...
-                </div>
+                <SectionSkeleton variant="overview" label="Loading Admin Workspace" />
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
@@ -318,7 +322,8 @@ export function AdminDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {activeTab === "overview" && (() => {
+                    <KeepAlivePanel id="overview" activeTab={activeTab} visitedIds={visitedIds}>
+                        {(() => {
                         const allStudents: any[] = data?.students || [];
                         const totalStudentsCount = stats.totalStudentsCount ?? allStudents.length ?? studentsCount;
                         const maleCount = allStudents.filter(
@@ -400,41 +405,29 @@ export function AdminDashboard({
                                 )}
 
                                 {/* Executive Hero Command Banner matching Web /admin */}
-                                <div className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#0b1224] shadow-sm p-6 md:p-8 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 ring-offset-white dark:border-slate-700 dark:ring-0 dark:ring-offset-0">
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                                        <div className="space-y-3 max-w-2xl">
-                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 dark:bg-sky-500/15 text-primary dark:text-sky-300 border border-primary/20 dark:border-sky-400/30 text-xs font-bold uppercase tracking-wider">
-                                                <ShieldCheck className="h-3.5 w-3.5" />
-                                                <span>{adminRoleTitle}</span>
+                                <PortalHeroHeader
+                                    badge={adminRoleTitle}
+                                    badgeIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                                    title={`Welcome back, ${adminDisplayName}`}
+                                    subtitle={`${schoolTitle} Command Center • Track academic operations, verify score submissions, and oversee CBT evaluations.`}
+                                    metaPills={
+                                        <>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
+                                                <Calendar className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                <span>Session: {data?.activeSession?.name || "Not Set"}</span>
                                             </div>
-                                            <div>
-                                                <h1 className="text-2xl md:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                                                    Welcome back, {adminDisplayName}
-                                                </h1>
-                                                <p className="text-slate-600 dark:text-slate-300 text-sm md:text-base mt-1.5 font-medium">
-                                                    {schoolTitle} Command Center • Track academic operations, verify score submissions, and oversee CBT evaluations.
-                                                </p>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
+                                                <Clock className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
+                                                <span>Term: {data?.activeTerm?.name || "Not Set"}</span>
                                             </div>
-
-                                            {/* Academic Cadence Badge Strip */}
-                                            <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-bold text-slate-700 dark:text-slate-200">
-                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
-                                                    <Calendar className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
-                                                    <span>Session: {data?.activeSession?.name || "Not Set"}</span>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs">
-                                                    <Clock className="h-3.5 w-3.5 text-primary dark:text-sky-400" />
-                                                    <span>Term: {data?.activeTerm?.name || "Not Set"}</span>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300 shadow-2xs">
-                                                    <GraduationCap className="h-3.5 w-3.5" />
-                                                    <span>Enrollment: {totalStudentsCount.toLocaleString()} Students</span>
-                                                </div>
+                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300 shadow-2xs">
+                                                <GraduationCap className="h-3.5 w-3.5" />
+                                                <span>Enrollment: {totalStudentsCount.toLocaleString()} Students</span>
                                             </div>
-                                        </div>
-
-                                        {/* Quick Hero CTA Buttons matching Web /admin */}
-                                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                                        </>
+                                    }
+                                    actions={
+                                        <>
                                             <button
                                                 type="button"
                                                 onClick={() => setActiveTab("students")}
@@ -465,9 +458,9 @@ export function AdminDashboard({
                                             >
                                                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
                                             </button>
-                                        </div>
-                                    </div>
-                                </div>
+                                        </>
+                                    }
+                                />
 
                                 {/* 6-Card High-Impact Executive KPIs matching Web /admin */}
                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
@@ -1024,63 +1017,65 @@ export function AdminDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {isUsersSection && (
-                        <AdminUsersWorkspace
-                            section={activeTab as "students" | "teachers" | "parents" | "administrators"}
-                            session={session}
-                            data={data}
-                            campusId={effectiveCampusId}
-                            onReloadBootstrap={() => loadBootstrap(true)}
-                            onNavigateSection={(tabId) => setActiveTab(tabId)}
-                            onOpenDocument={handleOpenDocument}
-                            onToast={showToast}
-                        />
+                    {(["students", "teachers", "parents", "administrators"] as const).map((tabKey) => (
+                        <KeepAlivePanel key={tabKey} id={tabKey} activeTab={activeTab} visitedIds={visitedIds}>
+                            <AdminUsersWorkspace
+                                section={tabKey}
+                                session={session}
+                                data={data}
+                                campusId={effectiveCampusId}
+                                onReloadBootstrap={() => loadBootstrap(true)}
+                                onNavigateSection={(tabId) => setActiveTab(tabId)}
+                                onOpenDocument={handleOpenDocument}
+                                onToast={showToast}
+                            />
+                        </KeepAlivePanel>
+                    ))}
+
+                    {(["academics", "submissions", "report_sheets", "reports_grading", "comments"] as const).map(
+                        (tabKey) => (
+                            <KeepAlivePanel key={tabKey} id={tabKey} activeTab={activeTab} visitedIds={visitedIds}>
+                                <AdminAcademicsWorkspace
+                                    section={tabKey}
+                                    session={session}
+                                    data={data}
+                                    campusId={effectiveCampusId}
+                                    onReloadBootstrap={() => loadBootstrap(true)}
+                                    onOpenDocument={handleOpenDocument}
+                                    onNavigateSection={(tabId) => setActiveTab(tabId)}
+                                    onToast={showToast}
+                                />
+                            </KeepAlivePanel>
+                        )
                     )}
 
-                    {isAcademicsSection && (
-                        <AdminAcademicsWorkspace
-                            section={
-                                activeTab as
-                                | "academics"
-                                | "submissions"
-                                | "report_sheets"
-                                | "reports_grading"
-                                | "comments"
-                            }
-                            session={session}
-                            data={data}
-                            campusId={effectiveCampusId}
-                            onReloadBootstrap={() => loadBootstrap(true)}
-                            onOpenDocument={handleOpenDocument}
-                            onNavigateSection={(tabId) => setActiveTab(tabId)}
-                            onToast={showToast}
-                        />
-                    )}
+                    {(["bills", "announcements", "settings"] as const).map((tabKey) => (
+                        <KeepAlivePanel key={tabKey} id={tabKey} activeTab={activeTab} visitedIds={visitedIds}>
+                            <AdminBillsAnnouncementsSettings
+                                section={tabKey}
+                                session={session}
+                                data={data}
+                                campusId={effectiveCampusId}
+                                onSchoolBrandingUpdated={onSchoolBrandingUpdated}
+                                onReloadBootstrap={() => loadBootstrap(true)}
+                                onOpenDocument={handleOpenDocument}
+                                onToast={showToast}
+                            />
+                        </KeepAlivePanel>
+                    ))}
 
-                    {isBillsSettingsSection && (
-                        <AdminBillsAnnouncementsSettings
-                            section={activeTab as "bills" | "announcements" | "settings"}
-                            session={session}
-                            data={data}
-                            campusId={effectiveCampusId}
-                            onSchoolBrandingUpdated={onSchoolBrandingUpdated}
-                            onReloadBootstrap={() => loadBootstrap(true)}
-                            onOpenDocument={handleOpenDocument}
-                            onToast={showToast}
-                        />
-                    )}
-
-                    {activeTab === "cbt" && (
+                    <KeepAlivePanel id="cbt" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppAssessmentHub
                             session={session}
                             campusId={effectiveCampusId}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "enotes" && (
+                    <KeepAlivePanel id="enotes" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppENotesManager
                             session={session}
                             mode="manage"
@@ -1089,9 +1084,9 @@ export function AdminDashboard({
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "broadsheet" && (
+                    <KeepAlivePanel id="broadsheet" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppBroadsheetView
                             session={session}
                             classes={data?.classes || []}
@@ -1099,16 +1094,17 @@ export function AdminDashboard({
                             campusId={effectiveCampusId}
                             onOpenDocument={handleOpenDocument}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "notifications" && (
+                    <KeepAlivePanel id="notifications" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppNotificationCenter
                             session={session}
                             campusId={effectiveCampusId}
                             onOpenDocument={handleOpenDocument}
                             onUnreadCountChanged={setUnreadNotifications}
+                            onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
-                    )}
+                    </KeepAlivePanel>
                 </div>
             )}
 

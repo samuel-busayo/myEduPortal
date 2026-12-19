@@ -29,29 +29,41 @@ export async function GET(req: Request) {
     const user = auth.context.user;
     const requestedSchoolId = auth.context.activeSchoolId || user.schoolId;
 
-    // Security check: PARENT can see linked children, STUDENT can see own, ADMIN/DIRECTOR/SUPERADMIN/TEACHER scoped to campus
+    // Security check: STUDENT can only inspect their own record
     if (user.role === "STUDENT" && user.studentProfileId !== studentId) {
         return portalJson({ error: "Forbidden" }, { status: 403 });
-    } else if (user.role === "PARENT") {
-        const parentProfile = await db.parentProfile.findUnique({
-            where: { userId: user.id },
-            include: { students: true },
-        });
-        const isLinkedChild = parentProfile?.students.some((s) => s.id === studentId);
-        if (!isLinkedChild) {
-            return portalJson({ error: "Forbidden" }, { status: 403 });
-        }
     }
 
     try {
-        const studentInfo = await db.studentProfile.findUnique({
-            where: { id: studentId },
-            include: {
-                class: true,
-                classArm: true,
-                user: { select: { name: true, email: true } },
-            },
-        });
+        // Wave 1: verify parent link (when applicable), publish status, session terms, and target student in parallel
+        const [parentLink, publishRow, allTerms, studentInfo] = await Promise.all([
+            user.role === "PARENT"
+                ? db.parentProfile.findFirst({
+                      where: { userId: user.id, students: { some: { id: studentId } } },
+                      select: { id: true },
+                  })
+                : Promise.resolve({ id: "non-parent" }),
+            db.studentReportStatus.findFirst({
+                where: { studentId, termId, sessionId },
+                select: { studentId: true, isPublished: true },
+            }),
+            db.academicTerm.findMany({
+                where: { sessionId },
+                orderBy: { startDate: "asc" },
+            }),
+            db.studentProfile.findUnique({
+                where: { id: studentId },
+                include: {
+                    class: true,
+                    classArm: true,
+                    user: { select: { name: true, email: true } },
+                },
+            }),
+        ]);
+
+        if (user.role === "PARENT" && !parentLink) {
+            return portalJson({ error: "Forbidden" }, { status: 403 });
+        }
 
         if (
             !studentInfo ||
@@ -60,18 +72,42 @@ export async function GET(req: Request) {
             return portalJson({ error: "Student not found" }, { status: 404 });
         }
 
+        const isPublished = Boolean(publishRow?.isPublished);
+        if ((user.role === "STUDENT" || user.role === "PARENT") && !isPublished) {
+            return portalJson(
+                { error: "This report card has not yet been published by your school." },
+                { status: 403 }
+            );
+        }
+
         const schoolId: string = studentInfo.schoolId;
         const classId = studentInfo.classId;
         const classArmId = studentInfo.classArmId;
 
-        const [allTerms, students, rawSubjects] = await Promise.all([
-            db.academicTerm.findMany({ where: { sessionId }, orderBy: { startDate: "asc" } }),
+        const termIndex = allTerms.findIndex((t) => t.id === termId);
+        const isThirdTerm = termIndex === 2;
+        const relevantTermIds = isThirdTerm
+            ? Array.from(new Set(allTerms.slice(0, 3).map((t) => t.id)))
+            : [termId];
+
+        // Wave 2: fetch class ranking cohort, scores, target student's report data, and school metadata in a single parallel batch
+        const [
+            classCohort,
+            rawSubjects,
+            allScores,
+            reportDataList,
+            armAttendance,
+            fallbackAttendance,
+            reportSettings,
+            allSchoolGradingSystems,
+            school,
+            activeSession,
+            activeCommentCategories,
+            subjectExclusions,
+        ] = await Promise.all([
             db.studentProfile.findMany({
                 where: { classId, status: "ACTIVE", schoolId },
-                include: {
-                    class: { select: { name: true } },
-                    classArm: { select: { name: true } },
-                },
+                select: { id: true, classArmId: true },
                 orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
             }),
             db.subject.findMany({
@@ -82,28 +118,6 @@ export async function GET(req: Request) {
                 },
                 orderBy: { name: "asc" },
             }),
-        ]);
-
-        const termIndex = allTerms.findIndex((t) => t.id === termId);
-        const isThirdTerm = termIndex === 2;
-        const relevantTermIds = isThirdTerm
-            ? Array.from(new Set(allTerms.slice(0, 3).map((t) => t.id)))
-            : [termId];
-
-        const [
-            allScores,
-            reportDataList,
-            armAttendance,
-            fallbackAttendance,
-            reportSettings,
-            allSchoolGradingSystems,
-            school,
-            activeTerm,
-            activeSession,
-            activeCommentCategories,
-            subjectExclusions,
-            publishStatuses,
-        ] = await Promise.all([
             db.score.findMany({
                 where: {
                     sessionId,
@@ -120,7 +134,7 @@ export async function GET(req: Request) {
                 },
             }),
             db.studentReportData.findMany({
-                where: { termId, sessionId, schoolId },
+                where: { studentId, termId, sessionId, schoolId },
             }),
             db.reportSheetSession.findFirst({
                 where: { classId, classArmId: classArmId ?? null, termId, sessionId, schoolId },
@@ -143,7 +157,6 @@ export async function GET(req: Request) {
                 where: { id: schoolId },
                 select: { name: true, logoUrl: true, themePrimary: true, themeSecondary: true },
             }),
-            db.academicTerm.findUnique({ where: { id: termId } }),
             db.academicSession.findUnique({ where: { id: sessionId } }),
             db.commentCategory.findMany({
                 where: { schoolId, isActive: true },
@@ -172,21 +185,13 @@ export async function GET(req: Request) {
                 where: { student: { classId, ...(classArmId ? { classArmId } : {}), schoolId } },
                 select: { studentId: true, subjectId: true },
             }),
-            db.studentReportStatus.findMany({
-                where: { termId, sessionId },
-                select: { studentId: true, isPublished: true },
-            }),
         ]);
 
-        const isPublished = publishStatuses.some(
-            (ps) => ps.studentId === studentId && ps.isPublished
-        );
-        if ((user.role === "STUDENT" || user.role === "PARENT") && !isPublished) {
-            return portalJson(
-                { error: "This report card has not yet been published by your school." },
-                { status: 403 }
-            );
-        }
+        const activeTerm = allTerms.find((t) => t.id === termId) ?? null;
+        const students = classCohort.some((s) => s.id === studentInfo.id)
+            ? classCohort.map((s) => (s.id === studentInfo.id ? studentInfo : s))
+            : [...classCohort, studentInfo];
+        const publishStatuses = publishRow ? [publishRow] : [];
 
         const defaultGs =
             allSchoolGradingSystems.find((g) => g.isDefault) ??

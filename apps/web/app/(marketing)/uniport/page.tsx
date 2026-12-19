@@ -16,6 +16,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
+import { CBT_RELEASE } from "@/lib/cbt-releases";
 import { MarketingNavbar } from "@/components/marketing/MarketingNavbar";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { SchoolSignInButton } from "@/components/marketing/SchoolSignInButton";
@@ -151,13 +152,12 @@ export default function UniPortDownloadPage() {
                 >
                   <div className="space-y-3">
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${
-                        item.accent === "primary"
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${item.accent === "primary"
                           ? "bg-primary text-white"
                           : item.accent === "secondary"
                             ? "bg-secondary text-slate-900"
                             : "bg-slate-100 text-primary"
-                      }`}
+                        }`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
@@ -226,10 +226,82 @@ export default function UniPortDownloadPage() {
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2.5">
               <ShieldCheck className="w-5 h-5 text-primary" />
-              <h3 className="text-base font-bold text-slate-900">Legacy CBT-Only Support</h3>
+              <h3 className="text-base font-bold text-slate-900">Standalone CBT → UniPort Transition</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Workstations already running standalone SchMgtPortal CBT v2.0.6 desktop/APK apps remain compatible alongside UniPort v{UNIPORT_RELEASE.version}.
+                Standalone SchMgtPortal CBT v{CBT_RELEASE.version} is the final standalone CBT build: it safely syncs pending offline scripts and transitions workstations to UniPort v{UNIPORT_RELEASE.version}, while the browser-based Web CBT Player continues seamlessly.
               </p>
+            </div>
+          </div>
+
+          {/* Release Notes, Code Signing & SHA-256 Verification */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Release Notes, Code Signing &amp; SHA-256 Verification
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Every UniPort v{UNIPORT_RELEASE.version} and CBT v{CBT_RELEASE.version} installer is digitally signed and integrity-verified during in-app updates.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <a
+                  href={UNIPORT_RELEASE.downloads.checksums}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  SHA256SUMS.txt
+                </a>
+                <a
+                  href={UNIPORT_RELEASE.downloads.certificate}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                >
+                  Publisher Cert (.CER)
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+                  What&apos;s New in SchMgt UniPort v{UNIPORT_RELEASE.version}
+                </h4>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600 list-disc pl-5">
+                  {UNIPORT_RELEASE.changelog.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Verified Binary Checksums (SHA-256)
+                </h4>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 font-mono text-[11px] text-slate-700 overflow-x-auto">
+                  <div>
+                    <span className="font-bold text-slate-900">UniPort x64 EXE:</span>{" "}
+                    <span>{UNIPORT_RELEASE.checksums.x64 || "Generated at build"}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900">UniPort x86 EXE:</span>{" "}
+                    <span>{UNIPORT_RELEASE.checksums.x86 || "Generated at build"}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900">UniPort Android APK:</span>{" "}
+                    <span>{UNIPORT_RELEASE.checksums.android || "Generated at build"}</span>
+                  </div>
+                  <div className="pt-1 border-t border-slate-200">
+                    <span className="font-bold text-slate-900">CBT v{CBT_RELEASE.version} x64 EXE:</span>{" "}
+                    <span>{CBT_RELEASE.checksums.x64Exe || "Generated at build"}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900">CBT v{CBT_RELEASE.version} Android APK:</span>{" "}
+                    <span>{CBT_RELEASE.checksums.android || "Generated at build"}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

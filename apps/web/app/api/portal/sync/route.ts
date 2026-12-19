@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { Prisma, prisma } from "@/lib/db";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -5,6 +6,9 @@ import {
     authenticatePortalApiRequest,
     VerifiedPortalApiContext,
 } from "@/lib/portal-token";
+import { handleUsersAdminAction } from "@/lib/portal-admin/users-handlers";
+import { handleAcademicsAdminAction } from "@/lib/portal-admin/academics-handlers";
+import { handleReportsBillsAdminAction } from "@/lib/portal-admin/reports-bills-handlers";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -17,6 +21,7 @@ interface IncomingMutation {
     campusId?: string;
     activeClassId?: string;
     clientCreatedAt?: number;
+    clientTempId?: string;
 }
 
 type MutationResult = {
@@ -25,6 +30,43 @@ type MutationResult = {
     error?: string;
     result?: unknown;
 };
+
+function replaceTempIdsDeep<T>(value: T, replacements: Map<string, string>): T {
+    if (!replacements.size || value === null || value === undefined) return value;
+    if (typeof value === "string") {
+        return (replacements.get(value) ?? value) as unknown as T;
+    }
+    if (Array.isArray(value)) {
+        return value.map((item) => replaceTempIdsDeep(item, replacements)) as unknown as T;
+    }
+    if (typeof value === "object") {
+        const out: Record<string, any> = {};
+        for (const [k, v] of Object.entries(value as Record<string, any>)) {
+            out[k] = replaceTempIdsDeep(v, replacements);
+        }
+        return out as T;
+    }
+    return value;
+}
+
+function extractCanonicalId(data: any): string | undefined {
+    if (!data || typeof data !== "object") return undefined;
+    return (
+        data.id ||
+        data.exam?.id ||
+        data.question?.id ||
+        data.student?.id ||
+        data.teacher?.id ||
+        data.campus?.id ||
+        data.bill?.id ||
+        data.announcement?.id ||
+        data.category?.id ||
+        data.template?.id ||
+        data.system?.id ||
+        data.submission?.id ||
+        (Array.isArray(data.notes) ? data.notes[0]?.id : undefined)
+    );
+}
 
 async function verifyTeacherSubjectAccess(
     tx: Prisma.TransactionClient,
@@ -368,6 +410,23 @@ async function applyMutationInTx(
                 where: { id: student.userId },
                 data: { name: `${firstName} ${lastName}`.trim() },
             });
+            let uploadedPhotoUrl: string | undefined;
+            if (typeof p.passportPhoto === "string" && p.passportPhoto.startsWith("data:image/")) {
+                const { storeFileAsset } = await import("@/lib/file-asset-storage");
+                const parts = p.passportPhoto.split(",");
+                const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
+                const buf = Buffer.from(parts[1] || "", "base64");
+                if (buf.byteLength <= 2 * 1024 * 1024) {
+                    const stored = await storeFileAsset({
+                        buffer: buf,
+                        fileName: `passport-${student.id}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
+                        mimeType,
+                        schoolFolder: schoolId,
+                        subFolder: "passports",
+                    });
+                    uploadedPhotoUrl = stored.fileUrl;
+                }
+            }
             const updated = await tx.studentProfile.update({
                 where: { id: student.id },
                 data: {
@@ -381,8 +440,9 @@ async function applyMutationInTx(
                     parentEmail: p.parentEmail ? String(p.parentEmail).trim() : null,
                     parentAddress: p.parentAddress ? String(p.parentAddress).trim() : null,
                     address: p.address ? String(p.address).trim() : null,
+                    ...(uploadedPhotoUrl ? { passportPhoto: uploadedPhotoUrl } : {}),
                 },
-                select: { id: true, firstName: true, lastName: true },
+                select: { id: true, firstName: true, lastName: true, passportPhoto: true },
             });
             return updated;
         }
@@ -628,6 +688,71 @@ async function applyMutationInTx(
                 data: { status: normalizedStatus },
             });
             return { id: updated.id, status: updated.status };
+        }
+
+        case "SCORE_SUBMISSION_BULK_STATUS": {
+            if (role !== "ADMIN" && role !== "DIRECTOR") {
+                throw new Error("Admin or Director privilege required");
+            }
+            const rawItems: any[] = Array.isArray(p.items) ? p.items : [];
+            const rawStatus = String(p.status || "APPROVED").toUpperCase();
+            const normalizedStatus = rawStatus === "REJECTED" ? "DRAFT" : rawStatus;
+            if (!["APPROVED", "PENDING", "DRAFT"].includes(normalizedStatus)) {
+                throw new Error("Invalid bulk score submission status");
+            }
+            let updatedCount = 0;
+            for (const entry of rawItems) {
+                const subId = String(entry?.id || "").trim();
+                if (!subId) continue;
+                if (entry?.isMock) {
+                    const ex = await tx.mockSubmission.findFirst({
+                        where: { id: subId, schoolId },
+                        select: { id: true },
+                    });
+                    if (ex) {
+                        await tx.mockSubmission.update({
+                            where: { id: ex.id },
+                            data: { status: normalizedStatus },
+                        });
+                        updatedCount += 1;
+                    }
+                } else {
+                    const ex = await tx.scoreSubmission.findFirst({
+                        where: { id: subId, schoolId },
+                        select: { id: true },
+                    });
+                    if (ex) {
+                        await tx.scoreSubmission.update({
+                            where: { id: ex.id },
+                            data: { status: normalizedStatus },
+                        });
+                        updatedCount += 1;
+                    }
+                }
+            }
+            return { updatedCount, status: normalizedStatus };
+        }
+
+        case "REPORT_BULK_PUBLISH_TOGGLE": {
+            if (role !== "ADMIN" && role !== "DIRECTOR") {
+                throw new Error("Admin or Director privilege required");
+            }
+            const studentIds: string[] = Array.isArray(p.studentIds) ? p.studentIds : [];
+            const { termId, sessionId, isPublished } = p;
+            if (!termId || !sessionId || typeof isPublished !== "boolean") {
+                throw new Error("Missing REPORT_BULK_PUBLISH_TOGGLE parameters");
+            }
+            let updatedCount = 0;
+            for (const studentId of studentIds) {
+                await verifyStudentInScope(tx, schoolId, studentId);
+                await tx.studentReportStatus.upsert({
+                    where: { studentId_termId_sessionId: { studentId, termId, sessionId } },
+                    update: { isPublished },
+                    create: { studentId, termId, sessionId, isPublished },
+                });
+                updatedCount += 1;
+            }
+            return { updatedCount, isPublished };
         }
 
         case "TERMLY_REPORT_STATUS": {
@@ -887,10 +1012,251 @@ async function applyMutationInTx(
     }
 }
 
+const TX_ACTIONS = new Set([
+    "SCORE_SAVE",
+    "SCORE_BULK_SAVE",
+    "SCORE_SUBMIT",
+    "MOCK_SCORE_SAVE",
+    "MOCK_SUBMIT",
+    "STUDENT_BIODATA_UPDATE",
+    "SUBJECT_EXCLUSION_TOGGLE",
+    "REPORT_DAYS_OPENED",
+    "STUDENT_REPORT_DATA_UPSERT",
+    "CUSTOM_LOOKUP_ADD",
+    "TERMLY_REPORT_SUBMIT",
+    "SCORE_SUBMISSION_STATUS",
+    "SCORE_SUBMISSION_BULK_STATUS",
+    "TERMLY_REPORT_STATUS",
+    "REPORT_PUBLISH_TOGGLE",
+    "REPORT_BULK_PUBLISH_TOGGLE",
+    "BILL_UPSERT",
+    "STUDENT_ADMIN_UPDATE",
+    "GRADING_SETTINGS_SAVE",
+]);
+
+function buildInternalHeaders(
+    sourceHeaders: Headers,
+    campusId?: string | null,
+    activeClassId?: string | null
+): Headers {
+    const h = new Headers();
+    const authHeader = sourceHeaders.get("authorization");
+    if (authHeader) h.set("authorization", authHeader);
+    h.set("content-type", "application/json");
+    if (campusId) h.set("x-portal-campus-id", campusId);
+    if (activeClassId) h.set("x-active-class-id", activeClassId);
+    return h;
+}
+
+async function unwrapRouteResponse(res: Response): Promise<any> {
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(json?.error || json?.message || `Sync failed (HTTP ${res.status})`);
+    }
+    return json;
+}
+
+async function executeExtendedMutation(
+    baseUrl: string,
+    sourceHeaders: Headers,
+    context: VerifiedPortalApiContext,
+    schoolId: string | null,
+    item: IncomingMutation
+): Promise<unknown> {
+    const role = context.user.role;
+    const action = item.action.toUpperCase();
+    const p = item.payload || {};
+    const headers = buildInternalHeaders(sourceHeaders, item.campusId || schoolId, item.activeClassId);
+
+    const makeReq = (method: string, bodyObj?: any, urlOverride?: string) =>
+        new Request(urlOverride || baseUrl, {
+            method,
+            headers,
+            ...(bodyObj !== undefined ? { body: JSON.stringify(bodyObj) } : {}),
+        });
+
+    const makeNextReq = (method: string, bodyObj?: any, urlOverride?: string) =>
+        new NextRequest(urlOverride || baseUrl, {
+            method,
+            headers,
+            ...(bodyObj !== undefined ? { body: JSON.stringify(bodyObj) } : {}),
+        });
+
+    // 1. Notifications & Parent Messages & Profile
+    if (action === "NOTIFICATION_MARK_READ" || action === "NOTIFICATION_MARK_ALL_READ") {
+        const mod = await import("../notifications/route");
+        return unwrapRouteResponse(
+            await mod.POST(makeReq("POST", action === "NOTIFICATION_MARK_ALL_READ" ? { markAll: true } : p))
+        );
+    }
+    if (action === "PARENT_MESSAGE_READ") {
+        const mod = await import("../parent/messages/read/route");
+        return unwrapRouteResponse(await mod.POST(makeReq("POST", p)));
+    }
+    if (action === "PROFILE_NAME_UPDATE") {
+        const mod = await import("../profile/route");
+        const safeProfilePayload = {
+            name: p.name,
+            ...(p.roleTitle !== undefined ? { roleTitle: p.roleTitle } : {}),
+        };
+        return unwrapRouteResponse(await mod.PATCH(makeReq("PATCH", safeProfilePayload)));
+    }
+
+    // 2. CBT Assessment Hub actions
+    if (action.startsWith("CBT_")) {
+        if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
+            throw new Error("Unauthorized for CBT assessment mutation");
+        }
+        const subAction = action === "CBT_ACTION" ? String(p.action || "").toUpperCase() : action.replace(/^CBT_/, "");
+        const mod = await import("../cbt/actions/route");
+        return unwrapRouteResponse(
+            await mod.POST(
+                makeReq("POST", {
+                    ...p,
+                    action: subAction,
+                    campusId: item.campusId || p.campusId || schoolId,
+                })
+            )
+        );
+    }
+
+    // 3. E-Notes
+    if (action === "ENOTE_CREATE") {
+        if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
+            throw new Error("Unauthorized to upload E-Notes");
+        }
+        const mod = await import("../../enotes/route");
+        return unwrapRouteResponse(
+            await mod.POST(
+                makeNextReq("POST", {
+                    ...p,
+                    campusId: item.campusId || p.campusId || schoolId,
+                })
+            )
+        );
+    }
+    if (action === "ENOTE_DELETE") {
+        if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
+            throw new Error("Unauthorized to delete E-Notes");
+        }
+        const noteId = String(p.noteId || p.id || "").trim();
+        if (!noteId) throw new Error("Missing noteId for ENOTE_DELETE");
+        const mod = await import("../../enotes/[noteId]/route");
+        return unwrapRouteResponse(
+            await mod.DELETE(makeNextReq("DELETE"), {
+                params: Promise.resolve({ noteId }),
+            })
+        );
+    }
+
+    // 4. School Settings
+    if (action === "SCHOOL_SETTINGS_UPDATE") {
+        if (role !== "ADMIN" && role !== "DIRECTOR") {
+            throw new Error("Admin or Director privilege required");
+        }
+        const mod = await import("../admin/school/route");
+        return unwrapRouteResponse(
+            await mod.PATCH(
+                makeReq("PATCH", {
+                    ...p,
+                    campusId: item.campusId || p.campusId || schoolId,
+                })
+            )
+        );
+    }
+
+    // 5. Grading Systems CRUD
+    if (action === "GRADING_SYSTEM_CREATE") {
+        if (role !== "ADMIN" && role !== "DIRECTOR") {
+            throw new Error("Admin or Director privilege required");
+        }
+        const mod = await import("../../admin/reports/grading-systems/route");
+        return unwrapRouteResponse(await mod.POST(makeNextReq("POST", p)));
+    }
+    if (
+        action === "GRADING_SYSTEM_UPDATE" ||
+        action === "GRADING_SYSTEM_SET_DEFAULT" ||
+        action === "GRADING_SYSTEM_DELETE"
+    ) {
+        if (role !== "ADMIN" && role !== "DIRECTOR") {
+            throw new Error("Admin or Director privilege required");
+        }
+        const sysId = String(p.gradingSystemId || p.id || "").trim();
+        if (!sysId) throw new Error("Missing grading system id");
+        const mod = await import("../../admin/reports/grading-systems/[id]/route");
+        const ctxParams = { params: Promise.resolve({ id: sysId }) };
+        if (action === "GRADING_SYSTEM_UPDATE") {
+            return unwrapRouteResponse(await mod.PUT(makeNextReq("PUT", p), ctxParams));
+        }
+        if (action === "GRADING_SYSTEM_SET_DEFAULT") {
+            return unwrapRouteResponse(await mod.PATCH(makeNextReq("PATCH", p), ctxParams));
+        }
+        return unwrapRouteResponse(await mod.DELETE(makeNextReq("DELETE"), ctxParams));
+    }
+
+    // 6. Director Actions
+    if (action === "DIRECTOR_CAMPUS_CREATE") {
+        if (role !== "DIRECTOR") throw new Error("Director privilege required");
+        const mod = await import("../director/campuses/route");
+        return unwrapRouteResponse(await mod.POST(makeReq("POST", p)));
+    }
+    if (action === "DIRECTOR_CAMPUS_TOGGLE" || action === "DIRECTOR_ADMIN_DECISION") {
+        if (role !== "DIRECTOR") throw new Error("Director privilege required");
+        const mod = await import("../director/campuses/route");
+        const patchBody =
+            action === "DIRECTOR_CAMPUS_TOGGLE"
+                ? { ...p, action: "TOGGLE_CAMPUS_STATUS" }
+                : p;
+        return unwrapRouteResponse(await mod.PATCH(makeReq("PATCH", patchBody)));
+    }
+    if (action.startsWith("DIRECTOR_")) {
+        if (role !== "DIRECTOR") throw new Error("Director privilege required");
+        const rawDirAction = action.replace(/^DIRECTOR_/, "");
+        const dirAction =
+            rawDirAction === "ANNOUNCEMENT_CREATE"
+                ? "SEND_ANNOUNCEMENT"
+                : rawDirAction === "ANNOUNCEMENT_DELETE"
+                  ? "DELETE_ANNOUNCEMENT"
+                  : rawDirAction;
+        const mod = await import("../director/actions/route");
+        return unwrapRouteResponse(
+            await mod.POST(makeReq("POST", { ...p, action: dirAction }))
+        );
+    }
+
+    // 7. Full Admin Actions Suite (Students, Teachers, Parents, Admins, Academics, Comments, Bills batches, Announcements)
+    if (role === "ADMIN" || role === "DIRECTOR") {
+        if (!schoolId) {
+            throw new Error("No active campus schoolId bound for admin action");
+        }
+        const adminAction =
+            action === "ADMIN_ACTION" ? String(p.action || p.adminAction || "").toUpperCase() : action;
+        const adminCtx = {
+            schoolId,
+            userId: context.user.id,
+            userName: context.user.name,
+            role,
+        };
+        const outcome =
+            (await handleUsersAdminAction(adminAction, { campusId: schoolId, ...p }, adminCtx)) ??
+            (await handleAcademicsAdminAction(adminAction, { campusId: schoolId, ...p }, adminCtx)) ??
+            (await handleReportsBillsAdminAction(adminAction, { campusId: schoolId, ...p }, adminCtx));
+
+        if (outcome) {
+            if ((outcome.status ?? 200) >= 400) {
+                throw new Error(outcome.payload?.error || `Admin action failed (${adminAction})`);
+            }
+            return outcome.payload;
+        }
+    }
+
+    throw new Error(`Unsupported offline mutation action: ${item.action}`);
+}
+
 /**
  * POST /api/portal/sync
  * Executes FIFO queued offline mutations from SchMgt UniPort atomically with
- * strict PortalSyncReceipt idempotency so reconnections never double-apply changes.
+ * strict PortalSyncReceipt idempotency & Temp-ID dependency resolution across batches.
  */
 export async function POST(req: Request) {
     try {
@@ -905,18 +1271,42 @@ export async function POST(req: Request) {
 
         const headerAuth = await authenticatePortalApiRequest(
             req,
-            ["DIRECTOR", "ADMIN", "TEACHER"],
+            ["DIRECTOR", "ADMIN", "TEACHER", "STUDENT", "PARENT"],
             body?.campusId || mutations[0]?.campusId
         );
         if (!headerAuth.ok) {
             return portalJson({ error: headerAuth.error }, { status: headerAuth.status });
         }
 
+        // Seed Temp-ID resolution map from recent PortalSyncReceipts for multi-batch continuity
+        const batchTempIdMap = new Map<string, string>();
+        try {
+            const recentReceipts = await prisma.portalSyncReceipt.findMany({
+                where: { userId: headerAuth.context.user.id },
+                orderBy: { createdAt: "desc" },
+                take: 60,
+                select: { resultJson: true },
+            });
+            for (const rec of recentReceipts) {
+                if (!rec.resultJson) continue;
+                try {
+                    const parsed = JSON.parse(rec.resultJson);
+                    if (parsed?.__clientTempId && parsed?.id) {
+                        batchTempIdMap.set(String(parsed.__clientTempId), String(parsed.id));
+                    }
+                } catch {
+                    // Ignore malformed receipt JSON
+                }
+            }
+        } catch {
+            // Non-blocking
+        }
+
         const results: MutationResult[] = [];
 
-        for (const item of mutations) {
-            const mutationId = String(item?.mutationId || "").trim();
-            const action = String(item?.action || "").trim();
+        for (const rawItem of mutations) {
+            const mutationId = String(rawItem?.mutationId || "").trim();
+            const action = String(rawItem?.action || "").trim();
             if (!mutationId || !action) {
                 results.push({
                     mutationId: mutationId || "unknown",
@@ -926,13 +1316,21 @@ export async function POST(req: Request) {
                 continue;
             }
 
-            // Re-resolve schoolId if item specifies a campusId (e.g. Director working across campuses)
+            const resolvedPayload =
+                batchTempIdMap.size > 0
+                    ? replaceTempIdsDeep(rawItem.payload || {}, batchTempIdMap)
+                    : rawItem.payload || {};
+            const item: IncomingMutation = {
+                ...rawItem,
+                payload: resolvedPayload,
+            };
+
             let itemContext = headerAuth.context;
             let effectiveSchoolId = headerAuth.context.activeSchoolId;
             if (item.campusId && item.campusId !== effectiveSchoolId) {
                 const reAuth = await authenticatePortalApiRequest(
                     req,
-                    ["DIRECTOR", "ADMIN", "TEACHER"],
+                    ["DIRECTOR", "ADMIN", "TEACHER", "STUDENT", "PARENT"],
                     item.campusId
                 );
                 if (!reAuth.ok) {
@@ -947,59 +1345,140 @@ export async function POST(req: Request) {
                 effectiveSchoolId = reAuth.context.activeSchoolId;
             }
 
-            if (!effectiveSchoolId) {
-                results.push({
-                    mutationId,
-                    status: "FAILED",
-                    error: "No active campus schoolId bound for mutation",
-                });
-                continue;
-            }
+            const receiptSchoolId =
+                effectiveSchoolId ||
+                itemContext.user.schoolId ||
+                itemContext.user.groupId ||
+                "global";
 
             try {
-                const outcome = await prisma.$transaction(async (tx) => {
-                    const existingReceipt = await tx.portalSyncReceipt.findUnique({
+                if (TX_ACTIONS.has(action.toUpperCase())) {
+                    if (!effectiveSchoolId) {
+                        throw new Error("No active campus schoolId bound for mutation");
+                    }
+                    const outcome = await prisma.$transaction(async (tx) => {
+                        const existingReceipt = await tx.portalSyncReceipt.findUnique({
+                            where: { mutationId },
+                        });
+                        if (existingReceipt) {
+                            return {
+                                status: "ALREADY_APPLIED" as const,
+                                result: existingReceipt.resultJson
+                                    ? JSON.parse(existingReceipt.resultJson)
+                                    : null,
+                            };
+                        }
+
+                        const rawResult = await applyMutationInTx(
+                            tx,
+                            itemContext,
+                            effectiveSchoolId!,
+                            item
+                        );
+                        const canonicalId = extractCanonicalId(rawResult);
+                        const resultWithTemp =
+                            item.clientTempId && canonicalId
+                                ? {
+                                      ...(typeof rawResult === "object" && rawResult !== null
+                                          ? rawResult
+                                          : {}),
+                                      id: canonicalId,
+                                      __clientTempId: item.clientTempId,
+                                  }
+                                : rawResult;
+
+                        await tx.portalSyncReceipt.create({
+                            data: {
+                                mutationId,
+                                userId: itemContext.user.id,
+                                schoolId: receiptSchoolId,
+                                action,
+                                status: "APPLIED",
+                                resultJson:
+                                    resultWithTemp === undefined
+                                        ? null
+                                        : JSON.stringify(resultWithTemp),
+                            },
+                        });
+
+                        return {
+                            status: "APPLIED" as const,
+                            result: resultWithTemp,
+                            canonicalId,
+                        };
+                    });
+
+                    if (item.clientTempId && outcome.canonicalId) {
+                        batchTempIdMap.set(item.clientTempId, outcome.canonicalId);
+                    }
+
+                    results.push({
+                        mutationId,
+                        status: outcome.status,
+                        result: outcome.result,
+                    });
+                } else {
+                    const existingReceipt = await prisma.portalSyncReceipt.findUnique({
                         where: { mutationId },
                     });
                     if (existingReceipt) {
-                        return {
-                            status: "ALREADY_APPLIED" as const,
-                            result: existingReceipt.resultJson
-                                ? JSON.parse(existingReceipt.resultJson)
-                                : null,
-                        };
+                        const parsed = existingReceipt.resultJson
+                            ? JSON.parse(existingReceipt.resultJson)
+                            : null;
+                        if (parsed?.__clientTempId && parsed?.id) {
+                            batchTempIdMap.set(String(parsed.__clientTempId), String(parsed.id));
+                        }
+                        results.push({
+                            mutationId,
+                            status: "ALREADY_APPLIED",
+                            result: parsed,
+                        });
+                        continue;
                     }
 
-                    const resultData = await applyMutationInTx(
-                        tx,
+                    const rawResult = await executeExtendedMutation(
+                        req.url,
+                        req.headers,
                         itemContext,
-                        effectiveSchoolId!,
+                        effectiveSchoolId,
                         item
                     );
+                    const canonicalId = extractCanonicalId(rawResult);
+                    if (item.clientTempId && canonicalId) {
+                        batchTempIdMap.set(item.clientTempId, canonicalId);
+                    }
 
-                    await tx.portalSyncReceipt.create({
+                    const resultWithTemp =
+                        item.clientTempId && canonicalId
+                            ? {
+                                  ...(typeof rawResult === "object" && rawResult !== null
+                                      ? rawResult
+                                      : {}),
+                                  id: canonicalId,
+                                  __clientTempId: item.clientTempId,
+                              }
+                            : rawResult;
+
+                    await prisma.portalSyncReceipt.create({
                         data: {
                             mutationId,
                             userId: itemContext.user.id,
-                            schoolId: effectiveSchoolId!,
+                            schoolId: receiptSchoolId,
                             action,
                             status: "APPLIED",
                             resultJson:
-                                resultData === undefined ? null : JSON.stringify(resultData),
+                                resultWithTemp === undefined
+                                    ? null
+                                    : JSON.stringify(resultWithTemp),
                         },
                     });
 
-                    return {
-                        status: "APPLIED" as const,
-                        result: resultData,
-                    };
-                });
-
-                results.push({
-                    mutationId,
-                    status: outcome.status,
-                    result: outcome.result,
-                });
+                    results.push({
+                        mutationId,
+                        status: "APPLIED",
+                        result: resultWithTemp,
+                    });
+                }
             } catch (err: any) {
                 results.push({
                     mutationId,

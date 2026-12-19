@@ -9,7 +9,6 @@ import {
     Calendar,
     CheckCircle2,
     Clock,
-    Download,
     Eye,
     FileText,
     FlaskConical,
@@ -19,7 +18,6 @@ import {
     Lock,
     Monitor,
     Play,
-    Printer,
     Search,
     Sparkles,
     X,
@@ -32,14 +30,18 @@ import {
     resolveAssessmentCategory,
 } from "../../lib/cbtUtils";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
-import { portalFetch, portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
+import { subscribeVaultKey } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentViewer";
-import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { PortalHeroHeader } from "../shared/PortalHeroHeader";
+import { SectionSkeleton } from "../shared/SectionSkeleton";
+import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
+import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 
 interface StudentPortalDashboardProps {
     session: PortalSessionState;
@@ -63,6 +65,15 @@ export function StudentPortalDashboard({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
+    const [notifUnread, setNotifUnread] = useState<number>(0);
+
+    useEffect(() => {
+        return subscribeUniPortNotifications((snap) => {
+            if (snap.lastSyncedAt !== null) {
+                setNotifUnread(snap.unreadCount);
+            }
+        });
+    }, []);
 
     // CBT Hub state (matching Web /student/cbt)
     const [cbtSubTab, setCbtSubTab] = useState<"TEST_EXAM" | "ASSIGNMENT">("TEST_EXAM");
@@ -85,7 +96,8 @@ export function StudentPortalDashboard({
     const [reportStatusFilter, setReportStatusFilter] = useState<"ALL" | "PUBLISHED" | "PENDING">("ALL");
     const [reportSearch, setReportSearch] = useState("");
     const [previewReport, setPreviewReport] = useState<any | null>(null);
-    const [loadingPreview, setLoadingPreview] = useState(false);
+    const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null);
+    const reportPreviewCacheRef = useRef<Map<string, any>>(new Map());
 
     const [viewerDoc, setViewerDoc] = useState<DocumentViewerItem | null>(null);
     const [viewerFetchFn, setViewerFetchFn] = useState<(() => Promise<Blob>) | undefined>(
@@ -132,6 +144,26 @@ export function StudentPortalDashboard({
         void loadBootstrap();
     }, [loadBootstrap]);
 
+    const { visitedIds } = useVisitedTabs(activeTab, scope);
+
+    useEffect(() => {
+        const unsubBoot = subscribeVaultKey<any>(scope, "bootstrap", (entry) => {
+            if (entry?.data) {
+                setData(entry.data);
+                if (entry.data?.school && brandingCbRef.current) {
+                    brandingCbRef.current(entry.data.school);
+                }
+            }
+        });
+        const unsubAssess = subscribeVaultKey<any>(scope, "assessments", (entry) => {
+            if (entry?.data) setCbtData(entry.data);
+        });
+        return () => {
+            unsubBoot();
+            unsubAssess();
+        };
+    }, [scope]);
+
     const loadAssessments = useCallback(async () => {
         setCbtLoading(true);
         try {
@@ -175,10 +207,13 @@ export function StudentPortalDashboard({
     const handleInspectScript = async (submissionId: string) => {
         setLoadingScript(true);
         try {
-            const res = await portalFetch<any>(PORTAL_ENDPOINTS.STUDENT_ASSESSMENTS(submissionId), {
-                token: session.token,
-            });
-            setScriptModal(res?.submission || null);
+            const res = await portalFetchWithVault<any>(
+                scope,
+                `script:${submissionId}`,
+                PORTAL_ENDPOINTS.STUDENT_ASSESSMENTS(submissionId),
+                { token: session.token }
+            );
+            setScriptModal(res?.data?.submission || null);
         } catch (err: any) {
             showToast(err?.message || "Unable to load script details right now.");
         } finally {
@@ -188,50 +223,30 @@ export function StudentPortalDashboard({
 
     const handlePreviewReportInline = async (rep: any) => {
         if (!student?.id) return;
-        setLoadingPreview(true);
+        const cacheKey = `${student.id}:${rep.sessionId}:${rep.termId}`;
+        const cached = reportPreviewCacheRef.current.get(cacheKey);
+        if (cached) {
+            setPreviewReport(cached);
+            return;
+        }
+        setLoadingPreviewId(rep.id || `${rep.sessionId}:${rep.termId}`);
         try {
             const compiled = await portalFetchWithVault<any>(
                 scope,
                 `report:${rep.sessionId}:${rep.termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(student.id, rep.termId, rep.sessionId),
-                { token: session.token }
+                ENDPOINTS.STUDENT_REPORT_DETAILS(student.id, rep.termId, rep.sessionId, student.schoolId),
+                { token: session.token, campusId: student.schoolId },
+                (fresh) => {
+                    reportPreviewCacheRef.current.set(cacheKey, fresh);
+                }
             );
+            reportPreviewCacheRef.current.set(cacheKey, compiled.data);
             setPreviewReport(compiled.data);
         } catch (err: any) {
             showToast(err?.message || "Failed to load report card details.");
         } finally {
-            setLoadingPreview(false);
+            setLoadingPreviewId(null);
         }
-    };
-
-    const handleOpenReportPdf = (rep: any, autoDownload = false) => {
-        if (!student?.id) return;
-        const label = `${rep.term?.name || "Term"}_${rep.session?.name || "Session"}`;
-        if (autoDownload) armNextPreviewAutoSave();
-
-        setViewerFetchFn(() => async () => {
-            const compiled = await portalFetchWithVault<any>(
-                scope,
-                `report:${rep.sessionId}:${rep.termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(student.id, rep.termId, rep.sessionId),
-                { token: session.token }
-            );
-            return portalFetchBlob(ENDPOINTS.EXPORT_REPORT_PDF(), {
-                method: "POST",
-                token: session.token,
-                body: JSON.stringify({
-                    report: compiled.data,
-                    filename: `${student.firstName}_${student.lastName}_${label}_Report.pdf`,
-                }),
-            });
-        });
-
-        setViewerDoc({
-            title: `${rep.term?.name || ""} Report Card`,
-            subtitle: `${rep.session?.name || ""} • ${student.admissionNumber}`,
-            filename: `${student.firstName}_${student.lastName}_Report.pdf`,
-            mimeType: "application/pdf",
-        });
     };
 
     // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx` NAV_ITEMS.student)
@@ -260,7 +275,7 @@ export function StudentPortalDashboard({
                 {
                     id: "notifications",
                     label: "Notifications",
-                    badge: announcements.length || undefined,
+                    badge: notifUnread || undefined,
                 },
             ],
         },
@@ -346,7 +361,7 @@ export function StudentPortalDashboard({
             navItems={navItems}
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            unreadNotificationsCount={announcements.length}
+            unreadNotificationsCount={notifUnread || announcements.length}
             onOpenNotifications={() => setActiveTab("notifications")}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -358,10 +373,7 @@ export function StudentPortalDashboard({
             )}
 
             {loading && !data ? (
-                <div className="flex items-center justify-center py-20 gap-3 text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Loading Student Portal...</span>
-                </div>
+                <SectionSkeleton variant="overview" label="Loading Student Portal" />
             ) : error && !data ? (
                 <WorkspaceErrorState
                     message={error}
@@ -370,7 +382,8 @@ export function StudentPortalDashboard({
                 />
             ) : (
                 <div className="space-y-6">
-                    {activeTab === "overview" && (() => {
+                    <KeepAlivePanel id="overview" activeTab={activeTab} visitedIds={visitedIds}>
+                        {(() => {
                         const hour = new Date().getHours();
                         const timeGreeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
                         const assignmentsList = examsSummary.filter((e) =>
@@ -389,68 +402,53 @@ export function StudentPortalDashboard({
                         return (
                             <div className="space-y-6">
                                 {/* Web-Parity Greeting Hero */}
-                                <div className="rounded-3xl border-2 border-primary bg-white dark:bg-[#0b1224] dark:border-slate-700 p-5 sm:p-7 space-y-5 shadow-sm">
-                                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-sky-500/15 dark:text-sky-300 text-[11px] font-bold uppercase tracking-wider border border-primary/20 dark:border-sky-400/30">
-                                            <BadgeCheck className="w-3.5 h-3.5" /> Official Student Portal
-                                        </span>
+                                <PortalHeroHeader
+                                    badge="Official Student Portal"
+                                    badgeIcon={<BadgeCheck className="w-3.5 h-3.5" />}
+                                    topRight={
                                         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold">
                                             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                             Academic Status: Active
                                         </span>
-                                    </div>
-
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="relative shrink-0">
-                                                <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary dark:bg-sky-500/15 dark:text-sky-300 flex items-center justify-center font-black text-xl overflow-hidden border-2 border-primary/20 dark:border-sky-400/30">
-                                                    {student?.passportPhoto ? (
-                                                        <img
-                                                            src={resolvePortalAssetUrl(student.passportPhoto) || student.passportPhoto}
-                                                            alt={student.firstName}
-                                                            className="w-full h-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        `${student?.firstName?.[0] || "S"}${student?.lastName?.[0] || "T"}`
-                                                    )}
-                                                </div>
-                                                <span className="absolute -bottom-1.5 -right-1.5 h-7 w-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm border-2 border-white dark:border-[#0b1224]">
-                                                    <GraduationCap className="w-3.5 h-3.5" />
-                                                </span>
+                                    }
+                                    avatarSlot={
+                                        <div className="relative">
+                                            <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary dark:bg-sky-500/15 dark:text-sky-300 flex items-center justify-center font-black text-xl overflow-hidden border-2 border-primary/20 dark:border-sky-400/30">
+                                                {student?.passportPhoto ? (
+                                                    <img
+                                                        src={resolvePortalAssetUrl(student.passportPhoto) || student.passportPhoto}
+                                                        alt={student.firstName}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    `${student?.firstName?.[0] || "S"}${student?.lastName?.[0] || "T"}`
+                                                )}
                                             </div>
-                                            <div>
-                                                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                                                    Welcome
-                                                </span>
-                                                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                                                    Good {timeGreeting},{" "}
-                                                    <span className="text-primary dark:text-sky-300">
-                                                        {student?.firstName || session.user.name}
-                                                    </span>
-                                                    !
-                                                </h2>
-                                                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                                                    Welcome to your learning workspace at{" "}
-                                                    <strong className="text-slate-800 dark:text-slate-200">
-                                                        {data?.school?.name || session.school?.schoolName || "your school"}
-                                                    </strong>
-                                                    .
-                                                </p>
-                                            </div>
+                                            <span className="absolute -bottom-1.5 -right-1.5 h-7 w-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm border-2 border-white dark:border-[#0b1224]">
+                                                <GraduationCap className="w-3.5 h-3.5" />
+                                            </span>
                                         </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={onEnterExamRoom}
-                                            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-black inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95 shrink-0"
-                                        >
-                                            <Play className="w-4 h-4" />
-                                            Launch Offline CBT Exam Room
-                                        </button>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
-                                        <div className="flex flex-wrap items-center gap-2">
+                                    }
+                                    title={
+                                        <>
+                                            Good {timeGreeting},{" "}
+                                            <span className="text-primary dark:text-sky-300">
+                                                {student?.firstName || session.user.name}
+                                            </span>
+                                            !
+                                        </>
+                                    }
+                                    subtitle={
+                                        <>
+                                            Welcome to your learning workspace at{" "}
+                                            <strong className="text-slate-800 dark:text-slate-200">
+                                                {data?.school?.name || session.school?.schoolName || "your school"}
+                                            </strong>
+                                            .
+                                        </>
+                                    }
+                                    metaPills={
+                                        <>
                                             <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                                                 Class: {student?.class?.name} {student?.classArm?.name || ""}
                                             </span>
@@ -460,12 +458,24 @@ export function StudentPortalDashboard({
                                             <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                                                 Term: {data?.activeTerm?.name || "Current Term"}
                                             </span>
-                                        </div>
-                                        <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono">
-                                            ID: {student?.admissionNumber}
-                                        </span>
-                                    </div>
-                                </div>
+                                            {student?.admissionNumber && (
+                                                <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300 font-mono">
+                                                    ID: {student.admissionNumber}
+                                                </span>
+                                            )}
+                                        </>
+                                    }
+                                    actions={
+                                        <button
+                                            type="button"
+                                            onClick={onEnterExamRoom}
+                                            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-black inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95"
+                                        >
+                                            <Play className="w-4 h-4" />
+                                            Launch Offline CBT Exam Room
+                                        </button>
+                                    }
+                                />
 
                                 {/* 4 Quick Access Hubs matching Web /student */}
                                 <div className="space-y-3">
@@ -646,7 +656,7 @@ export function StudentPortalDashboard({
                                                     Latest Report Sheets
                                                 </h3>
                                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                                    Download official termly academic results and cumulative grades.
+                                                    View official published termly academic results and cumulative grades (Preview Only).
                                                 </p>
                                             </div>
                                         </div>
@@ -711,24 +721,19 @@ export function StudentPortalDashboard({
                                                                         )}
                                                                     </td>
                                                                     <td className="py-3.5 px-5 text-right">
-                                                                        <div className="inline-flex items-center gap-2">
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={loadingPreview || !isPub}
-                                                                                onClick={() => void handlePreviewReportInline(rep)}
-                                                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-[11px] inline-flex items-center gap-1 disabled:opacity-45 hover:border-primary/40"
-                                                                            >
-                                                                                <Eye className="w-3.5 h-3.5" /> Preview
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={!isPub}
-                                                                                onClick={() => handleOpenReportPdf(rep, true)}
-                                                                                className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground font-bold text-[11px] inline-flex items-center gap-1 disabled:opacity-45"
-                                                                            >
-                                                                                <Printer className="w-3.5 h-3.5" /> Print PDF
-                                                                            </button>
-                                                                        </div>
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={loadingPreviewId === rep.id || !isPub}
+                                                                            onClick={() => void handlePreviewReportInline(rep)}
+                                                                            className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-[11px] inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary/40"
+                                                                        >
+                                                                            {loadingPreviewId === rep.id ? (
+                                                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                            ) : (
+                                                                                <Eye className="w-3.5 h-3.5" />
+                                                                            )}
+                                                                            {loadingPreviewId === rep.id ? "Loading..." : "View"}
+                                                                        </button>
                                                                     </td>
                                                                 </tr>
                                                             );
@@ -760,24 +765,19 @@ export function StudentPortalDashboard({
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <div className="grid grid-cols-2 gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={loadingPreview || !isPub}
-                                                                    onClick={() => void handlePreviewReportInline(rep)}
-                                                                    className="py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1 disabled:opacity-45"
-                                                                >
-                                                                    <Eye className="w-3.5 h-3.5" /> Preview
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={!isPub}
-                                                                    onClick={() => handleOpenReportPdf(rep, true)}
-                                                                    className="py-2 rounded-xl bg-primary text-primary-foreground font-bold inline-flex items-center justify-center gap-1 disabled:opacity-45"
-                                                                >
-                                                                    <Printer className="w-3.5 h-3.5" /> Download PDF
-                                                                </button>
-                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                disabled={loadingPreviewId === rep.id || !isPub}
+                                                                onClick={() => void handlePreviewReportInline(rep)}
+                                                                className="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
+                                                            >
+                                                                {loadingPreviewId === rep.id ? (
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                ) : (
+                                                                    <Eye className="w-3.5 h-3.5" />
+                                                                )}
+                                                                {loadingPreviewId === rep.id ? "Loading..." : "View"}
+                                                            </button>
                                                         </div>
                                                     );
                                                 })}
@@ -836,8 +836,9 @@ export function StudentPortalDashboard({
                             </div>
                         );
                     })()}
+                    </KeepAlivePanel>
 
-                    {activeTab === "cbt" && (
+                    <KeepAlivePanel id="cbt" activeTab={activeTab} visitedIds={visitedIds}>
                         <div className="space-y-4">
                             {/* KPI Strip matching Web /student/cbt */}
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -930,9 +931,7 @@ export function StudentPortalDashboard({
                             </div>
 
                             {cbtLoading && !cbtData ? (
-                                <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-                                    <Loader2 className="w-4 h-4 animate-spin" /> Loading Assessments...
-                                </div>
+                                <SectionSkeleton variant="cards" label="Loading Assessments" />
                             ) : activeAssessmentsList.length === 0 ? (
                                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-10 text-center text-xs text-slate-400">
                                     No assessments scheduled under this category right now.
@@ -1038,9 +1037,9 @@ export function StudentPortalDashboard({
                                 </div>
                             )}
                         </div>
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "enotes" && (
+                    <KeepAlivePanel id="enotes" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppENotesManager
                             session={session}
                             mode="library"
@@ -1050,9 +1049,9 @@ export function StudentPortalDashboard({
                             }}
                             onToast={showToast}
                         />
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "reports" && (
+                    <KeepAlivePanel id="reports" activeTab={activeTab} visitedIds={visitedIds}>
                         <div className="space-y-5">
                             {/* 4-Card KPI Strip matching Web /student/reports */}
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -1178,19 +1177,16 @@ export function StudentPortalDashboard({
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
-                                                    disabled={loadingPreview || !isPub}
+                                                    disabled={loadingPreviewId === rep.id || !isPub}
                                                     onClick={() => void handlePreviewReportInline(rep)}
-                                                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45"
+                                                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary/40"
                                                 >
-                                                    <Eye className="w-3.5 h-3.5" /> Preview
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={!isPub}
-                                                    onClick={() => handleOpenReportPdf(rep, true)}
-                                                    className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold inline-flex items-center gap-1 disabled:opacity-45"
-                                                >
-                                                    <Download className="w-3.5 h-3.5" /> PDF
+                                                    {loadingPreviewId === rep.id ? (
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                    ) : (
+                                                        <Eye className="w-3.5 h-3.5" />
+                                                    )}
+                                                    {loadingPreviewId === rep.id ? "Loading..." : "View"}
                                                 </button>
                                             </div>
                                         </div>
@@ -1233,17 +1229,18 @@ export function StudentPortalDashboard({
                                 </div>
                             )}
                         </div>
-                    )}
+                    </KeepAlivePanel>
 
-                    {activeTab === "notifications" && (
+                    <KeepAlivePanel id="notifications" activeTab={activeTab} visitedIds={visitedIds}>
                         <InAppNotificationCenter
                             session={session}
                             onOpenDocument={(doc, fn) => {
                                 setViewerFetchFn(() => fn);
                                 setViewerDoc(doc);
                             }}
+                            onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
-                    )}
+                    </KeepAlivePanel>
                 </div>
             )}
 

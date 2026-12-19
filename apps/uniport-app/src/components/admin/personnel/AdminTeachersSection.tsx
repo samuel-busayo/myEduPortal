@@ -14,7 +14,9 @@ import type { PortalSessionState } from "../../../lib/auth";
 import { buildCsvBlob, prepareBlobDownload } from "../../../lib/csvExport";
 import { portalFetchBlob } from "../../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../../lib/portalEndpoints";
-import { getInitials, groupTeacherSubjects } from "../../../lib/staffUtils";
+import { getInitials } from "../../../lib/staffUtils";
+import { UniPortSubjectAllocationsCell } from "../../shared/SubjectAllocationsCell";
+import { PortalHeroHeader } from "../../shared/PortalHeroHeader";
 import type { DocumentViewerItem } from "../../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../../RichFilePreviewCanvas";
 import { AdminTeacherAssignmentsView } from "./AdminTeacherAssignmentsView";
@@ -286,57 +288,64 @@ export function AdminTeachersSection({
     return (
         <div className="space-y-6">
             {/* Hero Banner matching Web /admin/teachers */}
-            <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-sm p-5 sm:p-7 border-2 border-primary ring-2 ring-primary/15 ring-offset-2 dark:ring-offset-slate-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-accent">
-                        School Faculty &amp; Personnel
-                    </span>
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                        Teachers &amp; Academic Staff
-                    </h1>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            <PortalHeroHeader
+                badge="School Faculty & Personnel"
+                title="Teachers & Academic Staff"
+                subtitle={
+                    <>
                         Manage faculty accounts, class teacher appointments, and subject allocations for{" "}
                         <span className="font-bold text-slate-800 dark:text-slate-200">
                             {schoolDisplayName}
                         </span>
                         .
-                    </p>
-                </div>
+                    </>
+                }
+                metaPills={
+                    <>
+                        <span className="px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            Total Staff: {stats.total}
+                        </span>
+                        <span className="px-3 py-1 rounded-xl bg-primary/5 dark:bg-sky-500/10 border border-primary/20 dark:border-sky-400/30 text-primary dark:text-sky-300">
+                            Class Teachers: {stats.classTeachers}
+                        </span>
+                    </>
+                }
+                actions={
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                        <button
+                            type="button"
+                            disabled={exportingPdf || teachers.length === 0}
+                            onClick={handleExportPdf}
+                            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-primary/40 disabled:opacity-50"
+                        >
+                            {exportingPdf ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <FileDown className="w-4 h-4" />
+                            )}
+                            {exportingPdf ? "Exporting..." : "Export PDF"}
+                        </button>
 
-                <div className="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
-                    <button
-                        type="button"
-                        disabled={exportingPdf || teachers.length === 0}
-                        onClick={handleExportPdf}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-primary/40 disabled:opacity-50"
-                    >
-                        {exportingPdf ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                            <FileDown className="w-4 h-4" />
-                        )}
-                        {exportingPdf ? "Exporting..." : "Export PDF"}
-                    </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowBulkModal(true)}
+                            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-primary/40"
+                        >
+                            <Upload className="w-4 h-4" />
+                            Bulk Upload
+                        </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setShowBulkModal(true)}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-primary/40"
-                    >
-                        <Upload className="w-4 h-4" />
-                        Bulk Upload
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setSubView({ mode: "new" })}
-                        className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95"
-                    >
-                        <UserPlus className="w-4 h-4" />
-                        Add Teacher
-                    </button>
-                </div>
-            </div>
+                        <button
+                            type="button"
+                            onClick={() => setSubView({ mode: "new" })}
+                            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            Add Teacher
+                        </button>
+                    </div>
+                }
+            />
 
             {/* 4 Overview KPI Stat Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -525,9 +534,6 @@ export function AdminTeachersSection({
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {filteredTeachers.map((t) => {
                                     const roles: any[] = t.classTeacherRoles || [];
-                                    const groupedSubjects = groupTeacherSubjects(
-                                        t.subjectAssignments || []
-                                    );
                                     const fullName =
                                         t.user?.name ||
                                         `${t.firstName || ""} ${t.lastName || ""}`.trim();
@@ -585,28 +591,19 @@ export function AdminTeachersSection({
                                                 )}
                                             </td>
 
-                                            <td className="p-3.5 max-w-xs">
-                                                {groupedSubjects.length === 0 ? (
-                                                    <span className="text-slate-400 italic">
-                                                        No subjects assigned
-                                                    </span>
-                                                ) : (
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {groupedSubjects.map((g) => (
-                                                            <span
-                                                                key={g.subjectName}
-                                                                className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-[11px]"
-                                                            >
-                                                                <span className="font-bold">
-                                                                    {g.subjectName}
-                                                                </span>
-                                                                {g.classesLabel
-                                                                    ? ` · ${g.classesLabel}`
-                                                                    : ""}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
+                                            <td className="p-3.5">
+                                                <UniPortSubjectAllocationsCell
+                                                    teacherName={fullName}
+                                                    teacherEmail={t.user?.email}
+                                                    assignments={t.subjectAssignments || []}
+                                                    onManageAssignments={() =>
+                                                        setSubView({
+                                                            mode: "assignments",
+                                                            teacherId: t.id,
+                                                            fallback: t,
+                                                        })
+                                                    }
+                                                />
                                             </td>
 
                                             <td className="p-3.5 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">

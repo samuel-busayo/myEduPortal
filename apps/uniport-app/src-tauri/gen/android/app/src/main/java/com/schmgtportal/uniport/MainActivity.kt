@@ -1,15 +1,14 @@
 package com.schmgtportal.uniport
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Dialog
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -37,7 +36,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.core.app.NotificationCompat
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -51,9 +50,11 @@ class MainActivity : TauriActivity() {
   private var isExamActive = false
   @Volatile
   private var currentEcosystemOrientation: String = "portrait"
+  @Volatile
+  private var pendingOpenTab: String? = null
   private var appWebView: WebView? = null
   private var browserDialog: Dialog? = null
-  private val notificationChannelId = "schmgt_uniport_alerts"
+  private val notificationPermissionRequestCode = 9001
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -75,9 +76,35 @@ class MainActivity : TauriActivity() {
       ViewCompat.requestApplyInsets(contentView)
     }
 
-    createNotificationChannel()
+    UniPortNotificationStore.ensureAlertChannel(this)
+    if (UniPortNotificationStore.hasActiveSession(this)) {
+      UniPortNotificationStore.scheduleBackgroundJob(this)
+    }
+    captureNotificationIntent(intent)
     // Mobile app boots in Portrait for Onboarding / Unified Portal / Staff / Parent
     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    captureNotificationIntent(intent)
+  }
+
+  private fun captureNotificationIntent(intent: Intent?) {
+    val tab = intent?.getStringExtra(UniPortNotificationStore.EXTRA_OPEN_TAB)?.trim()
+    if (!tab.isNullOrBlank()) {
+      pendingOpenTab = tab
+      appWebView?.let { wv ->
+        val safeTab = tab.replace("'", "")
+        wv.post {
+          wv.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('uniport:open-notifications',{detail:{tab:'$safeTab'}}));",
+            null
+          )
+        }
+      }
+    }
   }
 
   private fun applyImmersiveMode() {
@@ -101,19 +128,27 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  private fun createNotificationChannel() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val name = "SchMgt UniPort Alerts"
-      val desc = "Exam alerts, report releases, sync updates, and announcements"
-      val importance = NotificationManager.IMPORTANCE_HIGH
-      val channel = NotificationChannel(notificationChannelId, name, importance).apply {
-        description = desc
-        enableLights(true)
-        enableVibration(true)
+  private fun ensureNotificationPermissionPrompt() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      if (
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+          PackageManager.PERMISSION_GRANTED
+      ) {
+        ActivityCompat.requestPermissions(
+          this,
+          arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+          notificationPermissionRequestCode
+        )
       }
-      val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      manager.createNotificationChannel(channel)
     }
+  }
+
+  private fun hasSystemNotificationPermission(): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      return ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+    }
+    return true
   }
 
   @SuppressLint("JavascriptInterface")
@@ -164,29 +199,19 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  private fun dispatchNotification(title: String, body: String) {
-    val launchIntent = Intent(this, MainActivity::class.java).apply {
-      flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-    }
-    val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    } else {
-      PendingIntent.FLAG_UPDATE_CURRENT
-    }
-    val pendingIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingIntentFlags)
-    val builder = NotificationCompat.Builder(this, notificationChannelId)
-      .setSmallIcon(android.R.drawable.ic_dialog_info)
-      .setContentTitle(title)
-      .setContentText(body)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
-      .setDefaults(NotificationCompat.DEFAULT_ALL)
-      .setAutoCancel(true)
-      .setContentIntent(pendingIntent)
-
-    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val id = (System.currentTimeMillis() % 100000).toInt()
-    manager.notify(id, builder.build())
+  private fun dispatchNotification(
+    title: String,
+    body: String,
+    tag: String? = null,
+    routeTab: String? = "notifications"
+  ) {
+    UniPortNotificationStore.postNativeNotification(
+      this,
+      title,
+      body,
+      tag,
+      routeTab
+    )
   }
 
   inner class AntiCheatBridge {
@@ -222,12 +247,71 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun sendExamNotification(title: String, body: String) {
       runOnUiThread {
-        dispatchNotification(title, body)
+        dispatchNotification(title, body, null, "notifications")
       }
+    }
+
+    @JavascriptInterface
+    fun showSystemNotification(title: String, body: String, tag: String?, routeTab: String?) {
+      runOnUiThread {
+        dispatchNotification(title, body, tag, routeTab ?: "notifications")
+      }
+    }
+
+    @JavascriptInterface
+    fun requestNotificationPermission() {
+      runOnUiThread {
+        ensureNotificationPermissionPrompt()
+      }
+    }
+
+    @JavascriptInterface
+    fun hasNotificationPermission(): Boolean {
+      return hasSystemNotificationPermission()
     }
   }
 
   inner class UniPortNativeBridge {
+    @JavascriptInterface
+    fun requestNotificationPermission() {
+      runOnUiThread {
+        ensureNotificationPermissionPrompt()
+      }
+    }
+
+    @JavascriptInterface
+    fun hasNotificationPermission(): Boolean {
+      return hasSystemNotificationPermission()
+    }
+
+    @JavascriptInterface
+    fun showSystemNotification(title: String, body: String, tag: String?, routeTab: String?) {
+      runOnUiThread {
+        dispatchNotification(title, body, tag, routeTab ?: "notifications")
+      }
+    }
+
+    @JavascriptInterface
+    fun syncNotificationSession(jsonStr: String) {
+      UniPortNotificationStore.saveSession(applicationContext, jsonStr)
+    }
+
+    @JavascriptInterface
+    fun markNotificationIdsSeen(jsonArrayStr: String) {
+      UniPortNotificationStore.markSeenIds(applicationContext, jsonArrayStr)
+    }
+
+    @JavascriptInterface
+    fun clearNotificationSession() {
+      UniPortNotificationStore.clearSession(applicationContext)
+    }
+
+    @JavascriptInterface
+    fun consumePendingOpenTab(): String {
+      val tab = pendingOpenTab
+      pendingOpenTab = null
+      return tab ?: ""
+    }
     @JavascriptInterface
     fun setScreenOrientation(mode: String) {
       runOnUiThread {
@@ -286,10 +370,18 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun downloadAndInstallApk(url: String, fileName: String) {
+      downloadAndInstallApkVerified(url, fileName, null)
+    }
+
+    @JavascriptInterface
+    fun downloadAndInstallApkVerified(url: String, fileName: String, expectedSha256: String?) {
       val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
         action = UpdateDownloadService.ACTION_START
         putExtra(UpdateDownloadService.EXTRA_URL, url)
         putExtra(UpdateDownloadService.EXTRA_FILENAME, fileName)
+        if (!expectedSha256.isNullOrBlank()) {
+          putExtra(UpdateDownloadService.EXTRA_SHA256, expectedSha256.trim())
+        }
       }
       ContextCompat.startForegroundService(this@MainActivity, intent)
     }
