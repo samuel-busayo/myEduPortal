@@ -15,6 +15,7 @@ import {
     sendBreachNotificationEmail,
 } from "@/lib/email";
 import { BreachNoticeInput, validateBreachNoticeInput } from "@/lib/breach-notice";
+import { purgeOrphanedStoredAssets } from "@/lib/control-room-diagnostics";
 
 async function checkSuperAdmin() {
     const session = await getCachedSession();
@@ -32,8 +33,14 @@ async function checkSuperAdmin() {
 function revalidateControlRoomPaths() {
     revalidatePath("/dashboard");
     revalidatePath("/analytics");
+    revalidatePath("/health");
+    revalidatePath("/storage");
+    revalidatePath("/security");
     revalidatePath("/control-room/dashboard");
     revalidatePath("/control-room/analytics");
+    revalidatePath("/control-room/health");
+    revalidatePath("/control-room/storage");
+    revalidatePath("/control-room/security");
 }
 
 async function collectSchoolNotificationRecipients(school: {
@@ -709,6 +716,24 @@ export async function dispatchBreachNoticeAction(input: BreachNoticeInput) {
         return {
             success: false as const,
             error: error?.message || "Failed to dispatch 72-hour breach notice.",
+        };
+    }
+}
+
+export async function purgeOrphanStoredAssetsAction() {
+    try {
+        const actor = await checkSuperAdmin();
+        const res = await purgeOrphanedStoredAssets(actor);
+        revalidateControlRoomPaths();
+        return {
+            success: true as const,
+            deletedCount: res.deletedCount,
+            freedBytes: res.freedBytes,
+        };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to purge orphaned assets.",
         };
     }
 }

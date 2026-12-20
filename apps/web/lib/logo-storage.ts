@@ -4,6 +4,10 @@ import {
     isSafeAssetExternalUrl,
     parseSupabaseStorageRef,
 } from "@/lib/private-asset-urls";
+import {
+    MAX_RAW_SERVER_IMAGE_BYTES,
+    optimizeServerImage,
+} from "@/lib/server-image-optimizer";
 import { supabase } from "@/lib/supabase";
 
 const ALLOWED_IMAGE_MIME = new Map<string, string>([
@@ -12,6 +16,10 @@ const ALLOWED_IMAGE_MIME = new Map<string, string>([
     ["image/jpg", "image/jpeg"],
     ["image/webp", "image/webp"],
     ["image/gif", "image/gif"],
+    ["image/avif", "image/avif"],
+    ["image/heic", "image/heic"],
+    ["image/heif", "image/heif"],
+    ["image/bmp", "image/bmp"],
     ["image/svg+xml", "image/svg+xml"],
 ]);
 
@@ -21,10 +29,12 @@ const EXT_TO_MIME: Record<string, string> = {
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
     ".gif": "image/gif",
+    ".avif": "image/avif",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+    ".bmp": "image/bmp",
     ".svg": "image/svg+xml",
 };
-
-const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2 MB
 
 function getFileExtension(filename: string): string {
     const clean = (filename || "").split(/[?#]/)[0] || "";
@@ -53,29 +63,33 @@ export async function uploadBrandingLogoAsset(
     const mimeType = ALLOWED_IMAGE_MIME.get(rawMime) || EXT_TO_MIME[ext];
 
     if (!mimeType) {
-        return { error: "Logo must be a valid PNG, JPG, WebP, GIF, or SVG image." };
+        return { error: "Logo must be a valid PNG, JPG, WebP, GIF, HEIC, or SVG image." };
     }
 
-    if (file.size > MAX_LOGO_BYTES) {
-        return { error: "Logo size cannot exceed 2MB." };
+    if (file.size > MAX_RAW_SERVER_IMAGE_BYTES) {
+        return { error: "Logo upload cannot exceed 20MB." };
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (buffer.byteLength === 0) {
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    if (rawBuffer.byteLength === 0) {
         return { error: "Uploaded logo file is empty." };
     }
 
+    const normalized = await optimizeServerImage(rawBuffer, mimeType, "logo");
+    if (!normalized.ok) {
+        return { error: normalized.error };
+    }
+
+    const buffer = normalized.asset.buffer;
+    const outputMime = normalized.asset.mimeType;
+    const safeExt = `.${normalized.asset.extension}`;
+
     if (process.env.BLOB_READ_WRITE_TOKEN) {
         const { put } = await import("@vercel/blob");
-        const safeExt =
-            ext ||
-            (mimeType === "image/jpeg"
-                ? ".jpg"
-                : `.${mimeType.split("/")[1]?.replace("+xml", "") || "png"}`);
         const safePrefix = keyPrefix.replace(/[^a-zA-Z0-9_-]/g, "");
         const blob = await put(`logos/${safePrefix}-${Date.now()}${safeExt}`, buffer, {
             access: "public",
-            contentType: mimeType,
+            contentType: outputMime,
         });
         return { url: blob.url };
     }
@@ -84,8 +98,8 @@ export async function uploadBrandingLogoAsset(
         data: {
             schoolId: schoolId || null,
             assetScope: "PUBLIC_LOGO",
-            mimeType,
-            data: buffer,
+            mimeType: outputMime,
+            data: new Uint8Array(buffer),
             size: buffer.byteLength,
         },
         select: { id: true },

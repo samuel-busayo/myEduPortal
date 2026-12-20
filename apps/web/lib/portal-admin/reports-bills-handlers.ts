@@ -415,8 +415,8 @@ export async function handleReportsBillsAdminAction(
         case "UPLOAD_SIGNATURE": {
             const categoryId = String(body?.categoryId || "").trim();
             const signatureBase64 = String(body?.signatureBase64 || "").trim();
-            if (!categoryId || !signatureBase64.startsWith("data:image/png")) {
-                return { status: 400, payload: { error: "A valid PNG signature image is required." } };
+            if (!categoryId || !signatureBase64.startsWith("data:image/")) {
+                return { status: 400, payload: { error: "A valid signature image is required." } };
             }
             const existing = await db.commentCategory.findFirst({
                 where: { id: categoryId, schoolId },
@@ -425,14 +425,21 @@ export async function handleReportsBillsAdminAction(
             if (!existing) {
                 return { status: 404, payload: { error: "Signatory block not found." } };
             }
-            const buf = Buffer.from(signatureBase64.split(",")[1] || "", "base64");
-            if (buf.byteLength > 2 * 1024 * 1024) {
-                return { status: 400, payload: { error: "Signature exceeds 2 MB limit." } };
+            const { decodeBase64ImageDataUrl, optimizeServerImage } = await import(
+                "@/lib/server-image-optimizer"
+            );
+            const decoded = decodeBase64ImageDataUrl(signatureBase64);
+            if (!decoded) {
+                return { status: 400, payload: { error: "Invalid signature image payload." } };
+            }
+            const optimized = await optimizeServerImage(decoded.buffer, decoded.mimeType, "signature");
+            if (!optimized.ok) {
+                return { status: 400, payload: { error: optimized.error } };
             }
             const stored = await storeFileAsset({
-                buffer: buf,
+                buffer: optimized.asset.buffer,
                 fileName: `signature-${existing.id}.png`,
-                mimeType: "image/png",
+                mimeType: optimized.asset.mimeType,
                 schoolFolder: schoolId,
                 subFolder: "signatures",
             });
@@ -506,12 +513,12 @@ export async function handleReportsBillsAdminAction(
                                 status,
                                 items: items.length
                                     ? {
-                                          create: items.map((it) => ({
-                                              schoolId,
-                                              name: String(it.name || "").trim(),
-                                              amount: Number(it.amount || 0),
-                                          })),
-                                      }
+                                        create: items.map((it) => ({
+                                            schoolId,
+                                            name: String(it.name || "").trim(),
+                                            amount: Number(it.amount || 0),
+                                        })),
+                                    }
                                     : undefined,
                             },
                         });
@@ -568,12 +575,12 @@ export async function handleReportsBillsAdminAction(
                                 status: "DRAFT",
                                 items: source.items.length
                                     ? {
-                                          create: source.items.map((it) => ({
-                                              schoolId,
-                                              name: it.name,
-                                              amount: it.amount,
-                                          })),
-                                      }
+                                        create: source.items.map((it) => ({
+                                            schoolId,
+                                            name: it.name,
+                                            amount: it.amount,
+                                        })),
+                                    }
                                     : undefined,
                             },
                         });
@@ -634,8 +641,8 @@ export async function handleReportsBillsAdminAction(
                 ? rawPath.startsWith("/") || rawPath.startsWith("http")
                     ? rawPath
                     : isProd
-                      ? getPublicUrlFromPath(rawPath)
-                      : rawPath
+                        ? getPublicUrlFromPath(rawPath)
+                        : rawPath
                 : null;
 
             const serialized = serializeAnnouncementContent({
@@ -644,11 +651,11 @@ export async function handleReportsBillsAdminAction(
                 senderName: ctx.userName || "School Administration",
                 attachment: resolvedUrl
                     ? {
-                          fileUrl: resolvedUrl,
-                          fileName: attachment.fileName,
-                          fileSize: Number(attachment.fileSize || 0),
-                          mimeType: attachment.mimeType || "application/octet-stream",
-                      }
+                        fileUrl: resolvedUrl,
+                        fileName: attachment.fileName,
+                        fileSize: Number(attachment.fileSize || 0),
+                        mimeType: attachment.mimeType || "application/octet-stream",
+                    }
                     : null,
             });
 

@@ -15,7 +15,7 @@ import { uniportSyncEngine } from "../../lib/offlineSync";
 import { getReportSheetStageFlags } from "../../lib/parityHelpers";
 import { portalFetch, portalFetchWithVault } from "../../lib/portalApi";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
-import { formatStudentFullName, formatStudentListName } from "../../lib/studentUtils";
+import { compressPassportPhotoFile, formatStudentFullName, formatStudentListName } from "../../lib/studentUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
@@ -61,8 +61,8 @@ function ScaleTick({
                     onClick={() => onChange(n)}
                     title={RATING_LABELS[n]}
                     className={`h-8 w-8 rounded-lg text-xs font-black border-2 transition-colors tabular-nums ${value === n
-                            ? "bg-primary text-white border-primary shadow-sm"
-                            : "bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary/60"
+                        ? "bg-primary text-white border-primary shadow-sm"
+                        : "bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary/60"
                         }`}
                 >
                     {n}
@@ -693,11 +693,10 @@ export function ClassTeacherWorkspace({
                                                             <div
                                                                 key={st.id}
                                                                 title={`${fullName} — ${MONTH_NAMES[index]} ${day}`}
-                                                                className={`text-[10px] font-bold py-1.5 px-1 rounded-md truncate text-center border transition-colors cursor-default ${
-                                                                    isCurrentMonth
+                                                                className={`text-[10px] font-bold py-1.5 px-1 rounded-md truncate text-center border transition-colors cursor-default ${isCurrentMonth
                                                                         ? "bg-rose-600 text-white border-rose-700 shadow-xs"
                                                                         : "bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 {String(st.firstName || "").split(" ")[0]}
                                                             </div>
@@ -705,11 +704,10 @@ export function ClassTeacherWorkspace({
                                                     })}
                                                 </div>
                                                 <div
-                                                    className={`text-[10px] font-black uppercase tracking-wider text-center mt-2 border-t pt-2 ${
-                                                        isCurrentMonth
+                                                    className={`text-[10px] font-black uppercase tracking-wider text-center mt-2 border-t pt-2 ${isCurrentMonth
                                                             ? "text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
                                                             : "text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {MONTH_NAMES[index]}
                                                 </div>
@@ -751,11 +749,10 @@ export function ClassTeacherWorkspace({
                                             return (
                                                 <li
                                                     key={st.id}
-                                                    className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
-                                                        isToday
+                                                    className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${isToday
                                                             ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700"
                                                             : "bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <div className="min-w-0">
                                                         <p className="font-bold text-sm text-slate-900 dark:text-white leading-tight truncate">
@@ -767,11 +764,10 @@ export function ClassTeacherWorkspace({
                                                         </p>
                                                     </div>
                                                     <div
-                                                        className={`px-3 py-1.5 rounded-lg text-center flex flex-col items-center justify-center shrink-0 border ${
-                                                            isToday
+                                                        className={`px-3 py-1.5 rounded-lg text-center flex flex-col items-center justify-center shrink-0 border ${isToday
                                                                 ? "bg-rose-600 text-white border-rose-700"
                                                                 : "bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         <span className="text-xs font-black leading-none tabular-nums">
                                                             {date.getDate()}
@@ -816,9 +812,8 @@ export function ClassTeacherWorkspace({
                 {/* Executive Hero Banner matching Web /class/students */}
                 <PortalHeroHeader
                     badge="Class Teacher Roster"
-                    title={`${activeCT?.class?.name || ""} ${
-                        activeCT?.classArm?.name ? `· ${activeCT.classArm.name}` : "· All Arms"
-                    }`.trim()}
+                    title={`${activeCT?.class?.name || ""} ${activeCT?.classArm?.name ? `· ${activeCT.classArm.name}` : "· All Arms"
+                        }`.trim()}
                     subtitle={
                         <>
                             Official enrollment directory for{" "}
@@ -944,11 +939,10 @@ export function ClassTeacherWorkspace({
                                         key={tab.id}
                                         type="button"
                                         onClick={() => setGenderFilter(tab.id)}
-                                        className={`h-8 px-3 rounded-lg text-xs font-bold transition-colors ${
-                                            genderFilter === tab.id
+                                        className={`h-8 px-3 rounded-lg text-xs font-bold transition-colors ${genderFilter === tab.id
                                                 ? "bg-primary text-primary-foreground shadow-xs"
                                                 : "text-slate-700 dark:text-slate-300 hover:text-primary dark:hover:text-sky-300 hover:bg-white/80 dark:hover:bg-slate-800"
-                                        }`}
+                                            }`}
                                     >
                                         {tab.label}
                                     </button>
@@ -1031,13 +1025,12 @@ export function ClassTeacherWorkspace({
                                                 </div>
 
                                                 <span
-                                                    className={`shrink-0 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase border ${
-                                                        isMale
+                                                    className={`shrink-0 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase border ${isMale
                                                             ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800"
                                                             : isFemale
                                                                 ? "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800"
                                                                 : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {isMale ? "Male" : isFemale ? "Female" : st.gender || "—"}
                                                 </span>
@@ -1156,13 +1149,12 @@ export function ClassTeacherWorkspace({
                                                     </td>
                                                     <td className="px-4 py-3.5 text-center">
                                                         <span
-                                                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase border ${
-                                                                isMale
+                                                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase border ${isMale
                                                                     ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800"
                                                                     : isFemale
                                                                         ? "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800"
                                                                         : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {isMale ? "Male" : isFemale ? "Female" : st.gender || "—"}
                                                         </span>
@@ -1266,44 +1258,15 @@ export function ClassTeacherWorkspace({
                                                     type="file"
                                                     accept="image/*"
                                                     className="hidden"
-                                                    onChange={(e) => {
+                                                    onChange={async (e) => {
                                                         const file = e.target.files?.[0];
                                                         if (!file) return;
-                                                        if (!file.type.startsWith("image/")) {
-                                                            onToast("Only image files are allowed.");
-                                                            return;
-                                                        }
-                                                        if (file.size > 2 * 1024 * 1024) {
-                                                            onToast("Image exceeds 2 MB limit. Choose a smaller file.");
-                                                            return;
-                                                        }
-                                                        const img = new window.Image();
-                                                        const objUrl = URL.createObjectURL(file);
-                                                        img.onload = () => {
-                                                            const MAX = 800;
-                                                            let { width, height } = img;
-                                                            if (width > MAX || height > MAX) {
-                                                                if (width > height) {
-                                                                    height = Math.round((height * MAX) / width);
-                                                                    width = MAX;
-                                                                } else {
-                                                                    width = Math.round((width * MAX) / height);
-                                                                    height = MAX;
-                                                                }
-                                                            }
-                                                            const canvas = document.createElement("canvas");
-                                                            canvas.width = width;
-                                                            canvas.height = height;
-                                                            canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
-                                                            const compressed = canvas.toDataURL("image/jpeg", 0.75);
-                                                            URL.revokeObjectURL(objUrl);
+                                                        try {
+                                                            const compressed = await compressPassportPhotoFile(file);
                                                             setBiodataDraft((p: any) => ({ ...p, passportPhoto: compressed }));
-                                                        };
-                                                        img.onerror = () => {
-                                                            URL.revokeObjectURL(objUrl);
-                                                            onToast("Failed to load image. Please try another file.");
-                                                        };
-                                                        img.src = objUrl;
+                                                        } catch (err: any) {
+                                                            onToast(err?.message || "Failed to load image. Please try another file.");
+                                                        }
                                                     }}
                                                 />
                                             </label>
@@ -1567,8 +1530,8 @@ export function ClassTeacherWorkspace({
                                                         onClick={() => void handleToggleExclusion(st.id, sub.id, isExcluded)}
                                                         title={isExcluded ? "Click to Re-enroll" : "Click to Exempt"}
                                                         className={`px-2.5 py-1 rounded-full font-bold text-[11px] transition-colors ${isExcluded
-                                                                ? "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                                                : "bg-primary text-white shadow-xs"
+                                                            ? "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                                            : "bg-primary text-white shadow-xs"
                                                             }`}
                                                     >
                                                         {isExcluded ? "Exempt" : "Active"}
@@ -1635,8 +1598,8 @@ export function ClassTeacherWorkspace({
                         type="button"
                         onClick={() => setClassScoresTab("scores")}
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${classScoresTab === "scores"
-                                ? "bg-primary text-white shadow-sm"
-                                : "text-slate-600 dark:text-slate-300 hover:text-primary"
+                            ? "bg-primary text-white shadow-sm"
+                            : "text-slate-600 dark:text-slate-300 hover:text-primary"
                             }`}
                     >
                         Student Scores
@@ -1645,8 +1608,8 @@ export function ClassTeacherWorkspace({
                         type="button"
                         onClick={() => setClassScoresTab("broadsheet")}
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${classScoresTab === "broadsheet"
-                                ? "bg-primary text-white shadow-sm"
-                                : "text-slate-600 dark:text-slate-300 hover:text-primary"
+                            ? "bg-primary text-white shadow-sm"
+                            : "text-slate-600 dark:text-slate-300 hover:text-primary"
                             }`}
                     >
                         Class Broadsheet
@@ -1692,8 +1655,8 @@ export function ClassTeacherWorkspace({
                                             type="button"
                                             onClick={() => setScoreProgressFilter(tab.id)}
                                             className={`px-2.5 py-1 rounded-lg font-bold ${scoreProgressFilter === tab.id
-                                                    ? "bg-primary text-white"
-                                                    : "text-slate-600 dark:text-slate-300"
+                                                ? "bg-primary text-white"
+                                                : "text-slate-600 dark:text-slate-300"
                                                 }`}
                                         >
                                             {tab.label}
@@ -1741,12 +1704,12 @@ export function ClassTeacherWorkspace({
                                                     <td
                                                         key={sub.id}
                                                         className={`p-3 text-center font-bold ${val === null
-                                                                ? "text-slate-400"
-                                                                : val < 40
-                                                                    ? "text-rose-600"
-                                                                    : val >= 75
-                                                                        ? "text-emerald-700 dark:text-emerald-400"
-                                                                        : ""
+                                                            ? "text-slate-400"
+                                                            : val < 40
+                                                                ? "text-rose-600"
+                                                                : val >= 75
+                                                                    ? "text-emerald-700 dark:text-emerald-400"
+                                                                    : ""
                                                             }`}
                                                     >
                                                         {val !== null ? val : "-"}
@@ -1899,10 +1862,10 @@ export function ClassTeacherWorkspace({
                                         <td className="p-2.5 text-center">
                                             <span
                                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${row.status === "APPROVED"
-                                                        ? "bg-emerald-50 text-emerald-700"
-                                                        : row.status === "PENDING"
-                                                            ? "bg-indigo-50 text-indigo-700"
-                                                            : "bg-slate-100 text-slate-600"
+                                                    ? "bg-emerald-50 text-emerald-700"
+                                                    : row.status === "PENDING"
+                                                        ? "bg-indigo-50 text-indigo-700"
+                                                        : "bg-slate-100 text-slate-600"
                                                     }`}
                                             >
                                                 {row.status === "NOT_SUBMITTED" ? "Not Submitted" : row.status}
@@ -1933,8 +1896,8 @@ export function ClassTeacherWorkspace({
                                 type="button"
                                 onClick={() => setReportFilterStatus(tab.id)}
                                 className={`px-2.5 py-1 rounded-lg font-bold ${reportFilterStatus === tab.id
-                                        ? "bg-primary text-white"
-                                        : "text-slate-600 dark:text-slate-300"
+                                    ? "bg-primary text-white"
+                                    : "text-slate-600 dark:text-slate-300"
                                     }`}
                             >
                                 {tab.label}
@@ -1993,8 +1956,8 @@ export function ClassTeacherWorkspace({
                                     type="button"
                                     onClick={() => setReportStage(num)}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-bold ${reportStage === num
-                                            ? "bg-primary text-white"
-                                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                                        ? "bg-primary text-white"
+                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                                         }`}
                                 >
                                     {label}

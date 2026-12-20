@@ -18,6 +18,7 @@ import {
     Globe
 } from "lucide-react";
 import { updateDirectorSettings, uploadDirectorLogo } from "@/app/actions/director";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 import { useRouter } from "next/navigation";
 
 const PRIMARY_COLORS = [
@@ -108,10 +109,11 @@ export function SettingsClient({ group }: SettingsClientProps) {
         setIsUploadingLogo(true);
         setMessage(null);
 
-        const formData = new FormData();
-        formData.append("file", file);
-
         try {
+            const optimized = await optimizeClientImageFile(file, "logo");
+            const formData = new FormData();
+            formData.append("file", optimized.file);
+
             const res = await uploadDirectorLogo(formData);
             if (!res.success) {
                 setMessage({ type: "error", text: res.error || "Failed to upload logo" });
@@ -121,7 +123,7 @@ export function SettingsClient({ group }: SettingsClientProps) {
             setLogoUrl(res.logoUrl || null);
             setMessage({
                 type: "success",
-                text: "Logo updated and synchronized to all operational campuses!"
+                text: "Logo optimized and synchronized to all operational campuses!"
             });
             router.refresh();
         } catch (err: any) {
@@ -248,7 +250,7 @@ export function SettingsClient({ group }: SettingsClientProps) {
                                     </span>
                                 </label>
                                 <p className="text-[11px] text-muted-foreground">
-                                    PNG, JPG, or SVG. Maximum file size: 2MB. Transparent background recommended.
+                                    Any PNG, JPG, WEBP, or SVG — automatically optimized for fast loading &amp; report PDFs. Transparent background recommended.
                                 </p>
                             </div>
                         </div>

@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { updateStudent, resetStudentPassword } from "@/app/actions/admin";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,49 +63,17 @@ export function StudentProfileForm({
         .replace(/\s+/g, "")}`;
 
     const hasNewPhoto = Boolean(photoPreview && photoPreview !== student.passportPhoto);
-    const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
-
-    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (!file.type.startsWith("image/")) {
-            setPhotoError("Only JPG, PNG, or WEBP image files are accepted.");
-            return;
-        }
-        if (file.size > MAX_PHOTO_BYTES) {
-            setPhotoError("Image exceeds the 2 MB file size limit.");
-            return;
-        }
-
-        const img = new window.Image();
-        const objectUrl = URL.createObjectURL(file);
-        img.onload = () => {
-            const MAX = 800;
-            let { width, height } = img;
-            if (width > MAX || height > MAX) {
-                if (width > height) {
-                    height = Math.round((height * MAX) / width);
-                    width = MAX;
-                } else {
-                    width = Math.round((width * MAX) / height);
-                    height = MAX;
-                }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
-            const compressed = canvas.toDataURL("image/jpeg", 0.78);
-            URL.revokeObjectURL(objectUrl);
-            setPhotoPreview(compressed);
+        try {
+            const optimized = await optimizeClientImageFile(file, "passport");
+            setPhotoPreview(optimized.dataUrl);
             setPhotoError(null);
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            setPhotoError("Could not process selected image file.");
-        };
-        img.src = objectUrl;
+        } catch (err: any) {
+            setPhotoError(err?.message || "Could not process selected image file.");
+        }
     }
 
     function handleClearPhoto() {
@@ -195,8 +164,8 @@ export function StudentProfileForm({
                             </p>
                             <p className="text-xs text-slate-500 leading-relaxed">
                                 {hasNewPhoto
-                                    ? "Unsaved photo staged. Click Save Record below to apply."
-                                    : "JPG, PNG, or WEBP up to 2 MB."}
+                                    ? "Optimized photo staged. Click Save Record below to apply."
+                                    : "Any JPG, PNG, or WEBP — auto-compressed on upload."}
                             </p>
                             <input
                                 ref={fileInputRef}
@@ -386,8 +355,8 @@ export function StudentProfileForm({
                                         defaultValue={
                                             student.dateOfBirth
                                                 ? new Date(student.dateOfBirth)
-                                                      .toISOString()
-                                                      .split("T")[0]
+                                                    .toISOString()
+                                                    .split("T")[0]
                                                 : ""
                                         }
                                         className="h-10 bg-white border-slate-200 rounded-lg text-sm"
@@ -464,8 +433,8 @@ export function StudentProfileForm({
                                         defaultValue={
                                             student.enrollmentDate
                                                 ? new Date(student.enrollmentDate)
-                                                      .toISOString()
-                                                      .split("T")[0]
+                                                    .toISOString()
+                                                    .split("T")[0]
                                                 : ""
                                         }
                                         className="h-10 bg-white border-slate-200 rounded-lg text-sm"

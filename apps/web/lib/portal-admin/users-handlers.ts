@@ -87,22 +87,12 @@ async function saveBase64PassportAsset(
     if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
         return { url: null };
     }
-    const parts = dataUrl.split(",");
-    const header = parts[0] || "";
-    const base64Data = parts[1] || "";
-    const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
-    const buf = Buffer.from(base64Data, "base64");
-    if (buf.byteLength > 2 * 1024 * 1024) {
-        return { url: null, error: "Passport image exceeds the 2 MB file size limit." };
-    }
-    const stored = await storeFileAsset({
-        buffer: buf,
-        fileName: `${fileStem}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
-        mimeType,
-        schoolFolder: schoolId,
-        subFolder: "passports",
+    const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+    return saveOptimizedPassportAsset({
+        input: dataUrl,
+        schoolId,
+        studentFolderKey: fileStem,
     });
-    return { url: stored.fileUrl };
 }
 
 async function getSequentialAdmSeed(schoolId: string): Promise<{ prefix: string; nextNum: number }> {

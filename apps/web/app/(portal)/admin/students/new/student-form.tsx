@@ -3,19 +3,20 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { addStudent } from "@/app/actions/admin";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { 
-    CheckCircle2, 
-    AlertCircle, 
-    Loader2, 
-    RefreshCw, 
-    UserPlus, 
-    GraduationCap, 
-    Users, 
-    ShieldCheck, 
-    Info, 
+import {
+    CheckCircle2,
+    AlertCircle,
+    Loader2,
+    RefreshCw,
+    UserPlus,
+    GraduationCap,
+    Users,
+    ShieldCheck,
+    Info,
     ExternalLink,
     ListFilter
 } from "lucide-react";
@@ -41,6 +42,8 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
     const [enrollDate, setEnrollDate] = useState("");
     const [selectedClassId, setSelectedClassId] = useState("");
     const [selectedArmId, setSelectedArmId] = useState("NONE");
+    const [passportDataUrl, setPassportDataUrl] = useState<string | null>(null);
+    const [passportNotice, setPassportNotice] = useState<string | null>(null);
 
     // Section headers
     const SectionHeader = ({ icon: Icon, title, desc }: { icon: any, title: string, desc?: string }) => (
@@ -59,7 +62,7 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
         // Initial setup
         const today = new Date().toISOString().split('T')[0] || "";
         setEnrollDate(today);
-        
+
         // We'll leave admissionId empty to let backend generate 0001 format 
         // unless the user starts typing. We'll show a placeholder.
     }, []);
@@ -73,17 +76,20 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
         setError(null);
 
         const formData = new FormData(e.currentTarget);
-        
+        if (passportDataUrl) {
+            formData.set("passportPhoto", passportDataUrl);
+        }
+
         try {
             const res = await addStudent(formData);
-            
+
             if (res?.error) {
                 setError(res.error as string);
                 setLoading(false);
             } else if (res?.success) {
-                setSuccessData({ 
-                    studentId: res.studentId as string, 
-                    admissionNumber: res.admissionNumber as string 
+                setSuccessData({
+                    studentId: res.studentId as string,
+                    admissionNumber: res.admissionNumber as string
                 });
                 setLoading(false);
             }
@@ -107,22 +113,22 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                 </div>
                 <h2 className="text-3xl font-black text-slate-900 mb-2">Registration Complete</h2>
                 <p className="text-slate-500 max-w-md mb-8 font-medium">
-                    Student <span className="text-primary font-bold">#{successData.admissionNumber}</span> has been enrolled. 
+                    Student <span className="text-primary font-bold">#{successData.admissionNumber}</span> has been enrolled.
                     They can now log in using this ID as their username.
                 </p>
-                
+
                 <div className="grid sm:grid-cols-3 gap-3 w-full max-w-xl">
                     <Button onClick={resetForNew} className="bg-primary hover:bg-primary/90 text-white font-bold h-12 rounded-xl border-b-4 border-primary/70 active:border-b-0 transition-all">
-                        <UserPlus className="mr-2 h-4 w-4"/> Add Another
+                        <UserPlus className="mr-2 h-4 w-4" /> Add Another
                     </Button>
                     <Button variant="outline" asChild className="font-bold h-12 rounded-xl border-slate-200 bg-white">
                         <Link href={`/admin/students/profile/${successData.studentId}`}>
-                            <ExternalLink className="mr-2 h-4 w-4"/> View Profile
+                            <ExternalLink className="mr-2 h-4 w-4" /> View Profile
                         </Link>
                     </Button>
                     <Button variant="outline" asChild className="font-bold h-12 rounded-xl border-slate-200 bg-white">
                         <Link href="/admin/students">
-                            <ListFilter className="mr-2 h-4 w-4"/> Student List
+                            <ListFilter className="mr-2 h-4 w-4" /> Student List
                         </Link>
                     </Button>
                 </div>
@@ -184,9 +190,9 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="classId" className="text-xs font-black text-slate-500 uppercase tracking-widest">Class *</Label>
-                                <select 
-                                    name="classId" 
-                                    required 
+                                <select
+                                    name="classId"
+                                    required
                                     value={selectedClassId}
                                     onChange={(e) => {
                                         setSelectedClassId(e.target.value);
@@ -202,7 +208,7 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="classArmId" className="text-xs font-black text-slate-500 uppercase tracking-widest">Class Arm</Label>
-                                <select 
+                                <select
                                     name="classArmId"
                                     value={selectedArmId}
                                     onChange={(e) => setSelectedArmId(e.target.value)}
@@ -224,13 +230,13 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                                 <Label htmlFor="admissionNumber" className="text-xs font-black text-slate-500 uppercase tracking-widest flex justify-between">
                                     <span>Admission # *</span>
                                 </Label>
-                                <Input 
-                                    id="admissionNumber" 
-                                    name="admissionNumber" 
-                                    value={admissionId} 
+                                <Input
+                                    id="admissionNumber"
+                                    name="admissionNumber"
+                                    value={admissionId}
                                     onChange={e => setAdmissionId(e.target.value)}
                                     placeholder="Leave for AUTO"
-                                    className="h-12 bg-white rounded-xl border-slate-200 focus:ring-indigo-500 font-mono text-xs font-bold" 
+                                    className="h-12 bg-white rounded-xl border-slate-200 focus:ring-indigo-500 font-mono text-xs font-bold"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -273,11 +279,45 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                         <div className="space-y-2">
                             <Label htmlFor="passportPhoto" className="text-xs font-black text-slate-500 uppercase tracking-widest">Passport Photo</Label>
                             <div className="flex items-center gap-4 group">
-                                <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-indigo-400 transition-colors">
-                                    <RefreshCw className="h-6 w-6" />
-                                </div>
-                                <Input id="passportPhoto" name="passportPhoto" type="file" accept="image/*" className="bg-white cursor-pointer h-12 flex-1 pt-3.5 px-3 rounded-xl border-slate-200 text-xs text-slate-500 file:hidden" />
+                                {passportDataUrl ? (
+                                    <img
+                                        src={passportDataUrl}
+                                        alt="Passport preview"
+                                        className="h-12 w-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                                    />
+                                ) : (
+                                    <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-indigo-400 transition-colors shrink-0">
+                                        <RefreshCw className="h-6 w-6" />
+                                    </div>
+                                )}
+                                <Input
+                                    id="passportPhoto"
+                                    type="file"
+                                    accept="image/*"
+                                    className="bg-white cursor-pointer h-12 flex-1 pt-3.5 px-3 rounded-xl border-slate-200 text-xs text-slate-500 file:hidden"
+                                    onChange={async (e) => {
+                                        const f = e.target.files?.[0];
+                                        if (!f) {
+                                            setPassportDataUrl(null);
+                                            setPassportNotice(null);
+                                            return;
+                                        }
+                                        try {
+                                            const opt = await optimizeClientImageFile(f, "passport");
+                                            setPassportDataUrl(opt.dataUrl);
+                                            setPassportNotice(
+                                                `Optimized (${Math.max(1, Math.round(opt.optimizedBytes / 1024))} KB)`
+                                            );
+                                        } catch (err: any) {
+                                            setPassportDataUrl(null);
+                                            setError(err?.message || "Invalid passport photo.");
+                                        }
+                                    }}
+                                />
                             </div>
+                            {passportNotice && (
+                                <p className="text-[11px] font-semibold text-emerald-700">{passportNotice}</p>
+                            )}
                         </div>
                     </div>
                 </div>

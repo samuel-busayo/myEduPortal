@@ -128,21 +128,18 @@ export async function POST(req: Request) {
 
                 let nextPhotoUrl: string | undefined;
                 if (typeof body?.passportPhoto === "string" && body.passportPhoto.startsWith("data:image/")) {
-                    const parts = body.passportPhoto.split(",");
-                    const b64 = parts[1] || "";
-                    const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
-                    const buf = Buffer.from(b64, "base64");
-                    if (buf.byteLength > 2 * 1024 * 1024) {
-                        return portalJson({ error: "Passport photo exceeds 2 MB limit." }, { status: 400 });
-                    }
-                    const stored = await storeFileAsset({
-                        buffer: buf,
-                        fileName: `passport-${studentId}.${mimeType.split("/")[1] || "png"}`,
-                        mimeType,
-                        schoolFolder: schoolId,
-                        subFolder: "passports",
+                    const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+                    const photoRes = await saveOptimizedPassportAsset({
+                        input: body.passportPhoto,
+                        schoolId,
+                        studentFolderKey: studentId,
                     });
-                    nextPhotoUrl = stored.fileUrl;
+                    if (photoRes.error) {
+                        return portalJson({ error: photoRes.error }, { status: 400 });
+                    }
+                    if (photoRes.url) {
+                        nextPhotoUrl = photoRes.url;
+                    }
                 }
 
                 await prisma.user.update({
@@ -211,9 +208,9 @@ export async function POST(req: Request) {
                     });
                     const ct = !assigned
                         ? await prisma.classTeacher.findFirst({
-                              where: { teacher: { userId: user.id }, classId: subject.classId },
-                              select: { id: true },
-                          })
+                            where: { teacher: { userId: user.id }, classId: subject.classId },
+                            select: { id: true },
+                        })
                         : null;
                     if (!assigned && !ct) {
                         return portalJson(

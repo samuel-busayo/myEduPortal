@@ -30,6 +30,7 @@ import {
     sanitizeClientUploadError,
     uploadFileWithPresignedSlot,
 } from "../../lib/portalUpload";
+import { optimizeUniPortImageFile } from "../../lib/imageOptimizer";
 import { getInitials } from "../../lib/staffUtils";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
@@ -1638,16 +1639,10 @@ export function AdminBillsAnnouncementsSettings({
                                         themeSecondary: themeSecondaryDraft,
                                     };
                                     if (logoFile) {
-                                        const b64 = await new Promise<string>((resolve, reject) => {
-                                            const r = new FileReader();
-                                            r.onloadend = () =>
-                                                typeof r.result === "string" ? resolve(r.result) : reject();
-                                            r.onerror = () => reject();
-                                            r.readAsDataURL(logoFile);
-                                        });
-                                        payload.logoBase64 = b64;
-                                        payload.logoMimeType = logoFile.type || "image/png";
-                                        payload.logoFileName = logoFile.name;
+                                        const opt = await optimizeUniPortImageFile(logoFile, "logo");
+                                        payload.logoBase64 = opt.dataUrl;
+                                        payload.logoMimeType = opt.mimeType;
+                                        payload.logoFileName = opt.fileName;
                                     }
                                     if (typeof navigator !== "undefined" && navigator.onLine === false) {
                                         const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;

@@ -431,19 +431,14 @@ async function applyMutationInTx(
             });
             let uploadedPhotoUrl: string | undefined;
             if (typeof p.passportPhoto === "string" && p.passportPhoto.startsWith("data:image/")) {
-                const { storeFileAsset } = await import("@/lib/file-asset-storage");
-                const parts = p.passportPhoto.split(",");
-                const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
-                const buf = Buffer.from(parts[1] || "", "base64");
-                if (buf.byteLength <= 2 * 1024 * 1024) {
-                    const stored = await storeFileAsset({
-                        buffer: buf,
-                        fileName: `passport-${student.id}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
-                        mimeType,
-                        schoolFolder: schoolId,
-                        subFolder: "passports",
-                    });
-                    uploadedPhotoUrl = stored.fileUrl;
+                const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+                const photoRes = await saveOptimizedPassportAsset({
+                    input: p.passportPhoto,
+                    schoolId,
+                    studentFolderKey: student.id,
+                });
+                if (photoRes.url) {
+                    uploadedPhotoUrl = photoRes.url;
                 }
             }
             const updated = await tx.studentProfile.update({
@@ -965,19 +960,14 @@ async function applyMutationInTx(
 
             let uploadedPhotoUrl: string | undefined;
             if (typeof p.passportPhoto === "string" && p.passportPhoto.startsWith("data:image/")) {
-                const { storeFileAsset } = await import("@/lib/file-asset-storage");
-                const parts = p.passportPhoto.split(",");
-                const mimeType = (parts[0] || "").split(":")[1]?.split(";")[0] || "image/png";
-                const buf = Buffer.from(parts[1] || "", "base64");
-                if (buf.byteLength <= 2 * 1024 * 1024) {
-                    const stored = await storeFileAsset({
-                        buffer: buf,
-                        fileName: `passport-${student.id}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
-                        mimeType,
-                        schoolFolder: schoolId,
-                        subFolder: "passports",
-                    });
-                    uploadedPhotoUrl = stored.fileUrl;
+                const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+                const photoRes = await saveOptimizedPassportAsset({
+                    input: p.passportPhoto,
+                    schoolId,
+                    studentFolderKey: student.id,
+                });
+                if (photoRes.url) {
+                    uploadedPhotoUrl = photoRes.url;
                 }
             }
 
@@ -1252,8 +1242,8 @@ async function executeExtendedMutation(
             rawDirAction === "ANNOUNCEMENT_CREATE"
                 ? "SEND_ANNOUNCEMENT"
                 : rawDirAction === "ANNOUNCEMENT_DELETE"
-                  ? "DELETE_ANNOUNCEMENT"
-                  : rawDirAction;
+                    ? "DELETE_ANNOUNCEMENT"
+                    : rawDirAction;
         const mod = await import("../director/actions/route");
         return unwrapRouteResponse(
             await mod.POST(makeReq("POST", { ...p, action: dirAction }))
@@ -1419,12 +1409,12 @@ export async function POST(req: Request) {
                         const resultWithTemp =
                             item.clientTempId && canonicalId
                                 ? {
-                                      ...(typeof rawResult === "object" && rawResult !== null
-                                          ? rawResult
-                                          : {}),
-                                      id: canonicalId,
-                                      __clientTempId: item.clientTempId,
-                                  }
+                                    ...(typeof rawResult === "object" && rawResult !== null
+                                        ? rawResult
+                                        : {}),
+                                    id: canonicalId,
+                                    __clientTempId: item.clientTempId,
+                                }
                                 : rawResult;
 
                         await tx.portalSyncReceipt.create({
@@ -1491,12 +1481,12 @@ export async function POST(req: Request) {
                     const resultWithTemp =
                         item.clientTempId && canonicalId
                             ? {
-                                  ...(typeof rawResult === "object" && rawResult !== null
-                                      ? rawResult
-                                      : {}),
-                                  id: canonicalId,
-                                  __clientTempId: item.clientTempId,
-                              }
+                                ...(typeof rawResult === "object" && rawResult !== null
+                                    ? rawResult
+                                    : {}),
+                                id: canonicalId,
+                                __clientTempId: item.clientTempId,
+                            }
                             : rawResult;
 
                     await prisma.portalSyncReceipt.create({

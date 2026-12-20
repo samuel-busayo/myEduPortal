@@ -7,6 +7,7 @@ import { SchoolLogo } from "@/components/school-logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateSchoolName, uploadSchoolLogo } from "@/app/actions/admin";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 import { CheckCircle2, Loader2, AlertCircle, UploadCloud, Trash2 } from "lucide-react";
 
 import { Palette, Pipette } from "lucide-react";
@@ -87,18 +88,24 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
     const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files?.[0]) return;
         const file = e.target.files[0];
-        
+
         setIsUploadingLogo(true);
         setError(null);
-        const res = await uploadSchoolLogo(file);
-        
-        if (res.error) {
-            setError(res.error);
-        } else if (res.url) {
-            setCurrentLogo(res.url);
-            router.refresh();
+        try {
+            const optimized = await optimizeClientImageFile(file, "logo");
+            const res = await uploadSchoolLogo(optimized.file);
+
+            if (res.error) {
+                setError(res.error);
+            } else if (res.url) {
+                setCurrentLogo(res.url);
+                router.refresh();
+            }
+        } catch (err: any) {
+            setError(err?.message || "Failed to process logo file.");
+        } finally {
+            setIsUploadingLogo(false);
         }
-        setIsUploadingLogo(false);
     };
 
     return (
@@ -126,7 +133,7 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                         <div className="relative inline-block">
                             <input 
                                 type="file" 
-                                accept="image/png, image/jpeg" 
+                                accept="image/*" 
                                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed" 
                                 onChange={handleLogoUpload}
                                 disabled={isUploadingLogo || isPending}
@@ -136,7 +143,7 @@ export function SettingsForm({ school }: { school: { name: string; subdomain: st
                                 {isUploadingLogo ? "Uploading..." : "Upload New Logo"}
                             </Button>
                         </div>
-                        <p className="text-[11px] font-medium text-slate-400">Supported formats: PNG, JPG (Max 2MB). Ideal proportion: 1:1.</p>
+                        <p className="text-[11px] font-medium text-slate-400">Any PNG, JPG, WEBP, or SVG — automatically optimized for fast loading &amp; PDFs.</p>
                     </div>
                 </div>
             </div>

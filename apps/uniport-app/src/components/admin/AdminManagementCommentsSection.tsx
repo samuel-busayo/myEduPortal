@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { executeAdminMutationWithOffline } from "../../lib/adminOfflineSync";
+import { optimizeUniPortImageFile } from "../../lib/imageOptimizer";
 import { portalFetchWithVault } from "../../lib/portalApi";
 import { subscribeVaultKey, subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
@@ -243,8 +244,8 @@ export function AdminManagementCommentsSection({
                         </span>
                         <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${principalCommentsEnabled
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-amber-100 text-amber-800"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-amber-100 text-amber-800"
                                 }`}
                         >
                             {principalCommentsEnabled
@@ -350,8 +351,8 @@ export function AdminManagementCommentsSection({
                             type="button"
                             onClick={() => setCatName(preset)}
                             className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${catName === preset
-                                    ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
-                                    : "bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
+                                : "bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                                 }`}
                         >
                             {preset}
@@ -395,8 +396,8 @@ export function AdminManagementCommentsSection({
                                     type="button"
                                     onClick={() => setSimScore(String(s))}
                                     className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${Math.abs(numericSimScore - s) < 0.05
-                                            ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
-                                            : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                                        ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
+                                        : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                                         }`}
                                 >
                                     {s}%
@@ -491,8 +492,8 @@ export function AdminManagementCommentsSection({
                                         <h4 className="text-sm font-black">{cat.name}</h4>
                                         <span
                                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${cat.isActive
-                                                    ? "bg-emerald-100 text-emerald-700"
-                                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                                ? "bg-emerald-100 text-emerald-700"
+                                                : "bg-slate-100 dark:bg-slate-800 text-slate-500"
                                                 }`}
                                         >
                                             {cat.isActive ? "Printed On Sheet" : "Paused"}
@@ -533,8 +534,8 @@ export function AdminManagementCommentsSection({
                                             await loadComments();
                                         }}
                                         className={`px-3 py-1 rounded-lg font-bold ${cat.isActive
-                                                ? "bg-emerald-100 text-emerald-700"
-                                                : "bg-slate-100 dark:bg-slate-800"
+                                            ? "bg-emerald-100 text-emerald-700"
+                                            : "bg-slate-100 dark:bg-slate-800"
                                             }`}
                                     >
                                         {cat.isActive ? "Active" : "Inactive"}
@@ -581,35 +582,26 @@ export function AdminManagementCommentsSection({
                                 ) : (
                                     <label className="inline-flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                                         <Upload className="w-3.5 h-3.5" />
-                                        Upload Transparent PNG Signature (max 2MB)
+                                        Upload Signature Image (auto-optimized PNG)
                                         <input
                                             type="file"
-                                            accept="image/png"
+                                            accept="image/*"
                                             className="hidden"
-                                            onChange={(e) => {
+                                            onChange={async (e) => {
                                                 const f = e.target.files?.[0];
                                                 if (!f) return;
-                                                if (f.type !== "image/png") {
-                                                    onToast("Signature must be a PNG file.");
-                                                    return;
+                                                try {
+                                                    const opt = await optimizeUniPortImageFile(f, "signature");
+                                                    await postAdmin({
+                                                        action: "UPLOAD_SIGNATURE",
+                                                        categoryId: cat.id,
+                                                        signatureBase64: opt.dataUrl,
+                                                    });
+                                                    onToast("Signature saved.");
+                                                    await loadComments();
+                                                } catch (err: any) {
+                                                    onToast(err?.message || "Failed to process signature image.");
                                                 }
-                                                if (f.size > 2 * 1024 * 1024) {
-                                                    onToast("Signature size cannot exceed 2MB.");
-                                                    return;
-                                                }
-                                                const reader = new FileReader();
-                                                reader.onloadend = async () => {
-                                                    if (typeof reader.result === "string") {
-                                                        await postAdmin({
-                                                            action: "UPLOAD_SIGNATURE",
-                                                            categoryId: cat.id,
-                                                            signatureBase64: reader.result,
-                                                        });
-                                                        onToast("Signature saved.");
-                                                        await loadComments();
-                                                    }
-                                                };
-                                                reader.readAsDataURL(f);
                                             }}
                                         />
                                     </label>
@@ -650,8 +642,8 @@ export function AdminManagementCommentsSection({
                                                     setMaxPct(p.max);
                                                 }}
                                                 className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${minPct === p.min && maxPct === p.max
-                                                        ? "bg-primary text-white border-primary"
-                                                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                                                    ? "bg-primary text-white border-primary"
+                                                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                                                     }`}
                                             >
                                                 {p.label}
@@ -701,8 +693,8 @@ export function AdminManagementCommentsSection({
                                                     />
                                                     <span
                                                         className={`text-[10px] font-bold ${wc > MAX_COMMENT_WORDS
-                                                                ? "text-rose-600"
-                                                                : "text-slate-400"
+                                                            ? "text-rose-600"
+                                                            : "text-slate-400"
                                                             }`}
                                                     >
                                                         {wc}/{MAX_COMMENT_WORDS} words
@@ -887,8 +879,8 @@ export function AdminManagementCommentsSection({
                                                     <div
                                                         key={t.id}
                                                         className={`rounded-lg border px-2.5 py-2 bg-white dark:bg-slate-900 ${t.isActive
-                                                                ? "border-emerald-300 dark:border-emerald-700"
-                                                                : "border-slate-200 dark:border-slate-700 opacity-75"
+                                                            ? "border-emerald-300 dark:border-emerald-700"
+                                                            : "border-slate-200 dark:border-slate-700 opacity-75"
                                                             }`}
                                                     >
                                                         {isEditingThis ? (

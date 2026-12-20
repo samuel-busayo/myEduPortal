@@ -3,14 +3,13 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { classTeacherUpdateStudent } from "@/app/actions/class-teacher";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 
 function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
     return (
@@ -58,47 +57,17 @@ export function StudentEditForm({ student }: { student: any }) {
         setLoading(false);
     }
 
-    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (!file.type.startsWith("image/")) {
-            setPhotoMessage({ type: "error", text: "Only image files are allowed." });
-            return;
-        }
-        if (file.size > MAX_PHOTO_BYTES) {
-            setPhotoMessage({ type: "error", text: "Image exceeds 2 MB limit. Choose a smaller file." });
-            return;
-        }
-
-        const img = new window.Image();
-        const objectUrl = URL.createObjectURL(file);
-        img.onload = () => {
-            const MAX = 800;
-            let { width, height } = img;
-            if (width > MAX || height > MAX) {
-                if (width > height) {
-                    height = Math.round((height * MAX) / width);
-                    width = MAX;
-                } else {
-                    width = Math.round((width * MAX) / height);
-                    height = MAX;
-                }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
-            const compressed = canvas.toDataURL("image/jpeg", 0.75);
-            URL.revokeObjectURL(objectUrl);
-            setPhotoPreview(compressed);
+        try {
+            const optimized = await optimizeClientImageFile(file, "passport");
+            setPhotoPreview(optimized.dataUrl);
             setPhotoMessage(null);
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            setPhotoMessage({ type: "error", text: "Failed to load image. Please try another file." });
-        };
-        img.src = objectUrl;
+        } catch (err: any) {
+            setPhotoMessage({ type: "error", text: err?.message || "Failed to load image. Please try another file." });
+        }
     }
 
     function handleClearPhoto() {
@@ -113,7 +82,7 @@ export function StudentEditForm({ student }: { student: any }) {
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
                 <SectionHeading
                     title="Passport Photograph"
-                    subtitle="Upload a clear square or portrait photo (JPG, PNG, or WEBP up to 2 MB)."
+                    subtitle="Upload any JPG, PNG, or WEBP photo — automatically optimized for fast portal loading & report PDFs."
                 />
 
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">

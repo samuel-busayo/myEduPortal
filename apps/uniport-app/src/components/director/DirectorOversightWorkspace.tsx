@@ -4,6 +4,7 @@ import type { PortalSessionState } from "../../lib/auth";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
 import { portalFetch } from "../../lib/portalApi";
+import { optimizeUniPortImageFile } from "../../lib/imageOptimizer";
 import { mutateVaultSnapshot } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
 import type { DocumentViewerItem } from "../InAppDocumentViewer";
@@ -411,24 +412,19 @@ export function DirectorOversightWorkspace({
                                         type="file"
                                         accept="image/png,image/jpeg,image/webp,image/svg+xml"
                                         className="hidden"
-                                        onChange={(e) => {
+                                        onChange={async (e) => {
                                             const f = e.target.files?.[0];
                                             if (!f) return;
-                                            if (f.size > 2 * 1024 * 1024) {
-                                                onToast("Logo file exceeds the 2 MB maximum limit.");
-                                                return;
+                                            try {
+                                                const opt = await optimizeUniPortImageFile(f, "logo");
+                                                setLogoBase64(opt.dataUrl);
+                                                setLogoMeta({
+                                                    fileName: opt.fileName,
+                                                    mimeType: opt.mimeType,
+                                                });
+                                            } catch (err: any) {
+                                                onToast(err?.message || "Failed to process crest image.");
                                             }
-                                            const reader = new FileReader();
-                                            reader.onload = () => {
-                                                if (typeof reader.result === "string") {
-                                                    setLogoBase64(reader.result);
-                                                    setLogoMeta({
-                                                        fileName: f.name,
-                                                        mimeType: f.type || "image/png",
-                                                    });
-                                                }
-                                            };
-                                            reader.readAsDataURL(f);
                                         }}
                                     />
                                 </label>
@@ -446,7 +442,7 @@ export function DirectorOversightWorkspace({
                                 )}
                             </div>
                             <p className="text-[11px] text-slate-400">
-                                PNG, JPG, WEBP, or SVG up to 2 MB. Displayed across Web Portal &amp; UniPort apps.
+                                Any PNG, JPG, WEBP, or SVG — automatically optimized for Web Portal, UniPort &amp; Report PDFs.
                             </p>
                         </div>
                     </div>

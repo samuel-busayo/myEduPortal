@@ -51,6 +51,7 @@ import {
     updateCommentTemplate,
     uploadSignature,
 } from "@/app/actions/admin-comments";
+import { optimizeClientImageFile } from "@/lib/client-image-optimizer";
 
 const CATEGORY_PRESETS = [
     "Principal's Remark",
@@ -399,23 +400,22 @@ export function ManagementCommentsSection({
     ) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (file.type !== "image/png") {
-            return toast.error("Only transparent PNG signature files are accepted.");
-        }
-        if (file.size > 2 * 1024 * 1024) {
-            return toast.error("Signature size cannot exceed 2MB.");
-        }
 
         setIsUploading(catId);
-        const res = await uploadSignature(catId, file);
-        setIsUploading(null);
-        e.target.value = "";
-
-        if (res.success) {
-            toast.success("Digital signature uploaded.");
-            await fetchCategories();
-        } else {
-            toast.error(res.error || "Signature upload failed.");
+        try {
+            const optimized = await optimizeClientImageFile(file, "signature");
+            const res = await uploadSignature(catId, optimized.file);
+            if (res.success) {
+                toast.success("Digital signature uploaded.");
+                await fetchCategories();
+            } else {
+                toast.error(res.error || "Signature upload failed.");
+            }
+        } catch (err: any) {
+            toast.error(err?.message || "Could not process signature image.");
+        } finally {
+            setIsUploading(null);
+            e.target.value = "";
         }
     };
 
@@ -714,7 +714,7 @@ export function ManagementCommentsSection({
                                                 )}
                                                 <input
                                                     type="file"
-                                                    accept="image/png"
+                                                    accept="image/*"
                                                     className="hidden"
                                                     disabled={isUploading === cat.id}
                                                     onChange={(e) =>

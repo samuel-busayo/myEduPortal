@@ -252,47 +252,8 @@ export function buildSampleStudentsCsvBlob(): Blob {
 }
 
 export async function compressPassportPhotoFile(file: File): Promise<string> {
-    const MAX_BYTES = 2 * 1024 * 1024;
-    if (!file.type.startsWith("image/")) {
-        throw new Error("Only JPG, PNG, or WEBP image files are accepted.");
-    }
-    if (file.size > MAX_BYTES) {
-        throw new Error("Image exceeds the 2 MB file size limit.");
-    }
-
-    return new Promise((resolve, reject) => {
-        const img = new window.Image();
-        const objectUrl = URL.createObjectURL(file);
-        img.onload = () => {
-            try {
-                const MAX_DIM = 800;
-                let { width, height } = img;
-                if (width > MAX_DIM || height > MAX_DIM) {
-                    if (width > height) {
-                        height = Math.round((height * MAX_DIM) / width);
-                        width = MAX_DIM;
-                    } else {
-                        width = Math.round((width * MAX_DIM) / height);
-                        height = MAX_DIM;
-                    }
-                }
-                const canvas = document.createElement("canvas");
-                canvas.width = width;
-                canvas.height = height;
-                canvas.getContext("2d")?.drawImage(img, 0, 0, width, height);
-                const compressed = canvas.toDataURL("image/jpeg", 0.78);
-                URL.revokeObjectURL(objectUrl);
-                resolve(compressed);
-            } catch (err) {
-                URL.revokeObjectURL(objectUrl);
-                reject(err);
-            }
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            reject(new Error("Could not process selected image file."));
-        };
-        img.src = objectUrl;
-    });
+    const { optimizeUniPortImageFile } = await import("./imageOptimizer");
+    const optimized = await optimizeUniPortImageFile(file, "passport");
+    return optimized.dataUrl;
 }
 

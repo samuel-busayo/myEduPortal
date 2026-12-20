@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
+import { optimizeUniPortImageFile } from "./imageOptimizer";
 import {
     buildSampleStudentsCsvBlob,
     buildSampleStudentsXlsxBlob,
@@ -209,6 +210,24 @@ describe("themeColors school branding tokens", () => {
         } finally {
             vi.unstubAllGlobals();
         }
+    });
+});
+
+describe("UniPort Hybrid imageOptimizer guards", () => {
+    it("rejects non-image uploads and restricts SVG strictly to school logos", async () => {
+        const txtFile = new File(["hello"], "notes.txt", { type: "text/plain" });
+        await expect(optimizeUniPortImageFile(txtFile, "passport")).rejects.toThrow(
+            /valid image/i
+        );
+
+        const svgFile = new File(
+            ['<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+            "crest.svg",
+            { type: "image/svg+xml" }
+        );
+        await expect(optimizeUniPortImageFile(svgFile, "passport")).rejects.toThrow(
+            /only for school crests/i
+        );
     });
 });
 

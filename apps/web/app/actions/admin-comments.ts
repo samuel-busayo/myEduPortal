@@ -395,19 +395,24 @@ export async function uploadSignature(categoryId: string, file: File) {
         });
         if (!existing) return { error: "Signatory block not found." };
 
-        if (file.type !== "image/png") {
-            return { error: "Signature must be a PNG file" };
+        const { MAX_RAW_SERVER_IMAGE_BYTES, optimizeServerImage } = await import(
+            "@/lib/server-image-optimizer"
+        );
+        if (file.size > MAX_RAW_SERVER_IMAGE_BYTES) {
+            return { error: "Signature image cannot exceed 20MB." };
         }
 
-        if (file.size > 2 * 1024 * 1024) {
-            return { error: "Signature size cannot exceed 2MB" };
+        const rawBuffer = Buffer.from(await file.arrayBuffer());
+        const optimized = await optimizeServerImage(rawBuffer, file.type || "image/png", "signature");
+        if (!optimized.ok) {
+            return { error: optimized.error };
         }
 
-        const buffer = Buffer.from(await file.arrayBuffer());
+        const cleanBaseName = (file.name || "signature").replace(/\.[^.]+$/, "");
         const stored = await storeFileAsset({
-            buffer,
-            fileName: `${existing.id}-${file.name}`,
-            mimeType: "image/png",
+            buffer: optimized.asset.buffer,
+            fileName: `${existing.id}-${cleanBaseName}.png`,
+            mimeType: optimized.asset.mimeType,
             schoolFolder: schoolId,
             subFolder: "signatures",
         });

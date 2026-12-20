@@ -127,6 +127,25 @@ export async function addStudent(formData: FormData) {
         const emailPrefix = (admissionNumber || "").toLowerCase().replace(/\//g, '');
         const portalEmail = `${emailPrefix}@${school?.subdomain || 'portal'}.edu.ng`;
 
+        const rawPassport = formData.get("passportPhoto");
+        let uploadedPassportUrl: string | null = null;
+        if (
+            rawPassport &&
+            ((typeof rawPassport === "string" && rawPassport.startsWith("data:image/")) ||
+                (typeof rawPassport !== "string" && typeof (rawPassport as File).arrayBuffer === "function" && (rawPassport as File).size > 0))
+        ) {
+            const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+            const photoRes = await saveOptimizedPassportAsset({
+                input: rawPassport as File | string,
+                schoolId,
+                studentFolderKey: admissionNumber || `stu-${Date.now()}`,
+            });
+            if (photoRes.error) {
+                return { error: photoRes.error };
+            }
+            uploadedPassportUrl = photoRes.url;
+        }
+
         const result = await db.$transaction(async (tx: any) => {
             const newUser = await tx.user.create({
                 data: {
@@ -159,6 +178,7 @@ export async function addStudent(formData: FormData) {
                     parentEmail: parentEmail || null,
                     parentAddress: parentAddress || null,
                     address: address || null,
+                    ...(uploadedPassportUrl ? { passportPhoto: uploadedPassportUrl } : {}),
                     ...consentFlags,
                     consentUpdatedAt: now,
                     consentMethod: "ENROLLMENT_ATTESTATION",
@@ -233,46 +253,19 @@ export async function updateStudent(studentProfileId: string, formData: FormData
 
         if (!student) return { error: "Student not found or unauthorized" };
 
-        // Server-side photo validation & upload if provided
+        // Server-side photo validation & optimization if provided
         let uploadedPhotoUrl: string | null = null;
         if (passportPhoto && passportPhoto.startsWith("data:image/")) {
-            const parts = passportPhoto.split(",");
-            const base64Data = parts[1] || "";
-            const header = parts[0] || "";
-            const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
-
-            const sizeInBytes = Math.ceil(base64Data.length * 0.75);
-            if (sizeInBytes > 2 * 1024 * 1024) {
-                return { error: "Image file is too large (Max 2MB)." };
+            const { saveOptimizedPassportAsset } = await import("@/lib/passport-storage");
+            const photoRes = await saveOptimizedPassportAsset({
+                input: passportPhoto,
+                schoolId,
+                studentFolderKey: studentProfileId,
+            });
+            if (photoRes.error) {
+                return { error: photoRes.error };
             }
-
-            const { supabase } = await import("@/lib/supabase");
-            const { storeFileAsset } = await import("@/lib/file-asset-storage");
-            const { toPrivateStorageReference } = await import("@/lib/private-asset-urls");
-            const buffer = Buffer.from(base64Data, "base64");
-            const ext = mimeType.split("/")[1]?.replace(/[^a-zA-Z0-9]/g, "") || "png";
-            const storagePath = `${schoolId}/${studentProfileId}/${studentProfileId}-${Date.now()}.${ext}`;
-
-            const { error: uploadError } = await supabase.storage
-                .from("student-passports")
-                .upload(storagePath, buffer, {
-                    contentType: mimeType,
-                    upsert: true,
-                });
-
-            if (uploadError) {
-                const stored = await storeFileAsset({
-                    buffer,
-                    fileName: `${studentProfileId}-${Date.now()}.${ext}`,
-                    mimeType,
-                    schoolFolder: schoolId,
-                    subFolder: "passports",
-                    schoolId,
-                });
-                uploadedPhotoUrl = stored.fileUrl;
-            } else {
-                uploadedPhotoUrl = toPrivateStorageReference("student-passports", storagePath);
-            }
+            uploadedPhotoUrl = photoRes.url;
         }
 
         const school = await db.school.findUnique({ where: { id: schoolId } });

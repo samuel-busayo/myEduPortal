@@ -23,6 +23,8 @@ import {
     Megaphone,
     Bell,
     ShieldCheck,
+    Activity,
+    Database,
 } from "lucide-react";
 
 interface SubMenuItem {
@@ -195,6 +197,9 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     super: [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
         { name: "Client Analytics", href: "/analytics", icon: BarChart3 },
+        { name: "System Checkups", href: "/health", icon: Activity },
+        { name: "Storage & Quotas", href: "/storage", icon: Database },
+        { name: "Security & Purge", href: "/security", icon: ShieldCheck },
     ],
     guest: [
         { name: "Profile", href: "/profile", icon: Settings },

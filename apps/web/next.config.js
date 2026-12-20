@@ -20,7 +20,7 @@ const nextConfig = {
       "@supabase/supabase-js": "../../node_modules/@supabase/supabase-js",
     },
   },
-  serverExternalPackages: ["@prisma/client", "mammoth", "@react-pdf/renderer", "jspdf", "jspdf-autotable", "fflate"],
+  serverExternalPackages: ["@prisma/client", "mammoth", "@react-pdf/renderer", "jspdf", "jspdf-autotable", "fflate", "sharp"],
   experimental: {
     serverActions: {
       bodySizeLimit: '55mb',
