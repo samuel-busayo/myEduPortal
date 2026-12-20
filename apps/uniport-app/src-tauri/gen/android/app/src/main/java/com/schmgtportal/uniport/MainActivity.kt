@@ -367,45 +367,6 @@ class MainActivity : TauriActivity() {
         false
       }
     }
-
-    @JavascriptInterface
-    fun downloadAndInstallApk(url: String, fileName: String) {
-      downloadAndInstallApkVerified(url, fileName, null)
-    }
-
-    @JavascriptInterface
-    fun downloadAndInstallApkVerified(url: String, fileName: String, expectedSha256: String?) {
-      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
-        action = UpdateDownloadService.ACTION_START
-        putExtra(UpdateDownloadService.EXTRA_URL, url)
-        putExtra(UpdateDownloadService.EXTRA_FILENAME, fileName)
-        if (!expectedSha256.isNullOrBlank()) {
-          putExtra(UpdateDownloadService.EXTRA_SHA256, expectedSha256.trim())
-        }
-      }
-      ContextCompat.startForegroundService(this@MainActivity, intent)
-    }
-
-    @JavascriptInterface
-    fun pauseApkUpdateDownload() {
-      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
-        action = UpdateDownloadService.ACTION_PAUSE
-      }
-      startService(intent)
-    }
-
-    @JavascriptInterface
-    fun cancelApkUpdateDownload() {
-      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
-        action = UpdateDownloadService.ACTION_CANCEL
-      }
-      startService(intent)
-    }
-
-    @JavascriptInterface
-    fun getApkUpdateStateJson(): String {
-      return UpdateDownloadService.lastStateJson
-    }
   }
 
   @SuppressLint("SetJavaScriptEnabled")

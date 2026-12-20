@@ -124,24 +124,6 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
         };
     }, [isAndroid]);
 
-    useEffect(() => {
-        if (!isAndroid || !isDownloading) return;
-        const timer = setInterval(() => {
-            const raw = window.SchMgtNative?.getApkUpdateStateJson?.();
-            if (!raw) return;
-            try {
-                const parsed = JSON.parse(raw) as UpdateProgressPayload;
-                setProgress(parsed);
-                if (parsed.stage === "ready" || parsed.stage === "error" || parsed.stage === "paused") {
-                    setIsDownloading(false);
-                }
-            } catch {
-                // Ignore
-            }
-        }, 400);
-        return () => clearInterval(timer);
-    }, [isAndroid, isDownloading]);
-
     const handleDownloadInstall = async () => {
         if (!versionInfo) return;
         setIsDownloading(true);
@@ -150,23 +132,20 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
         try {
             if (isAndroid) {
                 const apkUrl = versionInfo.downloads.android;
-                const apkSha = versionInfo.checksums?.android || null;
                 if (!apkUrl) throw new Error("Android APK URL not published yet.");
-                if (window.SchMgtNative?.downloadAndInstallApkVerified) {
-                    window.SchMgtNative.downloadAndInstallApkVerified(
-                        apkUrl,
-                        `schmgt-uniport-android-${versionInfo.version}.apk`,
-                        apkSha
-                    );
-                } else if (window.SchMgtNative?.downloadAndInstallApk) {
-                    window.SchMgtNative.downloadAndInstallApk(
-                        apkUrl,
-                        `schmgt-uniport-android-${versionInfo.version}.apk`
-                    );
-                } else {
+                try {
                     await openUrl(apkUrl);
-                    setIsDownloading(false);
+                } catch {
+                    window.open(apkUrl, "_blank", "noopener,noreferrer");
                 }
+                setProgress({
+                    stage: "ready",
+                    downloadedBytes: 0,
+                    totalBytes: 0,
+                    percent: 100,
+                    message: "Opened download link in your device browser.",
+                });
+                setIsDownloading(false);
                 return;
             }
 
@@ -279,7 +258,11 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
                                 onClick={handleDownloadInstall}
                                 className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold"
                             >
-                                {isDownloading ? "Downloading & Installing..." : "Download & Install Update"}
+                                {isDownloading
+                                    ? "Downloading & Installing..."
+                                    : isAndroid
+                                      ? "Download Update in Browser"
+                                      : "Download & Install Update"}
                             </button>
                         </div>
                     )}

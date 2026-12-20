@@ -10,15 +10,6 @@ declare global {
                 mimeType: string,
                 base64Data: string
             ) => boolean;
-            downloadAndInstallApk?: (url: string, fileName: string) => void;
-            downloadAndInstallApkVerified?: (
-                url: string,
-                fileName: string,
-                expectedSha256?: string | null
-            ) => void;
-            pauseApkUpdateDownload?: () => void;
-            cancelApkUpdateDownload?: () => void;
-            getApkUpdateStateJson?: () => string;
         };
         AndroidAntiCheatBridge?: {
             setExamActive?: (active: boolean) => void;

@@ -155,8 +155,9 @@ async function prunePreviousInstallers({ token, keepPathnames }) {
 async function main() {
     const token = resolveBlobToken();
     const version = resolveReleaseVersion();
+    const onlyAndroid = process.argv.includes("--only-android");
 
-    const artifacts = [
+    const allArtifacts = [
         {
             key: "x64",
             file: `schmgt-uniport-setup-x64-${version}.exe`,
@@ -174,7 +175,11 @@ async function main() {
         },
     ];
 
-    const manifest = { version, uploadedAt: new Date().toISOString(), downloads: {} };
+    const artifacts = onlyAndroid
+        ? allArtifacts.filter((item) => item.key === "android")
+        : allArtifacts;
+
+    const manifest = { version, onlyAndroid, uploadedAt: new Date().toISOString(), downloads: {} };
 
     for (const item of artifacts) {
         const localPath = path.join(DOWNLOADS_DIR, item.file);
@@ -195,7 +200,7 @@ async function main() {
         };
     }
 
-    const keepPathnames = new Set(artifacts.map((item) => `releases/uniport/${item.file}`));
+    const keepPathnames = new Set(allArtifacts.map((item) => `releases/uniport/${item.file}`));
 
     const extraFiles = [
         { file: "SHA256SUMS.txt", contentType: "text/plain; charset=utf-8" },
