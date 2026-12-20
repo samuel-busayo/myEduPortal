@@ -247,7 +247,7 @@ export async function handleAcademicsAdminAction(
                 const created = await tx.class.create({ data: { name, schoolId, status: "ACTIVE" } });
                 if (armsInput.length > 0) {
                     await tx.classArm.createMany({
-                        data: armsInput.map((armName) => ({ name: armName, classId: created.id })),
+                        data: armsInput.map((armName) => ({ name: armName, classId: created.id, schoolId })),
                     });
                 }
                 return created;
@@ -293,7 +293,7 @@ export async function handleAcademicsAdminAction(
             const name = String(body?.name || "").trim();
             const cls = await db.class.findFirst({ where: { id: classId, schoolId }, select: { id: true } });
             if (!cls || !name) return { status: 400, payload: { error: "Valid class and arm name required." } };
-            const arm = await db.classArm.create({ data: { classId, name } });
+            const arm = await db.classArm.create({ data: { classId, name, schoolId } });
             return { status: 201, payload: { success: true, arm } };
         }
 
@@ -364,7 +364,7 @@ export async function handleAcademicsAdminAction(
                     continue;
                 }
                 await db.subject.create({
-                    data: { name: p.name, classId: p.classId, classArmId: p.classArmId, status: "ACTIVE" },
+                    data: { name: p.name, classId: p.classId, classArmId: p.classArmId, schoolId, status: "ACTIVE" },
                 });
                 created += 1;
             }
@@ -440,6 +440,7 @@ export async function handleAcademicsAdminAction(
                     name: newName,
                     classId: p.classId,
                     classArmId: p.classArmId && p.classArmId !== "NONE" ? p.classArmId : null,
+                    schoolId,
                     status: "ACTIVE",
                 }));
 
@@ -471,7 +472,7 @@ export async function handleAcademicsAdminAction(
                     await tx.studentReportStatus.upsert({
                         where: { studentId_termId_sessionId: { studentId: st.id, termId, sessionId } },
                         update: { isPublished },
-                        create: { studentId: st.id, termId, sessionId, isPublished },
+                        create: { studentId: st.id, schoolId, termId, sessionId, isPublished },
                     });
                 }
             });

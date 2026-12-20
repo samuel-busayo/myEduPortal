@@ -49,3 +49,17 @@ export function getCbtJwtSecret(): string {
     );
 }
 
+/**
+ * Resolves server key material for AES-256-GCM field-level encryption of NDPA special-category
+ * welfare/health records (strictly distinct from password-vault or auth secrets via domain derivation).
+ */
+export function getWelfareEncryptionSecret(): string {
+    const configured =
+        process.env.NDPA_DATA_ENCRYPTION_KEY?.trim() ||
+        process.env.NEXTAUTH_SECRET?.trim();
+    return (
+        requireInProduction("NDPA_DATA_ENCRYPTION_KEY", configured) ||
+        DEV_ONLY_AUTH_SECRET
+    );
+}
+

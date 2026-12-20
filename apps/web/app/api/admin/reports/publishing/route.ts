@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -16,6 +17,8 @@ export async function GET(req: Request) {
     if (!auth.ok) {
         return portalJson({ error: auth.error }, { status: auth.status });
     }
+    const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS"]);
+    if (denied) return denied;
 
     const schoolId = auth.context.activeSchoolId;
     if (!schoolId) {
@@ -49,6 +52,8 @@ export async function POST(req: Request) {
     if (!auth.ok) {
         return portalJson({ error: auth.error }, { status: auth.status });
     }
+    const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS"]);
+    if (denied) return denied;
 
     const schoolId = auth.context.activeSchoolId;
     if (!schoolId) {
@@ -92,6 +97,7 @@ export async function POST(req: Request) {
                 },
                 create: {
                     studentId: student.id,
+                    schoolId,
                     termId: submission.termId,
                     sessionId: submission.sessionId,
                     isPublished: true

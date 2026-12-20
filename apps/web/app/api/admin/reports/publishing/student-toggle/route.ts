@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -19,19 +20,21 @@ export async function POST(req: Request) {
         if (!auth.ok) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
+        const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS"]);
+        if (denied) return denied;
 
         if (!studentId || !termId || !sessionId) {
             return portalJson({ error: "Missing required fields" }, { status: 400 });
         }
 
-        if (auth.context.activeSchoolId) {
-            const student = await db.studentProfile.findFirst({
-                where: { id: studentId, schoolId: auth.context.activeSchoolId },
-                select: { id: true },
-            });
-            if (!student) {
-                return portalJson({ error: "Student not found in campus" }, { status: 404 });
-            }
+        const student = await db.studentProfile.findFirst({
+            where: auth.context.activeSchoolId
+                ? { id: studentId, schoolId: auth.context.activeSchoolId }
+                : { id: studentId },
+            select: { id: true, schoolId: true },
+        });
+        if (!student) {
+            return portalJson({ error: "Student not found in campus" }, { status: 404 });
         }
 
         const reportStatus = await db.studentReportStatus.upsert({
@@ -47,6 +50,7 @@ export async function POST(req: Request) {
             },
             create: {
                 studentId,
+                schoolId: student.schoolId,
                 termId,
                 sessionId,
                 isPublished

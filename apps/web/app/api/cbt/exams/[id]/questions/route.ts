@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { prisma, SAFE_OPTION_SELECT } from "@/lib/db";
 import jwt from "jsonwebtoken";
 import { getCbtJwtSecret } from "@/lib/env-secrets";
 
@@ -80,13 +80,7 @@ export async function GET(
                 filePrompt: true,
                 scoreValue: true,
                 options: {
-                    select: {
-                        id: true,
-                        label: true,
-                        body: true,
-                        imageUrl: true,
-                        // isCorrect is intentionally excluded for security
-                    },
+                    select: SAFE_OPTION_SELECT,
                     orderBy: { label: "asc" },
                 },
             },

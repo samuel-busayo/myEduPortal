@@ -1,3 +1,4 @@
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { loadCampusCompiledReportSheets } from "@/lib/report-sheet-loader";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
@@ -31,6 +32,8 @@ export async function GET(request: Request) {
         if (!auth.ok) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
+        const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS"]);
+        if (denied) return denied;
 
         if (!classId || !termId || !sessionId) {
             return portalJson({ error: "classId, termId, and sessionId are required" }, { status: 400 });

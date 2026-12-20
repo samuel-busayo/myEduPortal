@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { signPortalSessionToken } from "@/lib/portal-token";
@@ -29,7 +30,7 @@ const PORTAL_USER_SELECT = {
     school: { select: { id: true, groupId: true } },
     hashedPassword: true,
     mustChangePassword: true,
-    adminProfile: { select: { id: true, isApproved: true, roleTitle: true } },
+    adminProfile: { select: { id: true, isApproved: true, roleTitle: true, permissionScope: true, permissions: true } },
     directorProfile: { select: { id: true, groupId: true } },
     teacherProfile: {
         select: {
@@ -548,6 +549,17 @@ export async function POST(req: Request) {
                 themeSecondary,
                 mustChangePassword: Boolean(user.mustChangePassword),
                 adminProfileId: user.adminProfile?.id || null,
+                adminPermissionScope:
+                    roleUpper === "ADMIN"
+                        ? user.adminProfile?.permissionScope || "FULL_ADMIN"
+                        : null,
+                adminPermissions:
+                    roleUpper === "ADMIN"
+                        ? normalizeAdminPermissions(
+                              user.adminProfile?.permissions,
+                              user.adminProfile?.permissionScope
+                          )
+                        : [],
                 directorProfileId: null,
                 teacherProfileId: user.teacherProfile?.id || null,
                 studentProfileId: user.studentProfile?.id || null,

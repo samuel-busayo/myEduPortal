@@ -628,6 +628,24 @@ export function AdminAdminsSection({
                                                                 Temp Password
                                                             </span>
                                                         )}
+                                                        {(Array.isArray(admin.permissions) &&
+                                                        admin.permissions.length > 0
+                                                            ? admin.permissions
+                                                            : [admin.permissionScope || "FULL_ADMIN"]
+                                                        ).map((scope: string) => (
+                                                            <span
+                                                                key={scope}
+                                                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                                                    scope === "FULL_ADMIN"
+                                                                        ? "bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100"
+                                                                        : "bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 border-sky-200 dark:border-sky-800"
+                                                                }`}
+                                                            >
+                                                                {scope === "FULL_ADMIN"
+                                                                    ? "Full Admin"
+                                                                    : scope.replace(/_/g, " ")}
+                                                            </span>
+                                                        ))}
                                                     </div>
                                                 </td>
 

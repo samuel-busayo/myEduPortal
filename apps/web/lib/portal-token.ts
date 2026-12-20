@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { getServerSession } from "next-auth/next";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
@@ -37,6 +38,8 @@ export interface VerifiedPortalApiContext {
         parentProfileId: string | null;
         directorProfileId: string | null;
         adminProfileId: string | null;
+        adminPermissionScope: string | null;
+        adminPermissions: string[];
         hasClassTeacherRole: boolean;
     };
     /** Effective campus schoolId for the request (equals active campus for Director if selected). */
@@ -206,7 +209,14 @@ export async function authenticatePortalApiRequest(
                     group: { select: { id: true, subdomain: true, status: true } },
                 },
             },
-            adminProfile: { select: { id: true, isApproved: true } },
+            adminProfile: {
+                select: {
+                    id: true,
+                    isApproved: true,
+                    permissionScope: true,
+                    permissions: true,
+                },
+            },
             directorProfile: {
                 select: {
                     id: true,
@@ -313,6 +323,8 @@ export async function authenticatePortalApiRequest(
                     parentProfileId: null,
                     directorProfileId: user.directorProfile?.id || null,
                     adminProfileId: null,
+                    adminPermissionScope: null,
+                    adminPermissions: ["FULL_ADMIN"],
                     hasClassTeacherRole: false,
                 },
                 activeSchoolId,
@@ -338,6 +350,8 @@ export async function authenticatePortalApiRequest(
                     parentProfileId: null,
                     directorProfileId: null,
                     adminProfileId: null,
+                    adminPermissionScope: null,
+                    adminPermissions: ["FULL_ADMIN"],
                     hasClassTeacherRole: false,
                 },
                 activeSchoolId: cleanRequestedSchoolId || user.schoolId || null,
@@ -415,6 +429,17 @@ export async function authenticatePortalApiRequest(
                 parentProfileId: user.parentProfile?.id || null,
                 directorProfileId: null,
                 adminProfileId: user.adminProfile?.id || null,
+                adminPermissionScope:
+                    roleUpper === "ADMIN"
+                        ? user.adminProfile?.permissionScope || "FULL_ADMIN"
+                        : null,
+                adminPermissions:
+                    roleUpper === "ADMIN"
+                        ? normalizeAdminPermissions(
+                              user.adminProfile?.permissions,
+                              user.adminProfile?.permissionScope
+                          )
+                        : [],
                 hasClassTeacherRole: Boolean(
                     user.teacherProfile?.classTeacherRoles &&
                     user.teacherProfile.classTeacherRoles.length > 0

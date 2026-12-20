@@ -111,6 +111,7 @@ async function main() {
           id: `subj-${name.toLowerCase().replace(" ", "-")}`,
           name,
           classId: firstClass.id,
+          schoolId: school.id,
           status: "ACTIVE",
         },
       });
@@ -135,6 +136,7 @@ async function main() {
     update: {},
     create: {
       userId: teacherUser.id,
+      schoolId: school.id,
       firstName: "Subject",
       lastName: "Teacher",
     },
@@ -153,7 +155,8 @@ async function main() {
         data: {
           teacherId: teacherProfile.id,
           subjectId: mathSubj.id,
-          classId: firstClass.id
+          classId: firstClass.id,
+          schoolId: school.id,
         }
       });
     }
@@ -176,6 +179,7 @@ async function main() {
     update: {},
     create: {
       userId: classTeacherUser.id,
+      schoolId: school.id,
       firstName: "Class",
       lastName: "Teacher",
     },
@@ -186,7 +190,8 @@ async function main() {
     await prisma.classTeacher.create({
         data: {
             teacherId: classTeacherProfile.id,
-            classId: firstClass.id
+            classId: firstClass.id,
+            schoolId: school.id,
         }
     }).catch(() => {/* already exists or ignored */});
   }
@@ -236,15 +241,15 @@ async function main() {
       isDefault: true,
       rules: {
         create: [
-          { minScore: 75, maxScore: 100, grade: "A1", remark: "Excellent" },
-          { minScore: 70, maxScore: 74.9, grade: "B2", remark: "Very Good" },
-          { minScore: 65, maxScore: 69.9, grade: "B3", remark: "Good" },
-          { minScore: 60, maxScore: 64.9, grade: "C4", remark: "Credit" },
-          { minScore: 55, maxScore: 59.9, grade: "C5", remark: "Credit" },
-          { minScore: 50, maxScore: 54.9, grade: "C6", remark: "Credit" },
-          { minScore: 45, maxScore: 49.9, grade: "D7", remark: "Pass" },
-          { minScore: 40, maxScore: 44.9, grade: "E8", remark: "Pass" },
-          { minScore: 0, maxScore: 39.9, grade: "F9", remark: "Fail" },
+          { schoolId: school.id, minScore: 75, maxScore: 100, grade: "A1", remark: "Excellent" },
+          { schoolId: school.id, minScore: 70, maxScore: 74.9, grade: "B2", remark: "Very Good" },
+          { schoolId: school.id, minScore: 65, maxScore: 69.9, grade: "B3", remark: "Good" },
+          { schoolId: school.id, minScore: 60, maxScore: 64.9, grade: "C4", remark: "Credit" },
+          { schoolId: school.id, minScore: 55, maxScore: 59.9, grade: "C5", remark: "Credit" },
+          { schoolId: school.id, minScore: 50, maxScore: 54.9, grade: "C6", remark: "Credit" },
+          { schoolId: school.id, minScore: 45, maxScore: 49.9, grade: "D7", remark: "Pass" },
+          { schoolId: school.id, minScore: 40, maxScore: 44.9, grade: "E8", remark: "Pass" },
+          { schoolId: school.id, minScore: 0, maxScore: 39.9, grade: "F9", remark: "Fail" },
         ],
       },
     },
@@ -260,12 +265,12 @@ async function main() {
       isDefault: false,
       rules: {
         create: [
-          { minScore: 70, maxScore: 100, grade: "A", remark: "Excellent" },
-          { minScore: 60, maxScore: 69.9, grade: "B", remark: "Very Good" },
-          { minScore: 50, maxScore: 59.9, grade: "C", remark: "Good" },
-          { minScore: 45, maxScore: 49.9, grade: "D", remark: "Pass" },
-          { minScore: 40, maxScore: 44.9, grade: "E", remark: "Fair" },
-          { minScore: 0, maxScore: 39.9, grade: "F", remark: "Fail" },
+          { schoolId: school.id, minScore: 70, maxScore: 100, grade: "A", remark: "Excellent" },
+          { schoolId: school.id, minScore: 60, maxScore: 69.9, grade: "B", remark: "Very Good" },
+          { schoolId: school.id, minScore: 50, maxScore: 59.9, grade: "C", remark: "Good" },
+          { schoolId: school.id, minScore: 45, maxScore: 49.9, grade: "D", remark: "Pass" },
+          { schoolId: school.id, minScore: 40, maxScore: 44.9, grade: "E", remark: "Fair" },
+          { schoolId: school.id, minScore: 0, maxScore: 39.9, grade: "F", remark: "Fail" },
         ],
       },
     },

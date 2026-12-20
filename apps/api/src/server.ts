@@ -202,7 +202,7 @@ function isAllowedCorsOrigin(origin?: string): boolean {
 // CRITICAL: Never call `new PrismaClient()` inside a request handler.
 // Supabase session mode limits connections to 15. One client per process.
 // @repo/db already exports a global singleton — use it directly.
-import { prisma } from "@repo/db";
+import { prisma, STUDENT_EXAM_SELECT, SAFE_OPTION_SELECT } from "@repo/db";
 
 app.use(
     cors({
@@ -552,6 +552,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                     data: mappedAnswers.map(ans => ({
                         ...ans,
                         submissionId: submission.id,
+                        schoolId: student.schoolId,
                     }))
                 });
             }
@@ -724,7 +725,8 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
                 admissionNumber: { equals: cleanAdmission, mode: "insensitive" },
                 user: { school: schoolScope }
             },
-            include: {
+            select: {
+                ...STUDENT_EXAM_SELECT,
                 user: {
                     select: {
                         id: true,
@@ -822,13 +824,7 @@ async function getCachedExamQuestions(examId: string, updatedAtMs: number): Prom
             questionType: true,
             filePrompt: true,
             options: {
-                select: {
-                    id: true,
-                    questionId: true,
-                    body: true,
-                    imageUrl: true,
-                    label: true,
-                },
+                select: SAFE_OPTION_SELECT,
                 orderBy: { label: "asc" },
             },
         },

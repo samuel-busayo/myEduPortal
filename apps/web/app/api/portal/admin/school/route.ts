@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -63,6 +64,9 @@ export async function PATCH(req: Request) {
 
         const auth = await requireCampusPortalAuth(req, ["ADMIN", "DIRECTOR"], campusId);
         if (!auth.ok) return auth.response;
+
+        const denied = checkApiAdminScope(auth.context.user, ["FULL_ADMIN"]);
+        if (denied) return denied;
 
         const schoolId = auth.schoolId;
 

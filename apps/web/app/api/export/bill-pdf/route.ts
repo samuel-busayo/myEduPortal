@@ -1,5 +1,6 @@
 import React from "react";
 import { NextResponse } from "next/server";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { prisma } from "@/lib/db";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
         if (!auth.ok) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
+        const denied = checkApiAdminScope(auth.context.user, ["FINANCE_BILLS", "COMPLIANCE_EXPORT"]);
+        if (denied) return denied;
 
         const body = await req.json();
         const billId = String(body?.billId || "").trim();

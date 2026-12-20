@@ -52,6 +52,8 @@ export interface PortalUser {
     parentProfileId?: string | null;
     directorProfileId?: string | null;
     adminProfileId?: string | null;
+    adminPermissionScope?: string | null;
+    adminPermissions?: string[];
     roleTitle?: string | null;
     admissionNumber?: string | null;
     classId?: string | null;

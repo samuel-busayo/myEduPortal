@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
@@ -20,7 +21,11 @@ async function requireAdminOrTeacher() {
     const session = await getServerSession(authOptions);
     if (!session?.user) redirect("/login");
     const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "TEACHER") redirect("/login");
+    if (user.role === "ADMIN") {
+        await requireServerAdminScope(["ACADEMICS_EXAMS"]);
+        return user;
+    }
+    if (user.role !== "TEACHER") redirect("/login");
     return user;
 }
 
@@ -29,6 +34,7 @@ async function requireAdmin() {
     if (!session?.user) redirect("/login");
     const user = session.user as any;
     if (user.role !== "ADMIN") redirect("/login");
+    await requireServerAdminScope(["ACADEMICS_EXAMS"]);
     return user;
 }
 
@@ -406,6 +412,7 @@ export async function saveQuestion(data: {
         const question = await (prisma as any).question.create({
             data: {
                 examId: data.examId,
+                schoolId: imgCtx.schoolId,
                 body: cleanBody,
                 imageUrl: data.imageUrl ?? null,
                 orderIndex: data.orderIndex,
@@ -415,6 +422,7 @@ export async function saveQuestion(data: {
                 ...(!isPractical && cleanOptions.length > 0 ? {
                     options: {
                         create: cleanOptions.map(opt => ({
+                            schoolId: imgCtx.schoolId,
                             label: opt.label,
                             body: opt.body,
                             isCorrect: opt.isCorrect,
@@ -544,7 +552,14 @@ export async function updateQuestion(questionId: string, data: {
                     if (existingId) {
                         await tx.option.update({ where: { id: existingId }, data: payload });
                     } else {
-                        await tx.option.create({ data: { questionId, label: opt.label, ...payload } });
+                        await tx.option.create({
+                            data: {
+                                questionId,
+                                schoolId: question.exam?.schoolId || user.schoolId,
+                                label: opt.label,
+                                ...payload,
+                            },
+                        });
                     }
                 }
             }
@@ -677,6 +692,7 @@ export async function bulkCreateQuestions(
                 await tx.question.create({
                     data: {
                         examId,
+                        schoolId: imgCtx.schoolId,
                         body: q.body,
                         orderIndex: startOrderIndex + i,
                         scoreValue: 1, // Will be rebalanced after loop
@@ -685,6 +701,7 @@ export async function bulkCreateQuestions(
                         ...(!isPractical && q.options && q.options.length > 0 ? {
                             options: {
                                 create: q.options.map((opt: { label: string; body: string; isCorrect: boolean }) => ({
+                                    schoolId: imgCtx.schoolId,
                                     label: opt.label,
                                     body: opt.body,
                                     isCorrect: opt.isCorrect,

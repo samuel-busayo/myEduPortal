@@ -18,7 +18,7 @@ export async function saveStudentScore(data: {
 }) {
     try {
         const { studentId, subjectId, sessionId, termId, caScore, examScore } = data;
-        await authorizeScoreMutation({
+        const auth = await authorizeScoreMutation({
             subjectId,
             studentIds: [studentId],
             sessionId,
@@ -45,6 +45,7 @@ export async function saveStudentScore(data: {
             create: {
                 studentId,
                 subjectId,
+                schoolId: auth.schoolId,
                 sessionId,
                 termId,
                 caScore: caScore ?? 0,
@@ -75,7 +76,7 @@ export async function bulkSaveStudentScores(data: {
 }) {
     try {
         const { subjectId, sessionId, termId, scores } = data;
-        await authorizeScoreMutation({
+        const auth = await authorizeScoreMutation({
             subjectId,
             studentIds: scores.map((s) => s.studentId),
             sessionId,
@@ -103,6 +104,7 @@ export async function bulkSaveStudentScores(data: {
                     create: {
                         studentId: scoreObj.studentId,
                         subjectId,
+                        schoolId: auth.schoolId,
                         sessionId,
                         termId,
                         caScore: scoreObj.caScore ?? 0,

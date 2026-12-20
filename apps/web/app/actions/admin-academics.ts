@@ -5,13 +5,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath, updateTag } from "next/cache";
 
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
+
 async function authenticateAdmin() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) throw new Error("Unauthorized");
-    const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
-    return { schoolId: user.schoolId };
+    const ctx = await requireServerAdminScope(["ACADEMICS_EXAMS"]);
+    return { schoolId: ctx.schoolId };
 }
 
 // --- SESSIONS ---
@@ -184,7 +182,8 @@ export async function createClass(name: string, arms: string[] = []) {
             await (db as any).classArm.createMany({
                 data: arms.map((armName) => ({
                     name: armName,
-                    classId: newClass.id
+                    classId: newClass.id,
+                    schoolId
                 }))
             });
         }
@@ -243,7 +242,7 @@ export async function createClassArm(name: string, classId: string) {
         const { schoolId } = await authenticateAdmin();
         const cls = await db.class.findFirst({ where: { id: classId, schoolId }, select: { id: true } });
         if (!cls) return { error: "Class not found in this school." };
-        await (db as any).classArm.create({ data: { name, classId } });
+        await (db as any).classArm.create({ data: { name, classId, schoolId } });
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -297,7 +296,7 @@ export async function createSubject(name: string, classId: string) {
         });
         if (existing) return { error: `A subject named "${name.trim()}" already exists in this class.` };
 
-        await (db as any).subject.create({ data: { name: name.trim(), classId } });
+        await (db as any).subject.create({ data: { name: name.trim(), classId, schoolId } });
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -346,7 +345,7 @@ export async function createSubjects(subjects: { name: string, classId: string, 
             return { error: "Duplicate subject assignments detected in the batch for the same class." };
         }
 
-        await (db as any).subject.createMany({ data: subjects.map(s => ({ ...s, name: s.name.trim() })) });
+        await (db as any).subject.createMany({ data: subjects.map(s => ({ ...s, schoolId, name: s.name.trim() })) });
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -472,7 +471,8 @@ export async function syncSubjectGroup(oldName: string, newName: string, subject
                 const payload = subjects.map(s => ({
                     name: newName,
                     classId: s.classId,
-                    classArmId: s.classArmId
+                    classArmId: s.classArmId,
+                    schoolId
                 }));
                 await (tx as any).subject.createMany({ data: payload });
             }

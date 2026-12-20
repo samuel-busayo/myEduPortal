@@ -1,5 +1,10 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import {
+    inferDefaultAdminPermissions,
+    normalizeAdminPermissions,
+    resolvePrimaryAdminScope,
+} from "@/lib/admin-rbac";
 import { prisma as db } from "@/lib/db";
 import { sendAdminWelcomeEmail, sendTeacherWelcomeEmail } from "@/lib/email";
 import { storeFileAsset } from "@/lib/file-asset-storage";
@@ -193,7 +198,13 @@ export async function getAdminsDirectory(schoolId: string) {
                 mustChangePassword: true,
                 createdAt: true,
                 adminProfile: {
-                    select: { id: true, roleTitle: true, isApproved: true },
+                    select: {
+                        id: true,
+                        roleTitle: true,
+                        isApproved: true,
+                        permissionScope: true,
+                        permissions: true,
+                    },
                 },
             },
             orderBy: { createdAt: "asc" },
@@ -208,6 +219,11 @@ export async function getAdminsDirectory(schoolId: string) {
             name: a.name,
             email: a.email,
             roleTitle: a.adminProfile?.roleTitle || "Administrator",
+            permissionScope: a.adminProfile?.permissionScope || "FULL_ADMIN",
+            permissions: normalizeAdminPermissions(
+                a.adminProfile?.permissions,
+                a.adminProfile?.permissionScope
+            ),
             isApproved: a.adminProfile?.isApproved ?? true,
             mustChangePassword: Boolean(a.mustChangePassword),
             createdAt: a.createdAt,
@@ -824,7 +840,7 @@ export async function handleUsersAdminAction(
                     },
                 });
                 return tx.teacherProfile.create({
-                    data: { userId: u.id, firstName, lastName, phone, gender, address },
+                    data: { userId: u.id, schoolId, firstName, lastName, phone, gender, address },
                     include: {
                         user: {
                             select: {
@@ -963,6 +979,7 @@ export async function handleUsersAdminAction(
                     await tx.teacherProfile.create({
                         data: {
                             userId: u.id,
+                            schoolId,
                             firstName,
                             lastName,
                             phone: String(row?.phone || "").trim(),
@@ -1061,7 +1078,7 @@ export async function handleUsersAdminAction(
                 });
                 if (!exists) {
                     await db.teacherSubject.create({
-                        data: { teacherId: tp.id, subjectId: sub.id, classId, classArmId: armId },
+                        data: { teacherId: tp.id, subjectId: sub.id, classId, classArmId: armId, schoolId },
                     });
                     createdCount += 1;
                 }
@@ -1143,6 +1160,7 @@ export async function handleUsersAdminAction(
                                     subjectId: subMatch.id,
                                     classId,
                                     classArmId: armId,
+                                    schoolId,
                                 },
                             });
                             createdCount += 1;
@@ -1208,7 +1226,7 @@ export async function handleUsersAdminAction(
             const created = await db.$transaction(async (tx) => {
                 await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
                 return tx.classTeacher.create({
-                    data: { teacherId: tp.id, classId, classArmId },
+                    data: { teacherId: tp.id, classId, classArmId, schoolId },
                     include: {
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },
@@ -1238,7 +1256,7 @@ export async function handleUsersAdminAction(
                 }
                 await tx.classTeacher.deleteMany({ where: { classId, classArmId } });
                 return tx.classTeacher.create({
-                    data: { teacherId: tp.id, classId, classArmId },
+                    data: { teacherId: tp.id, classId, classArmId, schoolId },
                     include: {
                         class: { select: { id: true, name: true } },
                         classArm: { select: { id: true, name: true } },
@@ -1320,6 +1338,14 @@ export async function handleUsersAdminAction(
             const email = String(body?.email || "").trim().toLowerCase();
             const roleTitle = String(body?.roleTitle || "Campus Administrator").trim();
             const password = String(body?.password || "").trim() || generateStrongStaffPassword();
+            const explicitPerms = Array.isArray(body?.permissions) ? body.permissions : undefined;
+            const resolvedPermissions =
+                explicitPerms && explicitPerms.length > 0
+                    ? normalizeAdminPermissions(explicitPerms, body?.permissionScope)
+                    : body?.permissionScope
+                      ? normalizeAdminPermissions(undefined, body.permissionScope)
+                      : inferDefaultAdminPermissions(roleTitle);
+            const primaryScope = resolvePrimaryAdminScope(resolvedPermissions);
 
             if (!name || !email) {
                 return { status: 400, payload: { error: "Administrator name and email are required." } };
@@ -1353,6 +1379,8 @@ export async function handleUsersAdminAction(
                         userId: u.id,
                         schoolId,
                         roleTitle,
+                        permissionScope: primaryScope,
+                        permissions: resolvedPermissions,
                         isApproved,
                     },
                 });
@@ -1372,6 +1400,48 @@ export async function handleUsersAdminAction(
             }
 
             return { status: 201, payload: { success: true, isApproved } };
+        }
+
+        case "UPDATE_ADMIN_PERMISSIONS": {
+            const targetUserId = String(body?.userId || "").trim();
+            if (!targetUserId) {
+                return { status: 400, payload: { error: "Target administrator userId is required." } };
+            }
+            const targetProfile = await db.adminProfile.findFirst({
+                where: { userId: targetUserId, schoolId },
+                select: { id: true, userId: true, permissionScope: true, permissions: true },
+            });
+            if (!targetProfile) {
+                return { status: 404, payload: { error: "Administrator profile not found in campus." } };
+            }
+            const nextPermissions = normalizeAdminPermissions(body?.permissions, body?.permissionScope);
+            const nextScope = resolvePrimaryAdminScope(nextPermissions);
+            if (targetUserId === ctx.userId && nextScope !== "FULL_ADMIN" && ctx.role === "ADMIN") {
+                return {
+                    status: 400,
+                    payload: { error: "You cannot downgrade your own Full Administrator capability." },
+                };
+            }
+            const nextRoleTitle =
+                typeof body?.roleTitle === "string" && body.roleTitle.trim()
+                    ? body.roleTitle.trim()
+                    : undefined;
+            const updated = await db.adminProfile.update({
+                where: { id: targetProfile.id },
+                data: {
+                    permissionScope: nextScope,
+                    permissions: nextPermissions,
+                    ...(nextRoleTitle ? { roleTitle: nextRoleTitle } : {}),
+                },
+                select: {
+                    id: true,
+                    userId: true,
+                    roleTitle: true,
+                    permissionScope: true,
+                    permissions: true,
+                },
+            });
+            return { payload: { success: true, adminProfile: updated } };
         }
 
         case "DELETE_ADMIN": {

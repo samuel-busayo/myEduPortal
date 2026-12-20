@@ -1,4 +1,6 @@
 import { prisma as db } from "@/lib/db";
+import { ADMIN_ACTION_REQUIRED_SCOPES, ADMIN_VIEW_REQUIRED_SCOPES } from "@/lib/admin-rbac";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -37,6 +39,11 @@ export async function GET(req: Request) {
 
         const schoolId = auth.schoolId;
         const view = String(searchParams.get("view") || "").toLowerCase();
+        const requiredViewScopes = ADMIN_VIEW_REQUIRED_SCOPES[view];
+        if (requiredViewScopes) {
+            const denied = checkApiAdminScope(auth.context.user, requiredViewScopes);
+            if (denied) return denied;
+        }
 
         switch (view) {
             case "parents":
@@ -138,6 +145,11 @@ export async function POST(req: Request) {
         if (!auth.ok) return auth.response;
 
         const action = String(body?.action || "").toUpperCase();
+        const requiredActionScopes = ADMIN_ACTION_REQUIRED_SCOPES[action];
+        if (requiredActionScopes) {
+            const denied = checkApiAdminScope(auth.context.user, requiredActionScopes);
+            if (denied) return denied;
+        }
         const ctx = {
             schoolId: auth.schoolId,
             userId: auth.context.user.id,

@@ -1,5 +1,6 @@
 import React from "react";
 import { NextResponse } from "next/server";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
             body?.campusId
         );
         if (!auth.ok) return auth.response;
+        const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS", "COMPLIANCE_EXPORT"]);
+        if (denied) return denied;
 
         const { classId, armId, sessionId, termId } = body || {};
         if (!classId) {

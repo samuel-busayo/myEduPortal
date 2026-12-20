@@ -80,6 +80,28 @@ model School {
   parentMessages          ParentMessage[]
   promotionRecords        PromotionRecord[]
   wizardProgress          WizardProgress?
+  teacherProfiles         TeacherProfile[]
+  teacherSubjects         TeacherSubject[]
+  classTeachers           ClassTeacher[]
+  classArms               ClassArm[]
+  subjects                Subject[]
+  scores                  Score[]
+  studentSubjectExclusions StudentSubjectExclusion[]
+  gradeRules              GradeRule[]
+  mockScores              MockScore[]
+  commentTemplates        CommentTemplate[]
+  studentReportStatuses   StudentReportStatus[]
+  questions               Question[]
+  options                 Option[]
+  examAnswers             ExamAnswer[]
+  billItems               BillItem[]
+  parentMessageReads      ParentMessageRead[]
+  passwordResetTokens     PasswordResetToken[]
+  storedAssets            StoredAsset[]
+  syncQueues              SyncQueue[]
+  portalSyncReceipts      PortalSyncReceipt[]
+  studentHealthRecords    StudentHealthRecord[]
+  studentDisciplinaryNotes StudentDisciplinaryNote[]
   group                   SchoolGroup?             @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@index([groupId])
@@ -113,6 +135,7 @@ model User {
 model TeacherProfile {
   id                 String            @id @default(cuid())
   userId             String            @unique
+  schoolId           String
   firstName          String            @default("")
   lastName           String            @default("")
   phone              String            @default("")
@@ -121,8 +144,11 @@ model TeacherProfile {
   classTeacherRoles  ClassTeacher[]
   mockSubmissions    MockSubmission[]
   scoreSubmissions   ScoreSubmission[]
+  school             School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   subjectAssignments TeacherSubject[]
+
+  @@index([schoolId])
 }
 
 model TeacherSubject {
@@ -131,15 +157,19 @@ model TeacherSubject {
   subjectId  String
   classId    String
   classArmId String?
+  schoolId   String
   createdAt  DateTime       @default(now())
-  classArm   ClassArm?      @relation(fields: [classArmId], references: [id])
+  classArm   ClassArm?      @relation(fields: [classArmId], references: [id], onDelete: SetNull)
   class      Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   subject    Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@unique([teacherId, subjectId, classId, classArmId])
   @@index([teacherId])
   @@index([classId, subjectId])
+  @@index([schoolId])
+  @@index([schoolId, classId, subjectId])
 }
 
 model ClassTeacher {
@@ -147,13 +177,17 @@ model ClassTeacher {
   teacherId  String
   classId    String
   classArmId String?
+  schoolId   String
   createdAt  DateTime       @default(now())
-  classArm   ClassArm?      @relation(fields: [classArmId], references: [id])
+  classArm   ClassArm?      @relation(fields: [classArmId], references: [id], onDelete: SetNull)
   class      Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacher    TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@index([teacherId])
   @@index([classId])
+  @@index([schoolId])
+  @@index([schoolId, classId])
 }
 
 model StudentProfile {
@@ -181,14 +215,16 @@ model StudentProfile {
   examSubmissions   ExamSubmission[]
   mockScores        MockScore[]
   scores            Score[]
-  classArm          ClassArm?                 @relation(fields: [classArmId], references: [id])
-  class             Class                     @relation(fields: [classId], references: [id])
+  classArm          ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  class             Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
   school            School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   studentReportData StudentReportData[]
   reportStatuses    StudentReportStatus[]
   subjectExclusions StudentSubjectExclusion[]
   promotionRecords  PromotionRecord[]
+  healthRecord      StudentHealthRecord?
+  disciplinaryNotes StudentDisciplinaryNote[]
   parentId          String?
   parent            ParentProfile?            @relation(fields: [parentId], references: [id], onDelete: SetNull)
 
@@ -280,7 +316,9 @@ model ClassArm {
   id                      String                   @id @default(cuid())
   name                    String
   classId                 String
+  schoolId                String
   class                   Class                    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school                  School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   classTeachers           ClassTeacher[]
   exams                   Exam[]
   mockSubmissions         MockSubmission[]
@@ -294,6 +332,7 @@ model ClassArm {
 
   @@unique([name, classId])
   @@index([classId])
+  @@index([schoolId])
 }
 
 model Subject {
@@ -301,6 +340,7 @@ model Subject {
   name               String
   classId            String
   classArmId         String?
+  schoolId           String
   status             String                    @default("ACTIVE")
   eNotes             ENote[]
   exams              Exam[]
@@ -311,16 +351,19 @@ model Subject {
   studentExclusions  StudentSubjectExclusion[]
   classArm           ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: Cascade)
   class              Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school             School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacherAssignments TeacherSubject[]
 
   @@index([classId])
   @@index([classArmId])
+  @@index([schoolId])
 }
 
 model Score {
   id         String          @id @default(cuid())
   studentId  String
   subjectId  String
+  schoolId   String
   caScore    Float?
   examScore  Float?
   totalScore Float?
@@ -328,6 +371,7 @@ model Score {
   updatedAt  DateTime        @updatedAt
   sessionId  String
   termId     String
+  school     School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   session    AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   student    StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject    Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
@@ -337,6 +381,8 @@ model Score {
   @@index([sessionId, termId])
   @@index([studentId])
   @@index([subjectId])
+  @@index([schoolId])
+  @@index([schoolId, sessionId, termId])
 }
 
 /// Opt-out table: if a record exists here, the student does NOT take this subject.
@@ -345,11 +391,14 @@ model StudentSubjectExclusion {
   id        String         @id @default(cuid())
   studentId String
   subjectId String
+  schoolId  String
   createdAt DateTime       @default(now())
+  school    School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, subjectId])
+  @@index([schoolId])
 }
 
 model ScoreSubmission {
@@ -364,13 +413,13 @@ model ScoreSubmission {
   status      String          @default("PENDING")
   submittedAt DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
-  classArm    ClassArm?       @relation(fields: [classArmId], references: [id])
-  class       Class           @relation(fields: [classId], references: [id])
+  classArm    ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  class       Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
   school      School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  session     AcademicSession @relation(fields: [sessionId], references: [id])
-  subject     Subject         @relation(fields: [subjectId], references: [id])
-  teacher     TeacherProfile  @relation(fields: [teacherId], references: [id])
-  term        AcademicTerm    @relation(fields: [termId], references: [id])
+  session     AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher     TeacherProfile  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  term        AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, classId, classArmId, termId, sessionId, schoolId])
   @@index([schoolId, status])
@@ -395,11 +444,16 @@ model GradingSystem {
 model GradeRule {
   id              String        @id @default(cuid())
   gradingSystemId String
+  schoolId        String
   minScore        Float
   maxScore        Float
   grade           String
   remark          String
   gradingSystem   GradingSystem @relation(fields: [gradingSystemId], references: [id], onDelete: Cascade)
+  school          School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([gradingSystemId])
 }
 
 model ReportSettings {
@@ -416,7 +470,7 @@ model ReportSettings {
   slogan             String?
   telephone          String?
   promotionThreshold Float          @default(40)
-  gradingSystem      GradingSystem? @relation(fields: [gradingSystemId], references: [id])
+  gradingSystem      GradingSystem? @relation(fields: [gradingSystemId], references: [id], onDelete: SetNull)
   school             School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 }
 
@@ -430,28 +484,32 @@ model TermlyReportSubmission {
   schoolId   String
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
-  classArm   ClassArm?       @relation(fields: [classArmId], references: [id])
-  class      Class           @relation(fields: [classId], references: [id])
-  school     School          @relation(fields: [schoolId], references: [id])
-  session    AcademicSession @relation(fields: [sessionId], references: [id])
-  term       AcademicTerm    @relation(fields: [termId], references: [id])
+  classArm   ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  class      Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school     School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session    AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  term       AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([classId, classArmId, termId, sessionId, schoolId])
+  @@index([schoolId])
 }
 
 model StudentReportStatus {
   id               String          @id @default(cuid())
   studentId        String
+  schoolId         String
   termId           String
   sessionId        String
   isPublished      Boolean         @default(false)
   principalComment String?
   teacherComment   String?
-  session          AcademicSession @relation(fields: [sessionId], references: [id])
-  student          StudentProfile  @relation(fields: [studentId], references: [id])
-  term             AcademicTerm    @relation(fields: [termId], references: [id])
+  school           School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  session          AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student          StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term             AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, termId, sessionId])
+  @@index([schoolId])
 }
 
 model MockExam {
@@ -464,7 +522,7 @@ model MockExam {
   gradingSystemId String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
-  gradingSystem   GradingSystem?   @relation(fields: [gradingSystemId], references: [id])
+  gradingSystem   GradingSystem?   @relation(fields: [gradingSystemId], references: [id], onDelete: SetNull)
   school          School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   session         AcademicSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   term            AcademicTerm     @relation(fields: [termId], references: [id], onDelete: Cascade)
@@ -479,15 +537,20 @@ model MockScore {
   studentId  String
   subjectId  String
   mockId     String
+  schoolId   String
   examScore  Float          @default(0)
   totalScore Float          @default(0)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
   mock       MockExam       @relation(fields: [mockId], references: [id], onDelete: Cascade)
+  school     School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subject    Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, subjectId, mockId])
+  @@index([schoolId])
+  @@index([studentId])
+  @@index([mockId])
 }
 
 model MockSubmission {
@@ -503,16 +566,17 @@ model MockSubmission {
   updatedAt   DateTime        @updatedAt
   sessionId   String
   termId      String
-  classArm    ClassArm?       @relation(fields: [classArmId], references: [id])
-  class       Class           @relation(fields: [classId], references: [id])
+  classArm    ClassArm?       @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  class       Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
   mock        MockExam        @relation(fields: [mockId], references: [id], onDelete: Cascade)
   school      School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  session     AcademicSession @relation(fields: [sessionId], references: [id])
-  subject     Subject         @relation(fields: [subjectId], references: [id])
-  teacher     TeacherProfile  @relation(fields: [teacherId], references: [id])
-  term        AcademicTerm    @relation(fields: [termId], references: [id])
+  session     AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher     TeacherProfile  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  term        AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, classId, classArmId, mockId, schoolId])
+  @@index([schoolId])
 }
 
 model CommentCategory {
@@ -534,6 +598,7 @@ model CommentCategory {
 model CommentTemplate {
   id            String          @id @default(cuid())
   categoryId    String
+  schoolId      String
   content       String
   minPercentage Float?
   maxPercentage Float?
@@ -541,6 +606,10 @@ model CommentTemplate {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   category      CommentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  school        School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([categoryId])
 }
 
 /// Shared attendance record â€” one per class/arm/term/session (same for all students)
@@ -653,9 +722,9 @@ model Exam {
   shuffleItems    Boolean          @default(false)
   assessmentType  String           @default("CBT")  // CBT | CBP | CBE
   allowFileUpload Boolean          @default(false)  // CBP/CBE: allow file attachment (max 10MB)
-  classArm     ClassArm?        @relation(fields: [classArmId], references: [id])
+  classArm     ClassArm?        @relation(fields: [classArmId], references: [id], onDelete: SetNull)
   class        Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
-  creator      User             @relation(fields: [createdBy], references: [id])
+  creator      User             @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   school       School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   subject      Subject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   submissions  ExamSubmission[]
@@ -669,11 +738,12 @@ model Exam {
 }
 
 model Question {
-  id         String       @id @default(cuid())
-  examId     String
-  body       String
-  imageUrl   String?
-  orderIndex Int
+  id           String       @id @default(cuid())
+  examId       String
+  schoolId     String
+  body         String
+  imageUrl     String?
+  orderIndex   Int
   scoreValue   Float
   questionType String       @default("MCQ")  // MCQ | PRACTICAL
   filePrompt   String?
@@ -682,23 +752,28 @@ model Question {
   answers      ExamAnswer[]
   options      Option[]
   exam         Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([examId])
   @@index([examId, orderIndex])
+  @@index([schoolId])
 }
 
 model Option {
   id                String       @id @default(cuid())
   questionId        String
+  schoolId          String
   body              String
   imageUrl          String?
   isCorrect         Boolean      @default(false)
   label             String
   selectedInAnswers ExamAnswer[] @relation("SelectedOption")
   question          Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  school            School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
   @@index([questionId, isCorrect])
+  @@index([schoolId])
 }
 
 model ExamSubmission {
@@ -735,6 +810,7 @@ model ExamAnswer {
   id               String         @id @default(cuid())
   submissionId     String
   questionId       String
+  schoolId         String
   selectedOptionId String?
   isCorrect        Boolean?
   openAnswer       String?   // CBP/CBE: student rich-text answer
@@ -742,12 +818,14 @@ model ExamAnswer {
   fileUploadName   String?
   createdAt        DateTime       @default(now())
   question         Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  selectedOption   Option?        @relation("SelectedOption", fields: [selectedOptionId], references: [id])
+  school           School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  selectedOption   Option?        @relation("SelectedOption", fields: [selectedOptionId], references: [id], onDelete: SetNull)
   submission       ExamSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@unique([submissionId, questionId])
   @@index([submissionId])
   @@index([questionId])
+  @@index([schoolId])
 }
 
 model SyncQueue {
@@ -759,6 +837,9 @@ model SyncQueue {
   lastAttempt  DateTime?
   status       SyncStatus @default(PENDING)
   createdAt    DateTime   @default(now())
+  school       School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
 }
 
 model ENote {
@@ -836,11 +917,14 @@ enum SubmissionMethod {
 model PasswordResetToken {
   id        String   @id @default(cuid())
   email     String
+  schoolId  String?
   token     String   @unique
   expires   DateTime
   createdAt DateTime @default(now())
+  school    School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([email])
+  @@index([schoolId])
 }
 
 model ParentProfile {
@@ -854,19 +938,34 @@ model ParentProfile {
   school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   students  StudentProfile[]
   messageReads ParentMessageRead[]
+
+  @@index([schoolId])
+}
+
+enum AdminPermissionScope {
+  FULL_ADMIN
+  ACADEMICS_EXAMS
+  FINANCE_BILLS
+  USERS_MANAGE
+  WELFARE_HEALTH
+  COMPLIANCE_EXPORT
 }
 
 model AdminProfile {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  schoolId    String
-  roleTitle   String   @default("Admin")
-  isApproved  Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String               @id @default(cuid())
+  userId          String               @unique
+  schoolId        String
+  roleTitle       String               @default("Admin")
+  permissionScope AdminPermissionScope @default(FULL_ADMIN)
+  permissions     String[]             @default(["FULL_ADMIN"])
+  isApproved      Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
   
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school          School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
 }
 
 enum BillStatus {
@@ -895,17 +994,23 @@ model SchoolBill {
   items       BillItem[]
 
   @@unique([title, classId, classArmId, termId, sessionId, schoolId])
+  @@index([schoolId])
 }
 
 model BillItem {
   id          String      @id @default(cuid())
   billId      String
+  schoolId    String
   name        String
   amount      Float
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   bill        SchoolBill  @relation(fields: [billId], references: [id], onDelete: Cascade)
+  school      School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+  @@index([schoolId])
 }
 
 model ParentMessage {
@@ -918,18 +1023,24 @@ model ParentMessage {
 
   school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   reads     ParentMessageRead[]
+
+  @@index([schoolId])
 }
 
 model ParentMessageRead {
   id              String   @id @default(cuid())
   parentMessageId String
   parentId        String
+  schoolId        String
   readAt          DateTime @default(now())
 
   parentMessage   ParentMessage @relation(fields: [parentMessageId], references: [id], onDelete: Cascade)
   parent          ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  school          School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@unique([parentMessageId, parentId])
+  @@index([schoolId])
+  @@index([parentId])
 }
 
 /// Audit trail for every student promotion decision at end of session
@@ -999,6 +1110,7 @@ model StoredAsset {
   schoolId   String?
   assetScope AssetScope @default(PRIVATE)
   createdAt  DateTime   @default(now())
+  school     School?    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([schoolId])
 }
@@ -1013,9 +1125,61 @@ model PortalSyncReceipt {
   status     String   // "APPLIED" | "REJECTED"
   resultJson String?
   createdAt  DateTime @default(now())
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([schoolId, createdAt])
+}
+
+/// Restricted student medical & emergency welfare record (NDPA sensitive special category data)
+model StudentHealthRecord {
+  id                                String         @id @default(cuid())
+  studentId                         String         @unique
+  schoolId                          String
+  bloodGroup                        String?
+  genotype                          String?
+  allergiesEncrypted                String?
+  medicalConditionsEncrypted        String?
+  emergencyContactName              String?
+  emergencyContactPhone             String?
+  emergencyInstructionsEncrypted    String?
+  shareAllergyBannerWithClassTeacher Boolean       @default(true)
+  hasAllergyFlag                    Boolean        @default(false)
+  updatedById                       String?
+  createdAt                         DateTime       @default(now())
+  updatedAt                         DateTime       @updatedAt
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school  School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, hasAllergyFlag])
+}
+
+/// Restricted student behavioural & disciplinary record (hidden from finance/unrelated teachers)
+model StudentDisciplinaryNote {
+  id                    String         @id @default(cuid())
+  studentId             String
+  schoolId              String
+  category              String         @default("BEHAVIOUR") // ATTENDANCE | BEHAVIOUR | ACADEMIC_INTEGRITY | COMMENDATION | OTHER
+  severity              String         @default("LOW")       // LOW | MODERATE | HIGH | CRITICAL
+  title                 String
+  summaryEncrypted      String
+  actionTakenEncrypted  String?
+  visibleToParent       Boolean        @default(false)
+  visibleToClassTeacher Boolean        @default(true)
+  recordedById          String?
+  recordedByName        String
+  incidentDate          DateTime       @default(now())
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school  School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, studentId])
+  @@index([studentId, incidentDate(sort: Desc)])
 }
 
 /// Platform infrastructure & third-party provider alerts routed strictly to SuperAdmin Control Room

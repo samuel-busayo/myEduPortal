@@ -1,16 +1,35 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { updateSingleSchoolAdminPermissions } from "@/app/actions/admin";
+import {
+    ALL_ADMIN_PERMISSION_SCOPES,
+    AdminPermissionScope,
+} from "@/lib/admin-rbac";
+import { Shield, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 interface AdminRow {
     id: string;
+    adminProfileId?: string;
     name: string;
     email: string;
     roleTitle: string;
+    permissionScope?: string;
+    permissions?: string[];
     isApproved: boolean;
     mustChangePassword: boolean;
     createdAt: string;
@@ -27,8 +46,12 @@ export function AdministratorsTable({
     isMultiCampus: boolean;
     themePrimary?: string;
 }) {
+    const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "APPROVED" | "PENDING">("ALL");
+    const [editingAdmin, setEditingAdmin] = useState<AdminRow | null>(null);
+    const [editingScopes, setEditingScopes] = useState<AdminPermissionScope[]>(["FULL_ADMIN"]);
+    const [savingScopes, setSavingScopes] = useState(false);
 
     const filteredAdmins = useMemo(() => {
         return admins.filter((admin) => {
@@ -50,6 +73,44 @@ export function AdministratorsTable({
     const copyEmail = async (email: string) => {
         await navigator.clipboard.writeText(email);
         toast.success(`Copied ${email}`);
+    };
+
+    const openScopeEditor = (admin: AdminRow) => {
+        const list = (
+            admin.permissions && admin.permissions.length > 0
+                ? admin.permissions
+                : [admin.permissionScope || "FULL_ADMIN"]
+        ) as AdminPermissionScope[];
+        setEditingAdmin(admin);
+        setEditingScopes(list);
+    };
+
+    const toggleEditScope = (scope: AdminPermissionScope) => {
+        setEditingScopes((prev) => {
+            if (scope === "FULL_ADMIN") return ["FULL_ADMIN"];
+            const withoutFull = prev.filter((s) => s !== "FULL_ADMIN");
+            const next = withoutFull.includes(scope)
+                ? withoutFull.filter((s) => s !== scope)
+                : [...withoutFull, scope];
+            return next.length > 0 ? next : ["FULL_ADMIN"];
+        });
+    };
+
+    const handleSaveScopes = async () => {
+        if (!editingAdmin) return;
+        setSavingScopes(true);
+        const res = await updateSingleSchoolAdminPermissions({
+            targetUserId: editingAdmin.id,
+            permissions: editingScopes,
+        });
+        setSavingScopes(false);
+        if (res.error) {
+            toast.error(res.error);
+            return;
+        }
+        toast.success(`Updated capability scopes for ${editingAdmin.name}`);
+        setEditingAdmin(null);
+        router.refresh();
     };
 
     return (
@@ -222,6 +283,39 @@ export function AdministratorsTable({
                                                         Temp Password
                                                     </span>
                                                 )}
+
+                                                {(admin.permissions && admin.permissions.length > 0
+                                                    ? admin.permissions
+                                                    : [admin.permissionScope || "FULL_ADMIN"]
+                                                ).map((scope) => {
+                                                    const desc = ALL_ADMIN_PERMISSION_SCOPES.find(
+                                                        (d) => d.scope === scope
+                                                    );
+                                                    return (
+                                                        <span
+                                                            key={scope}
+                                                            className={cn(
+                                                                "inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-lg border",
+                                                                scope === "FULL_ADMIN"
+                                                                    ? "bg-slate-900 text-white border-slate-900"
+                                                                    : "bg-sky-50 text-sky-800 border-sky-200"
+                                                            )}
+                                                        >
+                                                            {desc?.shortLabel || scope}
+                                                        </span>
+                                                    );
+                                                })}
+
+                                                {!isSelf && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openScopeEditor(admin)}
+                                                        className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700"
+                                                    >
+                                                        <Shield className="w-3 h-3 text-primary" />
+                                                        Edit Scopes
+                                                    </button>
+                                                )}
                                             </div>
                                         </TableCell>
 
@@ -239,6 +333,77 @@ export function AdministratorsTable({
                     </TableBody>
                 </Table>
             </div>
+
+            <Dialog open={Boolean(editingAdmin)} onOpenChange={(o) => !o && setEditingAdmin(null)}>
+                <DialogContent className="sm:max-w-md rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="font-black text-slate-900">
+                            Edit Administrator Scopes
+                        </DialogTitle>
+                        <DialogDescription>
+                            Configure NDPA least-privilege module access for{" "}
+                            <span className="font-bold text-slate-800">{editingAdmin?.name}</span>.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-2 py-2">
+                        {ALL_ADMIN_PERMISSION_SCOPES.map((item) => {
+                            const checked = editingScopes.includes(item.scope);
+                            return (
+                                <label
+                                    key={item.scope}
+                                    className={cn(
+                                        "flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors",
+                                        checked
+                                            ? "bg-primary/[0.04] border-primary/40"
+                                            : "border-slate-200 hover:bg-slate-50"
+                                    )}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => toggleEditScope(item.scope)}
+                                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                                    />
+                                    <div>
+                                        <span className="text-xs font-bold text-slate-900 block">
+                                            {item.label}
+                                        </span>
+                                        <span className="text-[11px] font-medium text-slate-600 block">
+                                            {item.description}
+                                        </span>
+                                    </div>
+                                </label>
+                            );
+                        })}
+                    </div>
+
+                    <DialogFooter className="gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setEditingAdmin(null)}
+                            className="rounded-xl font-bold"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={savingScopes}
+                            onClick={handleSaveScopes}
+                            className="rounded-xl font-bold bg-primary text-white"
+                        >
+                            {savingScopes ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> Saving...
+                                </>
+                            ) : (
+                                "Save Capability Scopes"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

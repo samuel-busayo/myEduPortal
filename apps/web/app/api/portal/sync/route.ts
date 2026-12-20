@@ -1,4 +1,10 @@
 import { NextRequest } from "next/server";
+import {
+    ADMIN_ACTION_REQUIRED_SCOPES,
+    AdminPermissionScope,
+    formatAdminScopeError,
+    hasAnyAdminScope,
+} from "@/lib/admin-rbac";
 import { Prisma, prisma } from "@/lib/db";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -182,6 +188,16 @@ function toNullableFloat(v: unknown): number | null {
     return Number.isFinite(n) ? n : null;
 }
 
+function assertSyncAdminScope(
+    context: VerifiedPortalApiContext,
+    allowedScopes: AdminPermissionScope[]
+) {
+    if (context.user.role !== "ADMIN") return;
+    if (!hasAnyAdminScope(context.user, allowedScopes)) {
+        throw new Error(formatAdminScopeError(allowedScopes));
+    }
+}
+
 async function applyMutationInTx(
     tx: Prisma.TransactionClient,
     context: VerifiedPortalApiContext,
@@ -217,6 +233,7 @@ async function applyMutationInTx(
                 create: {
                     studentId,
                     subjectId,
+                    schoolId,
                     termId,
                     sessionId,
                     caScore: ca,
@@ -253,6 +270,7 @@ async function applyMutationInTx(
                     create: {
                         studentId: entry.studentId,
                         subjectId,
+                        schoolId,
                         termId,
                         sessionId,
                         caScore: ca,
@@ -338,7 +356,7 @@ async function applyMutationInTx(
                     studentId_subjectId_mockId: { studentId, subjectId, mockId },
                 },
                 update: { examScore: exam, totalScore: exam },
-                create: { studentId, subjectId, mockId, examScore: exam, totalScore: exam },
+                create: { studentId, subjectId, mockId, schoolId, examScore: exam, totalScore: exam },
             });
             return { id: row.id, examScore: row.examScore };
         }
@@ -476,7 +494,7 @@ async function applyMutationInTx(
                 });
                 if (!existing) {
                     await tx.studentSubjectExclusion.create({
-                        data: { studentId, subjectId },
+                        data: { studentId, subjectId, schoolId },
                     });
                 }
             } else {
@@ -661,6 +679,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const { submissionId, status, isMock } = p;
             if (!submissionId || !["APPROVED", "REJECTED", "PENDING", "DRAFT"].includes(status)) {
                 throw new Error("Invalid score submission update");
@@ -700,6 +719,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const rawItems: any[] = Array.isArray(p.items) ? p.items : [];
             const rawStatus = String(p.status || "APPROVED").toUpperCase();
             const normalizedStatus = rawStatus === "REJECTED" ? "DRAFT" : rawStatus;
@@ -743,6 +763,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const studentIds: string[] = Array.isArray(p.studentIds) ? p.studentIds : [];
             const { termId, sessionId, isPublished } = p;
             if (!termId || !sessionId || typeof isPublished !== "boolean") {
@@ -754,7 +775,7 @@ async function applyMutationInTx(
                 await tx.studentReportStatus.upsert({
                     where: { studentId_termId_sessionId: { studentId, termId, sessionId } },
                     update: { isPublished },
-                    create: { studentId, termId, sessionId, isPublished },
+                    create: { studentId, schoolId, termId, sessionId, isPublished },
                 });
                 updatedCount += 1;
             }
@@ -765,6 +786,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const { submissionId, status } = p;
             if (
                 !submissionId ||
@@ -807,6 +829,7 @@ async function applyMutationInTx(
                         update: { isPublished },
                         create: {
                             studentId: st.id,
+                            schoolId,
                             termId: submission.termId,
                             sessionId: submission.sessionId,
                             isPublished,
@@ -821,6 +844,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const { studentId, termId, sessionId, isPublished, principalComment, teacherComment } = p;
             if (!studentId || !termId || !sessionId) {
                 throw new Error("Missing REPORT_PUBLISH_TOGGLE identifiers");
@@ -837,6 +861,7 @@ async function applyMutationInTx(
                 update: updateData,
                 create: {
                     studentId,
+                    schoolId,
                     termId,
                     sessionId,
                     isPublished: Boolean(isPublished),
@@ -851,6 +876,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["FINANCE_BILLS"]);
             const { billId, title, description, classId, classArmId, termId, sessionId, status, items } =
                 p;
             const cleanTitle = String(title || "").trim();
@@ -881,6 +907,7 @@ async function applyMutationInTx(
                         await tx.billItem.createMany({
                             data: items.map((it: any) => ({
                                 billId,
+                                schoolId,
                                 name: String(it.name || "").trim(),
                                 amount: Number(it.amount || 0),
                             })),
@@ -906,6 +933,7 @@ async function applyMutationInTx(
                     items: Array.isArray(items) && items.length > 0
                         ? {
                             create: items.map((it: any) => ({
+                                schoolId,
                                 name: String(it.name || "").trim(),
                                 amount: Number(it.amount || 0),
                             })),
@@ -920,6 +948,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["USERS_MANAGE"]);
             const student = await verifyStudentInScope(tx, schoolId, p.studentId);
             const firstName = String(p.firstName || "").trim();
             const lastName = String(p.lastName || "").trim();
@@ -988,6 +1017,7 @@ async function applyMutationInTx(
             if (role !== "ADMIN" && role !== "DIRECTOR") {
                 throw new Error("Admin or Director privilege required");
             }
+            assertSyncAdminScope(context, ["ACADEMICS_EXAMS"]);
             const data: Record<string, any> = {};
             if (typeof p.showRanking === "boolean") data.showRanking = p.showRanking;
             if (typeof p.autoPublish === "boolean") data.autoPublish = p.autoPublish;
@@ -1237,6 +1267,10 @@ async function executeExtendedMutation(
         }
         const adminAction =
             action === "ADMIN_ACTION" ? String(p.action || p.adminAction || "").toUpperCase() : action;
+        const requiredAdminScopes = ADMIN_ACTION_REQUIRED_SCOPES[adminAction];
+        if (requiredAdminScopes) {
+            assertSyncAdminScope(context, requiredAdminScopes);
+        }
         const adminCtx = {
             schoolId,
             userId: context.user.id,

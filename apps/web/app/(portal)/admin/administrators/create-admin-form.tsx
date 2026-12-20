@@ -4,8 +4,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { createAdmin } from "@/app/actions/admin";
+import {
+    ALL_ADMIN_PERMISSION_SCOPES,
+    AdminPermissionScope,
+    inferDefaultAdminPermissions,
+} from "@/lib/admin-rbac";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -15,6 +20,7 @@ const ROLE_PRESETS = [
     "Registrar",
     "Bursar",
     "Exam Officer",
+    "Matron / Health Officer",
     "IT Coordinator",
 ];
 
@@ -37,9 +43,29 @@ export function CreateAdminForm({
         email: "",
         roleTitle: "",
     });
+    const [selectedScopes, setSelectedScopes] = useState<AdminPermissionScope[]>(["FULL_ADMIN"]);
+    const [scopesTouched, setScopesTouched] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+        const { name, value } = e.target;
+        setFormData((prev) => ({ ...prev, [name]: value }));
+        if (name === "roleTitle" && !scopesTouched) {
+            setSelectedScopes(inferDefaultAdminPermissions(value));
+        }
+    };
+
+    const toggleScope = (scope: AdminPermissionScope) => {
+        setScopesTouched(true);
+        setSelectedScopes((prev) => {
+            if (scope === "FULL_ADMIN") {
+                return ["FULL_ADMIN"];
+            }
+            const withoutFull = prev.filter((s) => s !== "FULL_ADMIN");
+            const next = withoutFull.includes(scope)
+                ? withoutFull.filter((s) => s !== scope)
+                : [...withoutFull, scope];
+            return next.length > 0 ? next : ["FULL_ADMIN"];
+        });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -55,7 +81,12 @@ export function CreateAdminForm({
         setCreatedEmail(null);
 
         const submittedEmail = formData.email.trim();
-        const res = await createAdmin(new FormData(e.target as HTMLFormElement));
+        const fd = new FormData(e.target as HTMLFormElement);
+        fd.delete("permissions");
+        for (const s of selectedScopes) {
+            fd.append("permissions", s);
+        }
+        const res = await createAdmin(fd);
 
         if (res.error) {
             setStatus({ type: "error", message: res.error });
@@ -68,6 +99,8 @@ export function CreateAdminForm({
             });
             setCreatedEmail(submittedEmail);
             setFormData({ name: "", email: "", roleTitle: "" });
+            setSelectedScopes(["FULL_ADMIN"]);
+            setScopesTouched(false);
             toast.success("Welcome link emailed to administrator.");
         }
 
@@ -148,7 +181,11 @@ export function CreateAdminForm({
                         <button
                             key={preset}
                             type="button"
-                            onClick={() => setFormData((prev) => ({ ...prev, roleTitle: preset }))}
+                            onClick={() => {
+                                setFormData((prev) => ({ ...prev, roleTitle: preset }));
+                                setSelectedScopes(inferDefaultAdminPermissions(preset));
+                                setScopesTouched(false);
+                            }}
                             className={cn(
                                 "text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors",
                                 formData.roleTitle === preset
@@ -159,6 +196,44 @@ export function CreateAdminForm({
                             {preset}
                         </button>
                     ))}
+                </div>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+                <Label className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-primary" />
+                    Capability Scopes (NDPA Least Privilege)
+                </Label>
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    {ALL_ADMIN_PERMISSION_SCOPES.map((item) => {
+                        const checked = selectedScopes.includes(item.scope);
+                        return (
+                            <label
+                                key={item.scope}
+                                className={cn(
+                                    "flex items-start gap-2.5 rounded-lg border p-2.5 cursor-pointer transition-colors",
+                                    checked
+                                        ? "bg-white border-primary/40 shadow-xs"
+                                        : "bg-transparent border-transparent hover:bg-white/70"
+                                )}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleScope(item.scope)}
+                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                                />
+                                <div className="min-w-0">
+                                    <span className="text-xs font-bold text-slate-900 block">
+                                        {item.label}
+                                    </span>
+                                    <span className="text-[11px] font-medium text-slate-600 leading-snug block">
+                                        {item.description}
+                                    </span>
+                                </div>
+                            </label>
+                        );
+                    })}
                 </div>
             </div>
 

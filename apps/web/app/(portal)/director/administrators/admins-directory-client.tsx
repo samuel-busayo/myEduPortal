@@ -27,7 +27,9 @@ import {
 } from "lucide-react";
 import { StaffCredentialControls } from "@/components/director/credential-cell";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
-import { approveCoAdmin } from "@/app/actions/director";
+import { approveCoAdmin, updateCoAdminPermissions } from "@/app/actions/director";
+import { ALL_ADMIN_PERMISSION_SCOPES, AdminPermissionScope } from "@/lib/admin-rbac";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -46,6 +48,8 @@ interface AdminRecord {
     isLegacyPassword: boolean;
     mustChangePassword: boolean;
     roleTitle: string;
+    permissionScope?: string;
+    permissions?: string[];
     isApproved: boolean;
     campusId: string;
     campusName: string;
@@ -79,6 +83,61 @@ export function AdminsDirectoryClient({
     const [search, setSearch] = useState("");
     const [selectedAdmin, setSelectedAdmin] = useState<AdminRecord | null>(null);
     const [approvingId, setApprovingId] = useState<string | null>(null);
+    const [savingPerms, setSavingPerms] = useState(false);
+
+    const activeSelectedScopes = (selectedAdmin?.permissions?.length
+        ? selectedAdmin.permissions
+        : [selectedAdmin?.permissionScope || "FULL_ADMIN"]) as AdminPermissionScope[];
+
+    const toggleDirectorAdminScope = (scope: AdminPermissionScope) => {
+        if (!selectedAdmin) return;
+        const next: AdminPermissionScope[] =
+            scope === "FULL_ADMIN"
+                ? ["FULL_ADMIN"]
+                : (() => {
+                      const withoutFull = activeSelectedScopes.filter((s) => s !== "FULL_ADMIN");
+                      const updated = withoutFull.includes(scope)
+                          ? withoutFull.filter((s) => s !== scope)
+                          : [...withoutFull, scope];
+                      return updated.length > 0 ? updated : ["FULL_ADMIN"];
+                  })();
+        setSelectedAdmin((prev) =>
+            prev
+                ? {
+                      ...prev,
+                      permissionScope: next.includes("FULL_ADMIN") ? "FULL_ADMIN" : next[0],
+                      permissions: next,
+                  }
+                : null
+        );
+    };
+
+    const handleSaveDirectorPermissions = async () => {
+        if (!selectedAdmin) return;
+        setSavingPerms(true);
+        const res = await updateCoAdminPermissions({
+            adminProfileId: selectedAdmin.id,
+            permissions: activeSelectedScopes,
+        });
+        setSavingPerms(false);
+        if (!res.success) {
+            toast.error(res.error || "Failed to update permissions.");
+            return;
+        }
+        setAdmins((prev) =>
+            prev.map((a) =>
+                a.id === selectedAdmin.id
+                    ? {
+                          ...a,
+                          permissionScope: res.permissionScope,
+                          permissions: res.permissions,
+                      }
+                    : a
+            )
+        );
+        toast.success(`Saved capability scopes for ${selectedAdmin.name}`);
+        router.refresh();
+    };
 
     const handlePasswordUpdated = (userId: string, newPassword: string) => {
         setAdmins((prev) =>
@@ -356,6 +415,29 @@ export function AdminsDirectoryClient({
                                                             >
                                                                 {admin.roleTitle}
                                                             </Badge>
+                                                            <div className="flex flex-wrap gap-1">
+                                                                {(admin.permissions && admin.permissions.length > 0
+                                                                    ? admin.permissions
+                                                                    : [admin.permissionScope || "FULL_ADMIN"]
+                                                                ).map((scope) => {
+                                                                    const meta = ALL_ADMIN_PERMISSION_SCOPES.find(
+                                                                        (d) => d.scope === scope
+                                                                    );
+                                                                    return (
+                                                                        <span
+                                                                            key={scope}
+                                                                            className={cn(
+                                                                                "text-[10px] font-bold px-2 py-0.5 rounded-md border",
+                                                                                scope === "FULL_ADMIN"
+                                                                                    ? "bg-slate-900 text-white border-slate-900"
+                                                                                    : "bg-sky-50 text-sky-800 border-sky-200"
+                                                                            )}
+                                                                        >
+                                                                            {meta?.shortLabel || scope}
+                                                                        </span>
+                                                                    );
+                                                                })}
+                                                            </div>
                                                             {admin.isApproved ? (
                                                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
                                                                     <CheckCircle2 className="w-3 h-3" /> Approved
@@ -482,6 +564,61 @@ export function AdminsDirectoryClient({
                                                 {selectedAdmin.examsCreatedCount} Exams • {selectedAdmin.notesUploadedCount} Notes
                                             </span>
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                            Access Capability Scopes (RBAC)
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            disabled={savingPerms}
+                                            onClick={handleSaveDirectorPermissions}
+                                            className="h-7 px-3 text-[11px] font-bold rounded-lg"
+                                        >
+                                            {savingPerms ? (
+                                                <>
+                                                    <Loader2 className="w-3 h-3 mr-1 animate-spin" /> Saving...
+                                                </>
+                                            ) : (
+                                                "Save Scopes"
+                                            )}
+                                        </Button>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                                        {ALL_ADMIN_PERMISSION_SCOPES.map((item) => {
+                                            const checked = activeSelectedScopes.includes(item.scope);
+                                            return (
+                                                <label
+                                                    key={item.scope}
+                                                    className={cn(
+                                                        "flex items-start gap-2 rounded-lg border p-2 cursor-pointer transition-colors text-xs",
+                                                        checked
+                                                            ? "bg-primary/[0.04] border-primary/40"
+                                                            : "border-slate-200 hover:bg-slate-50"
+                                                    )}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={() => toggleDirectorAdminScope(item.scope)}
+                                                        className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-primary"
+                                                    />
+                                                    <div>
+                                                        <span className="font-bold text-slate-900 block">
+                                                            {item.label}
+                                                        </span>
+                                                        <span className="text-[11px] text-slate-500 block leading-tight">
+                                                            {item.description}
+                                                        </span>
+                                                    </div>
+                                                </label>
+                                            );
+                                        })}
                                     </div>
                                 </div>
 

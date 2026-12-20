@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { portalJson, portalOptionsResponse, withPortalCors } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
         searchParams.get("campusId") || undefined
     );
     if (!auth.ok) return auth.response;
+    const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS", "COMPLIANCE_EXPORT"]);
+    if (denied) return denied;
     const user = auth.context.user;
     const schoolId = auth.schoolId;
 

@@ -1,5 +1,6 @@
 import { prisma as db } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
 import { getAssessmentWindowState, resolveAssessmentCategory } from "@/lib/cbt-category";
 import { resolveNoteArmNames } from "@/lib/enotes-targeting";
@@ -159,6 +160,11 @@ export async function fetchDirectorAdminsDirectory(group: DirectorGroupContext) 
                 isLegacyPassword,
                 mustChangePassword: Boolean(u.mustChangePassword),
                 roleTitle: u.adminProfile?.roleTitle || "Campus Administrator",
+                permissionScope: u.adminProfile?.permissionScope || "FULL_ADMIN",
+                permissions: normalizeAdminPermissions(
+                    u.adminProfile?.permissions,
+                    u.adminProfile?.permissionScope
+                ),
                 isApproved: u.adminProfile?.isApproved ?? true,
                 campusId: u.schoolId,
                 campusName: campus?.campusName || campus?.name || "Main Campus",

@@ -230,7 +230,7 @@ export async function toggleSubjectExclusion(studentId: string, subjectId: strin
             await (db as any).studentSubjectExclusion.upsert({
                 where: { studentId_subjectId: { studentId, subjectId } },
                 update: {},
-                create: { studentId, subjectId },
+                create: { studentId, subjectId, schoolId: student.schoolId },
             });
         } else {
             // Remove exclusion record (restore default enrollment)

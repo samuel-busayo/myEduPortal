@@ -55,7 +55,7 @@ export async function requestPasswordResetByEmail(rawEmail: string): Promise<{
         const expires = new Date(Date.now() + 60 * 60 * 1000);
 
         await prisma.passwordResetToken.create({
-            data: { email: user.email, token, expires },
+            data: { email: user.email, schoolId: user.schoolId ?? null, token, expires },
         });
 
         const resetLink = `${APP_URL}/reset-password?token=${token}`;
@@ -82,13 +82,17 @@ export async function createOneTimePasswordSetupLink(
     ttlHours = 72
 ): Promise<string> {
     const cleanEmail = String(rawEmail || "").trim().toLowerCase();
+    const matchedUser = await prisma.user.findFirst({
+        where: { email: { equals: cleanEmail, mode: "insensitive" } },
+        select: { schoolId: true },
+    });
     await prisma.passwordResetToken.deleteMany({
         where: { email: cleanEmail },
     });
     const token = crypto.randomBytes(32).toString("hex");
     const expires = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
     await prisma.passwordResetToken.create({
-        data: { email: cleanEmail, token, expires },
+        data: { email: cleanEmail, schoolId: matchedUser?.schoolId ?? null, token, expires },
     });
     return `${APP_URL}/reset-password?token=${token}`;
 }

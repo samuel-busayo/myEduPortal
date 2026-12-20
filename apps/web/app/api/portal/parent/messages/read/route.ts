@@ -26,31 +26,30 @@ export async function POST(req: Request) {
         if (markAll) {
             const allMsgs = await prisma.parentMessage.findMany({
                 where: { schoolId: { in: scope.accessibleSchoolIds } },
-                select: { id: true, content: true },
+                select: { id: true, schoolId: true, content: true },
             });
-            const parentTargetedIds = allMsgs
-                .filter((m) => {
-                    const parsed = parseAnnouncementContent(m.content);
-                    return parsed.targets.length === 0 || parsed.targets.includes("PARENTS");
-                })
-                .map((m) => m.id);
+            const parentTargeted = allMsgs.filter((m) => {
+                const parsed = parseAnnouncementContent(m.content);
+                return parsed.targets.length === 0 || parsed.targets.includes("PARENTS");
+            });
 
-            for (const id of parentTargetedIds) {
+            for (const m of parentTargeted) {
                 await prisma.parentMessageRead.upsert({
                     where: {
                         parentMessageId_parentId: {
-                            parentMessageId: id,
+                            parentMessageId: m.id,
                             parentId: scope.parentId,
                         },
                     },
                     update: {},
                     create: {
-                        parentMessageId: id,
+                        parentMessageId: m.id,
                         parentId: scope.parentId,
+                        schoolId: m.schoolId,
                     },
                 });
             }
-            return portalJson({ success: true, markedAll: true, count: parentTargetedIds.length });
+            return portalJson({ success: true, markedAll: true, count: parentTargeted.length });
         }
 
         if (!messageId) {
@@ -59,7 +58,7 @@ export async function POST(req: Request) {
 
         const msg = await prisma.parentMessage.findFirst({
             where: { id: messageId, schoolId: { in: scope.accessibleSchoolIds } },
-            select: { id: true },
+            select: { id: true, schoolId: true },
         });
         if (!msg) {
             return portalJson({ error: "Announcement not found" }, { status: 404 });
@@ -76,6 +75,7 @@ export async function POST(req: Request) {
             create: {
                 parentMessageId: messageId,
                 parentId: scope.parentId,
+                schoolId: msg.schoolId,
             },
         });
 

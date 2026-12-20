@@ -931,44 +931,51 @@ export async function POST(req: Request) {
             if (body?.markAll && wardSchoolIds.length > 0) {
                 const allMsgs = await prisma.parentMessage.findMany({
                     where: { schoolId: { in: wardSchoolIds } },
-                    select: { id: true, content: true },
+                    select: { id: true, schoolId: true, content: true },
                 });
-                const targetedIds = allMsgs
-                    .filter((m) => {
-                        const parsed = parseAnnouncementContent(m.content);
-                        return parsed.targets.length === 0 || parsed.targets.includes("PARENTS");
-                    })
-                    .map((m) => m.id);
-                for (const id of targetedIds) {
+                const targeted = allMsgs.filter((m) => {
+                    const parsed = parseAnnouncementContent(m.content);
+                    return parsed.targets.length === 0 || parsed.targets.includes("PARENTS");
+                });
+                for (const m of targeted) {
                     await prisma.parentMessageRead.upsert({
                         where: {
                             parentMessageId_parentId: {
-                                parentMessageId: id,
+                                parentMessageId: m.id,
                                 parentId: user.parentProfileId,
                             },
                         },
                         update: {},
                         create: {
-                            parentMessageId: id,
+                            parentMessageId: m.id,
                             parentId: user.parentProfileId,
+                            schoolId: m.schoolId,
                         },
                     });
                 }
-                return portalJson({ success: true, count: targetedIds.length });
+                return portalJson({ success: true, count: targeted.length });
             }
             const messageId = String(body?.messageId || "").trim();
             if (messageId) {
+                const msg = await prisma.parentMessage.findFirst({
+                    where: { id: messageId, schoolId: { in: wardSchoolIds } },
+                    select: { id: true, schoolId: true },
+                });
+                if (!msg) {
+                    return portalJson({ error: "Announcement not found" }, { status: 404 });
+                }
                 await prisma.parentMessageRead.upsert({
                     where: {
                         parentMessageId_parentId: {
-                            parentMessageId: messageId,
+                            parentMessageId: msg.id,
                             parentId: user.parentProfileId,
                         },
                     },
                     update: {},
                     create: {
-                        parentMessageId: messageId,
+                        parentMessageId: msg.id,
                         parentId: user.parentProfileId,
+                        schoolId: msg.schoolId,
                     },
                 });
                 return portalJson({ success: true });

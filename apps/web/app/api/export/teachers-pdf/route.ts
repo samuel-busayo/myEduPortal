@@ -1,5 +1,6 @@
 import React from "react";
 import { NextResponse } from "next/server";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import { prisma } from "@/lib/db";
 import { decryptPassword } from "@/lib/password-vault";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
             body?.campusId
         );
         if (!auth.ok) return auth.response;
+        const denied = checkApiAdminScope(auth.context.user, ["USERS_MANAGE", "COMPLIANCE_EXPORT"]);
+        if (denied) return denied;
 
         const schoolId = auth.schoolId;
         const [school, allTeachers] = await Promise.all([

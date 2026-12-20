@@ -5,13 +5,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
+
 async function authenticateAdmin() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) throw new Error("Unauthorized");
-    const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
-    return { schoolId: user.schoolId };
+    const ctx = await requireServerAdminScope(["USERS_MANAGE"]);
+    return { schoolId: ctx.schoolId };
 }
 
 // ─────────────────────────────────────────────────────
@@ -74,6 +72,7 @@ export async function assignBulkSubjectToTeacher(data: {
                 subjectId: subject.id,
                 classId: classId,
                 classArmId: armId,
+                schoolId,
             }));
 
             const createRes = await (db as any).teacherSubject.createMany({
@@ -163,6 +162,7 @@ export async function assignClassTeacher(data: {
                 teacherId: data.teacherProfileId,
                 classId: data.classId,
                 classArmId: data.classArmId ?? null,
+                schoolId,
             },
         });
 
@@ -201,6 +201,7 @@ export async function replaceClassTeacher(existingAssignmentId: string, data: {
                 teacherId: data.teacherProfileId,
                 classId: data.classId,
                 classArmId: data.classArmId ?? null,
+                schoolId,
             },
         });
         revalidatePath(`/admin/teachers/${data.teacherProfileId}/assignments`);

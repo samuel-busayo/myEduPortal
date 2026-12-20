@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { StudentEditForm } from "./edit-form";
+import { StudentWelfarePanel } from "@/components/welfare/student-welfare-panel";
+import { getAuthorizedStudentWelfare } from "@/lib/welfare-service";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { formatStudentFullName } from "@/lib/utils";
 import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
@@ -39,6 +41,17 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
     student.passportPhoto = await resolveProtectedMediaUrl(student.passportPhoto, {
         schoolId: classTeacherRole.class.schoolId,
     });
+
+    const welfareRes = await getAuthorizedStudentWelfare(
+        {
+            userId: String(user.id),
+            name: String(user.name || "Class Teacher"),
+            role: "TEACHER",
+            schoolId: classTeacherRole.class.schoolId,
+            groupId: user.groupId ? String(user.groupId) : null,
+        },
+        student.id
+    );
 
     const fullName = formatStudentFullName(
         student.lastName,
@@ -87,6 +100,10 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
             </div>
 
             <StudentEditForm student={student} />
+
+            {welfareRes.ok && (
+                <StudentWelfarePanel initialData={welfareRes.data} />
+            )}
         </div>
     );
 }

@@ -307,7 +307,10 @@ export async function persistAndGradeCbtSubmission(params: {
                         ? {
                               answers: {
                                   createMany: {
-                                      data: mappedAnswers,
+                                      data: mappedAnswers.map((ans) => ({
+                                          ...ans,
+                                          schoolId: student.schoolId,
+                                      })),
                                   },
                               },
                           }
@@ -358,6 +361,7 @@ export async function persistAndGradeCbtSubmission(params: {
                           data: mappedAnswers.map((ans) => ({
                               ...ans,
                               submissionId: existingByPair.id,
+                              schoolId: student.schoolId,
                           })),
                       }),
                   ]

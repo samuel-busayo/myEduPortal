@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GraduationCap, BarChart3, BookOpenText, FileText, UserCheck, UserCog } from "lucide-react";
+import { GraduationCap, BarChart3, BookOpenText, FileText, HeartPulse, UserCheck, UserCog } from "lucide-react";
 import Link from "next/link";
 import { LinkChildSelfWidget } from "./link-child-widget";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
@@ -162,7 +162,7 @@ export default async function ParentDashboardPage() {
                                         </div>
 
                                         {/* Action buttons */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div className="grid grid-cols-2 gap-2.5">
                                             <Button asChild variant="outline" className="rounded-xl h-10 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 active:scale-95 text-xs">
                                                 <Link href={`/parent/dashboard/e-notes?studentId=${student.id}`}>
                                                     <BookOpenText className="h-4 w-4 mr-1.5 shrink-0" /> E-Notes
@@ -176,6 +176,11 @@ export default async function ParentDashboardPage() {
                                             <Button asChild variant="outline" className="rounded-xl h-10 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 active:scale-95 text-xs">
                                                 <Link href={`/parent/dashboard/reports?studentId=${student.id}`}>
                                                     <FileText className="h-4 w-4 mr-1.5 shrink-0" /> Report Sheet
+                                                </Link>
+                                            </Button>
+                                            <Button asChild variant="outline" className="rounded-xl h-10 border-rose-200 text-rose-700 font-bold hover:bg-rose-50 active:scale-95 text-xs">
+                                                <Link href={`/parent/dashboard/welfare?studentId=${student.id}`}>
+                                                    <HeartPulse className="h-4 w-4 mr-1.5 shrink-0" /> Health &amp; Conduct
                                                 </Link>
                                             </Button>
                                         </div>

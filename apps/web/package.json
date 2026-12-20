@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "prebuild": "npx prisma@6.19.3 generate --schema=../../packages/db/prisma/schema.prisma && npx prisma@6.19.3 db push --schema=../../packages/db/prisma/schema.prisma --accept-data-loss && node ../../packages/db/scripts/apply-deny-all-rls.mjs",
+    "prebuild": "npx prisma@6.19.3 generate --schema=../../packages/db/prisma/schema.prisma && npx prisma@6.19.3 db push --schema=../../packages/db/prisma/schema.prisma --accept-data-loss && node ../../packages/db/scripts/apply-deny-all-rls.mjs && node ../../packages/db/scripts/apply-tenant-session-rls.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",

@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth/next";
+import { hasAnyAdminScope, normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -46,6 +47,31 @@ async function resolveCaller(): Promise<AuthorizedCaller> {
 
     if (!user.schoolId) {
         throw new Error("No school workspace bound to account");
+    }
+    if (role === "ADMIN") {
+        const adminProfile = await prisma.adminProfile.findUnique({
+            where: { userId: user.id },
+            select: { isApproved: true, permissionScope: true, permissions: true },
+        });
+        if (adminProfile && adminProfile.isApproved === false) {
+            throw new Error("Administrator account awaits Director approval");
+        }
+        const perms = normalizeAdminPermissions(
+            adminProfile?.permissions,
+            adminProfile?.permissionScope
+        );
+        if (
+            !hasAnyAdminScope(
+                {
+                    role: "ADMIN",
+                    adminPermissionScope: adminProfile?.permissionScope || "FULL_ADMIN",
+                    adminPermissions: perms,
+                },
+                ["ACADEMICS_EXAMS"]
+            )
+        ) {
+            throw new Error("Forbidden: Academics & Exams capability required to access score actions");
+        }
     }
     return {
         userId: user.id,

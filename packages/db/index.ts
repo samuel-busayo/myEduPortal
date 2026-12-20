@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: ReturnType<typeof createPrismaClient> | undefined;
@@ -66,5 +66,73 @@ function createPrismaClient() {
 // Always persist the singleton so serverless warm invocations reuse one compact pool.
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 globalForPrisma.prisma = prisma;
+
+/**
+ * Executes a Prisma transaction under the restricted `myportal_tenant_rls` Postgres role
+ * (which does NOT have BYPASSRLS) with `app.current_school_id` pinned locally to the transaction.
+ * Enforces defense-in-depth Postgres Row-Level Security inside Supavisor Transaction Mode.
+ */
+export async function withTenantRls<T>(
+  schoolId: string,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { maxWait?: number; timeout?: number }
+): Promise<T> {
+  const cleanSchoolId = String(schoolId || "").trim();
+  if (!cleanSchoolId) {
+    throw new Error("withTenantRls requires a non-empty schoolId.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe("SET LOCAL ROLE myportal_tenant_rls");
+    await tx.$executeRaw`SELECT set_config('app.current_school_id', ${cleanSchoolId}, true)`;
+    return fn(tx);
+  }, options);
+}
+
+/**
+ * Minimal StudentProfile projection safe for CBT auth/exam delivery payloads.
+ * Intentionally excludes PII biodata (dateOfBirth, parentPhone, parentAddress, address, passportPhoto).
+ */
+export const STUDENT_EXAM_SELECT = {
+  id: true,
+  userId: true,
+  schoolId: true,
+  classId: true,
+  classArmId: true,
+  admissionNumber: true,
+  firstName: true,
+  lastName: true,
+  middleName: true,
+  status: true,
+} as const;
+
+/**
+ * Option projection safe for student exam papers and offline caches.
+ * Intentionally excludes `isCorrect` so answer keys never leave the server.
+ */
+export const SAFE_OPTION_SELECT = {
+  id: true,
+  questionId: true,
+  body: true,
+  imageUrl: true,
+  label: true,
+} as const;
+
+/**
+ * Question + Option projection safe for student CBT consumption.
+ */
+export const SAFE_QUESTION_FOR_STUDENT_SELECT = {
+  id: true,
+  body: true,
+  imageUrl: true,
+  orderIndex: true,
+  scoreValue: true,
+  questionType: true,
+  filePrompt: true,
+  options: {
+    select: SAFE_OPTION_SELECT,
+    orderBy: { label: "asc" as const },
+  },
+} as const;
 
 export * from "@prisma/client";

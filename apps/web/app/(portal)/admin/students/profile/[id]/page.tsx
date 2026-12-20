@@ -4,6 +4,11 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { StudentProfileForm } from "./profile-form";
+import {
+    StudentWelfareLockedBanner,
+    StudentWelfarePanel,
+} from "@/components/welfare/student-welfare-panel";
+import { getAuthorizedStudentWelfare } from "@/lib/welfare-service";
 import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export default async function StudentProfilePage({
@@ -74,6 +79,17 @@ export default async function StudentProfilePage({
             schoolId: user.schoolId,
         }),
     };
+
+    const welfareRes = await getAuthorizedStudentWelfare(
+        {
+            userId: String(user.id),
+            name: String(user.name || "Administrator"),
+            role: String(user.role || "ADMIN"),
+            schoolId: String(user.schoolId),
+            groupId: user.groupId ? String(user.groupId) : null,
+        },
+        student.id
+    );
 
     const schoolThemeColor = school?.themePrimary || "#1d4ed8";
     const classes = rawClasses.map((c) => ({ id: c.id, name: c.name }));
@@ -169,6 +185,13 @@ export default async function StudentProfilePage({
                 allArms={allArms}
                 themePrimary={schoolThemeColor}
             />
+
+            {/* NDPA Isolated Health & Conduct Module (WELFARE_HEALTH capability required) */}
+            {welfareRes.ok ? (
+                <StudentWelfarePanel initialData={welfareRes.data} />
+            ) : (
+                <StudentWelfareLockedBanner reason={welfareRes.error} />
+            )}
         </div>
     );
 }

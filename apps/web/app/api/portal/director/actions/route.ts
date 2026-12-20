@@ -1,4 +1,5 @@
 import { prisma as db } from "@/lib/db";
+import { normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
 import { MAX_ANNOUNCEMENT_FILE_BYTES } from "@/lib/announcements";
 import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
 import { deleteStoredFileAsset } from "@/lib/file-asset-storage";
@@ -398,6 +399,42 @@ export async function POST(req: Request) {
                     },
                     { status: 201 }
                 );
+            }
+
+            case "UPDATE_ADMIN_PERMISSIONS": {
+                const adminProfileId = String(body?.adminProfileId || "").trim();
+                const userId = String(body?.userId || "").trim();
+                const profile = await db.adminProfile.findFirst({
+                    where: {
+                        ...(adminProfileId ? { id: adminProfileId } : { userId }),
+                        school: { groupId: group.id },
+                    },
+                    select: { id: true },
+                });
+                if (!profile) {
+                    return portalJson({ error: "Administrator profile not found" }, { status: 404 });
+                }
+                const cleanPerms = normalizeAdminPermissions(body?.permissions, body?.permissionScope);
+                const primaryScope = resolvePrimaryAdminScope(cleanPerms);
+                const cleanTitle =
+                    typeof body?.roleTitle === "string" && body.roleTitle.trim()
+                        ? body.roleTitle.trim()
+                        : undefined;
+                const updated = await db.adminProfile.update({
+                    where: { id: profile.id },
+                    data: {
+                        permissionScope: primaryScope,
+                        permissions: cleanPerms,
+                        ...(cleanTitle ? { roleTitle: cleanTitle } : {}),
+                    },
+                    select: {
+                        id: true,
+                        roleTitle: true,
+                        permissionScope: true,
+                        permissions: true,
+                    },
+                });
+                return portalJson({ success: true, adminProfile: updated });
             }
 
             case "DELETE_ANNOUNCEMENT": {

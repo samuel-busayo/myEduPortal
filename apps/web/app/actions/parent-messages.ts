@@ -221,18 +221,24 @@ export async function getParentMessagesForParent() {
  */
 export async function markMessageAsRead(messageId: string) {
     try {
-        const { parentId } = await authenticateParent();
+        const { parentId, accessibleSchoolIds } = await authenticateParent();
+        const msg = await db.parentMessage.findFirst({
+            where: { id: messageId, schoolId: { in: accessibleSchoolIds } },
+            select: { id: true, schoolId: true },
+        });
+        if (!msg) return { error: "Message not found." };
 
         await db.parentMessageRead.upsert({
             where: {
                 parentMessageId_parentId: {
-                    parentMessageId: messageId,
+                    parentMessageId: msg.id,
                     parentId,
                 },
             },
             create: {
-                parentMessageId: messageId,
+                parentMessageId: msg.id,
                 parentId,
+                schoolId: msg.schoolId,
             },
             update: {},
         });

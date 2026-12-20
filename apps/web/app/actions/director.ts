@@ -1,5 +1,6 @@
 "use server";
 
+import { AdminPermissionScope, normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -564,6 +565,48 @@ export async function approveCoAdmin(adminProfileId: string) {
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
+    }
+}
+
+/**
+ * Update a Campus Co-Admin's capability scopes & optional designation
+ */
+export async function updateCoAdminPermissions(data: {
+    adminProfileId: string;
+    permissions: AdminPermissionScope[] | string[];
+    roleTitle?: string;
+}) {
+    try {
+        const { group } = await authenticateDirector();
+        const profile = await db.adminProfile.findFirst({
+            where: {
+                id: data.adminProfileId,
+                school: { groupId: group.id },
+            },
+            select: { id: true },
+        });
+        if (!profile) {
+            return { success: false, error: "Administrator record not found or unauthorized." };
+        }
+
+        const cleanPerms = normalizeAdminPermissions(data.permissions);
+        const primaryScope = resolvePrimaryAdminScope(cleanPerms);
+        const cleanTitle = data.roleTitle?.trim();
+
+        await db.adminProfile.update({
+            where: { id: profile.id },
+            data: {
+                permissionScope: primaryScope,
+                permissions: cleanPerms,
+                ...(cleanTitle ? { roleTitle: cleanTitle } : {}),
+            },
+        });
+
+        revalidatePath("/director/administrators");
+        revalidatePath("/director/approvals");
+        return { success: true, permissionScope: primaryScope, permissions: cleanPerms };
+    } catch (error: any) {
+        return { success: false, error: error.message || "Failed to update administrator permissions." };
     }
 }
 

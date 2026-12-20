@@ -197,6 +197,7 @@ export async function POST(req: NextRequest) {
             await tx.examAnswer.createMany({
                 data: mappedAnswers.map(a => ({
                     submissionId: sub.id,
+                    schoolId: payload.schoolId,
                     questionId: a.questionId,
                     selectedOptionId: a.selectedOptionId,
                     isCorrect: a.isCorrect,

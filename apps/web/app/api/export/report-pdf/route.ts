@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import React from "react";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import type { ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
 import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
         if (!auth.ok) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
+        const denied = checkApiAdminScope(auth.context.user, ["ACADEMICS_EXAMS", "COMPLIANCE_EXPORT"]);
+        if (denied) return denied;
 
         const [{ renderToBuffer }, { ReportSheetPDF }] = await Promise.all([
             import("@react-pdf/renderer"),

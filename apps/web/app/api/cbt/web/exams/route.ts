@@ -1,25 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { prisma, SAFE_QUESTION_FOR_STUDENT_SELECT } from "@/lib/db";
 import { authenticateWebCbtStudent } from "@/lib/cbt-web-auth";
-
-const SAFE_QUESTION_SELECT = {
-    id: true,
-    body: true,
-    imageUrl: true,
-    orderIndex: true,
-    scoreValue: true,
-    questionType: true,
-    filePrompt: true,
-    options: {
-        select: {
-            id: true,
-            label: true,
-            body: true,
-            imageUrl: true,
-        },
-        orderBy: { label: "asc" as const },
-    },
-};
 
 export async function GET(req: Request) {
     try {
@@ -74,7 +55,7 @@ export async function GET(req: Request) {
                     allowFileUpload: true,
                     subject: { select: { name: true } },
                     questions: {
-                        select: SAFE_QUESTION_SELECT,
+                        select: SAFE_QUESTION_FOR_STUDENT_SELECT,
                         orderBy: { orderIndex: "asc" },
                     },
                 },
@@ -141,7 +122,7 @@ export async function GET(req: Request) {
                 allowFileUpload: true,
                 subject: { select: { name: true } },
                 questions: {
-                    select: SAFE_QUESTION_SELECT,
+                    select: SAFE_QUESTION_FOR_STUDENT_SELECT,
                     orderBy: { orderIndex: "asc" },
                 },
             },

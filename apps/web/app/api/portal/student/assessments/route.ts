@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, SAFE_QUESTION_FOR_STUDENT_SELECT } from "@/lib/db";
 import {
     attachAnswerPresenceFlags,
     LIGHTWEIGHT_ANSWER_SELECT,
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
                             subject: { select: { name: true } },
                             class: { select: { name: true } },
                             questions: {
-                                include: { options: { orderBy: { label: "asc" } } },
+                                select: SAFE_QUESTION_FOR_STUDENT_SELECT,
                                 orderBy: { orderIndex: "asc" },
                             },
                         },
@@ -136,7 +136,7 @@ export async function GET(req: Request) {
                             subject: { select: { name: true } },
                             class: { select: { name: true } },
                             questions: {
-                                include: { options: { orderBy: { label: "asc" } } },
+                                select: SAFE_QUESTION_FOR_STUDENT_SELECT,
                                 orderBy: { orderIndex: "asc" },
                             },
                         },

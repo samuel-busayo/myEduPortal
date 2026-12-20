@@ -15,7 +15,7 @@ export async function saveMockScore(data: {
 }) {
     try {
         const { studentId, subjectId, mockId, examScore } = data;
-        await authorizeScoreMutation({
+        const auth = await authorizeScoreMutation({
             subjectId,
             studentIds: [studentId],
             mockId,
@@ -27,7 +27,7 @@ export async function saveMockScore(data: {
                 studentId_subjectId_mockId: { studentId, subjectId, mockId },
             },
             update: { examScore: total, totalScore: total },
-            create: { studentId, subjectId, mockId, examScore: total, totalScore: total },
+            create: { studentId, subjectId, mockId, schoolId: auth.schoolId, examScore: total, totalScore: total },
         });
 
         return { success: true, score };
@@ -50,7 +50,7 @@ export async function bulkSaveMockScores(data: {
 }) {
     try {
         const { subjectId, mockId, scores } = data;
-        await authorizeScoreMutation({
+        const auth = await authorizeScoreMutation({
             subjectId,
             studentIds: scores.map((s) => s.studentId),
             mockId,
@@ -73,6 +73,7 @@ export async function bulkSaveMockScores(data: {
                         studentId: scoreObj.studentId,
                         subjectId,
                         mockId,
+                        schoolId: auth.schoolId,
                         examScore: total,
                         totalScore: total,
                     },

@@ -252,7 +252,7 @@ export async function POST(req: Request) {
                                 studentId_subjectId_mockId: { studentId, subjectId, mockId },
                             },
                             update: { examScore: exam, totalScore: exam },
-                            create: { studentId, subjectId, mockId, examScore: exam, totalScore: exam },
+                            create: { studentId, subjectId, mockId, schoolId, examScore: exam, totalScore: exam },
                         });
                     } else {
                         const rawCa =
@@ -286,6 +286,7 @@ export async function POST(req: Request) {
                             create: {
                                 studentId,
                                 subjectId,
+                                schoolId,
                                 termId,
                                 sessionId,
                                 caScore: ca,

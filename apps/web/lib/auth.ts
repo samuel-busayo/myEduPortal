@@ -1,6 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { prisma } from "@/lib/db";
 import { resolveTenant } from "@/lib/tenant";
 
@@ -256,7 +257,7 @@ export const authOptions: NextAuthOptions = {
                 },
               },
               adminProfile: {
-                select: { isApproved: true },
+                select: { isApproved: true, permissionScope: true, permissions: true },
               },
               directorProfile: {
                 select: { groupId: true },
@@ -287,8 +288,19 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Your administrator account is pending approval by the School Director.");
         }
 
-        // Resolve groupId for token
+        // Resolve groupId & admin RBAC scopes for token
         const userGroupId = user.directorProfile?.groupId ?? user.school?.groupId ?? null;
+        const adminPermissions =
+          user.role === "ADMIN"
+            ? normalizeAdminPermissions(
+                user.adminProfile?.permissions,
+                user.adminProfile?.permissionScope
+              )
+            : [];
+        const adminPermissionScope =
+          user.role === "ADMIN"
+            ? user.adminProfile?.permissionScope || adminPermissions[0] || "FULL_ADMIN"
+            : null;
 
         return {
           id: user.id,
@@ -297,6 +309,8 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           schoolId: user.schoolId ?? null,
           groupId: userGroupId,
+          adminPermissionScope,
+          adminPermissions,
         };
       },
     }),
@@ -308,6 +322,8 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role as string;
         token.schoolId = (user as any).schoolId ?? null;
         token.groupId = (user as any).groupId ?? null;
+        token.adminPermissionScope = (user as any).adminPermissionScope ?? null;
+        token.adminPermissions = (user as any).adminPermissions ?? [];
       }
       return token;
     },
@@ -317,6 +333,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
         (session.user as any).schoolId = token.schoolId ?? null;
         (session.user as any).groupId = token.groupId ?? null;
+        (session.user as any).adminPermissionScope = token.adminPermissionScope ?? null;
+        (session.user as any).adminPermissions = token.adminPermissions ?? [];
       }
       return session;
     },

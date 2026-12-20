@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:apply-rls": "node scripts/apply-deny-all-rls.mjs",
+    "db:apply-session-rls": "node scripts/apply-tenant-session-rls.mjs",
     "db:harden-storage": "node scripts/harden-supabase-buckets.mjs",
     "db:backup": "tsx scripts/db-export.ts",
     "db:restore-tenants": "tsx scripts/restore-tenants.ts"

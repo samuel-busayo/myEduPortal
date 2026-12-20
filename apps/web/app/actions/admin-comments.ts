@@ -14,13 +14,11 @@ import {
     resolveProtectedMediaUrl,
 } from "@/lib/private-asset-urls";
 
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
+
 async function authenticateAdmin() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) throw new Error("Unauthorized");
-    const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
-    return { schoolId: String(user.schoolId) };
+    const ctx = await requireServerAdminScope(["ACADEMICS_EXAMS"]);
+    return { schoolId: ctx.schoolId };
 }
 
 function revalidateCommentsPages() {
@@ -148,6 +146,7 @@ export async function createCommentTemplate(
         const template = await db.commentTemplate.create({
             data: {
                 categoryId: category.id,
+                schoolId,
                 content: validatedContent.content,
                 minPercentage: range.minPercentage,
                 maxPercentage: range.maxPercentage,
@@ -207,6 +206,7 @@ export async function createCommentTemplatesBatch(
                 db.commentTemplate.create({
                     data: {
                         categoryId: category.id,
+                        schoolId,
                         content,
                         minPercentage: range.minPercentage,
                         maxPercentage: range.maxPercentage,

@@ -1,6 +1,8 @@
 "use server";
 
 import { prisma as db } from "@/lib/db";
+import { AdminPermissionScope, inferDefaultAdminPermissions, normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -14,21 +16,9 @@ import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
  * Validates the current user is an Admin/SuperAdmin and returns their associated schoolId.
  * Throws errors if unauthorized.
  */
-async function authenticateAdmin() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) throw new Error("Unauthorized");
-
-    const user = session.user as any;
-
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
-        throw new Error("Forbidden: Requires Admin privileges");
-    }
-
-    if (!user.schoolId) {
-        throw new Error("Misconfiguration: No associated school found for this admin");
-    }
-
-    return { schoolId: user.schoolId };
+async function authenticateAdmin(allowedScopes: AdminPermissionScope[] = ["USERS_MANAGE"]) {
+    const ctx = await requireServerAdminScope(allowedScopes);
+    return { schoolId: ctx.schoolId, userId: ctx.userId };
 }
 
 /**
@@ -552,6 +542,7 @@ export async function addTeacher(formData: FormData) {
             const profile = await tx.teacherProfile.create({
                 data: {
                     userId: newUser.id,
+                    schoolId,
                     firstName,
                     lastName,
                     phone,
@@ -673,7 +664,7 @@ export async function deleteTeacher(teacherProfileId: string) {
  */
 export async function updateSchoolName(formData: FormData) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin(["FULL_ADMIN"]);
 
         // Multi-campus protection: settings belong to School Director
         const currentSchool = await db.school.findUnique({
@@ -717,7 +708,7 @@ export async function updateSchoolName(formData: FormData) {
  */
 export async function uploadSchoolLogo(file: File) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin(["FULL_ADMIN"]);
 
         // Multi-campus protection: logo belongs to School Director
         const currentSchool = await db.school.findUnique({
@@ -801,6 +792,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                     await tx.teacherProfile.create({
                         data: {
                             userId: newUser.id,
+                            schoolId,
                             firstName: row.firstName,
                             lastName: row.lastName,
                             phone: row.phone,
@@ -838,11 +830,17 @@ export async function bulkHireTeachers(teachersData: any[]) {
  */
 export async function createAdmin(formData: FormData) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin(["FULL_ADMIN"]);
 
         const name = formData.get("name") as string;
         const email = formData.get("email") as string;
         const roleTitle = formData.get("roleTitle") as string;
+        const rawPermissions = formData.getAll("permissions").map((v) => String(v));
+        const resolvedPermissions =
+            rawPermissions.length > 0
+                ? normalizeAdminPermissions(rawPermissions)
+                : inferDefaultAdminPermissions(roleTitle);
+        const primaryScope = resolvePrimaryAdminScope(resolvedPermissions);
 
         if (!name || !email || !roleTitle) {
             return { error: "Name, Email, and Role Title are required." };
@@ -900,6 +898,8 @@ export async function createAdmin(formData: FormData) {
                     userId: newUser.id,
                     schoolId,
                     roleTitle,
+                    permissionScope: primaryScope,
+                    permissions: resolvedPermissions,
                     isApproved: !isMultiCampus, // Multi-campus requires School Director approval
                 }
             });
@@ -941,7 +941,7 @@ export async function getStudentsForExport(filters: {
     status?: string;
 } = {}) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin(["USERS_MANAGE", "COMPLIANCE_EXPORT"]);
         const where: any = { schoolId };
 
         if (filters.q) {
@@ -989,5 +989,52 @@ export async function getStudentsForExport(filters: {
     } catch (e: any) {
         console.error("Failed to fetch students for export:", e);
         return { error: e.message || "Failed to load student records for export." };
+    }
+}
+
+/**
+ * Updates capability permissions for an administrator inside the current school.
+ */
+export async function updateSingleSchoolAdminPermissions(data: {
+    targetUserId: string;
+    permissions: string[];
+    roleTitle?: string;
+}) {
+    try {
+        const { schoolId, userId } = await authenticateAdmin(["FULL_ADMIN"]);
+        const cleanTargetId = String(data.targetUserId || "").trim();
+        if (!cleanTargetId) {
+            return { error: "Administrator ID is required." };
+        }
+
+        const profile = await db.adminProfile.findFirst({
+            where: { userId: cleanTargetId, schoolId },
+            select: { id: true },
+        });
+        if (!profile) {
+            return { error: "Administrator profile not found in this school." };
+        }
+
+        const cleanPerms = normalizeAdminPermissions(data.permissions);
+        const primaryScope = resolvePrimaryAdminScope(cleanPerms);
+        if (cleanTargetId === userId && primaryScope !== "FULL_ADMIN") {
+            return { error: "You cannot downgrade your own Full Administrator capability." };
+        }
+
+        const cleanTitle = data.roleTitle?.trim();
+        await db.adminProfile.update({
+            where: { id: profile.id },
+            data: {
+                permissionScope: primaryScope,
+                permissions: cleanPerms,
+                ...(cleanTitle ? { roleTitle: cleanTitle } : {}),
+            },
+        });
+
+        revalidatePath("/admin/administrators");
+        return { success: true, permissionScope: primaryScope, permissions: cleanPerms };
+    } catch (e: any) {
+        console.error("Failed to update admin permissions:", e);
+        return { error: e.message || "Failed to update permissions." };
     }
 }

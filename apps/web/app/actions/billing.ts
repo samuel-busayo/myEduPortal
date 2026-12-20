@@ -5,13 +5,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
+
 async function authenticateAdmin() {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) throw new Error("Unauthorized");
-    const user = session.user as any;
-    if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") throw new Error("Forbidden");
-    if (!user.schoolId) throw new Error("No school bound");
-    return { schoolId: user.schoolId };
+    const ctx = await requireServerAdminScope(["FINANCE_BILLS"]);
+    return { schoolId: ctx.schoolId };
 }
 
 /**
@@ -163,6 +161,7 @@ export async function updateSchoolBill(
                 await tx.billItem.createMany({
                     data: data.items.map((item) => ({
                         billId,
+                        schoolId,
                         name: item.name.trim(),
                         amount: Number(item.amount)
                     }))
@@ -307,6 +306,7 @@ export async function duplicateSchoolBill(
                             await tx.billItem.createMany({
                                 data: sourceBill.items.map(item => ({
                                     billId: newBill.id,
+                                    schoolId,
                                     name: item.name,
                                     amount: item.amount
                                 }))
@@ -345,6 +345,7 @@ export async function duplicateSchoolBill(
                                 await tx.billItem.createMany({
                                     data: sourceBill.items.map(item => ({
                                         billId: newBill.id,
+                                        schoolId,
                                         name: item.name,
                                         amount: item.amount
                                     }))

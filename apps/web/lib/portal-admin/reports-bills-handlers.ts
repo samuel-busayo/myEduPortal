@@ -267,6 +267,7 @@ export async function handleReportsBillsAdminAction(
                         db.commentTemplate.create({
                             data: {
                                 categoryId: cat.id,
+                                schoolId,
                                 content,
                                 minPercentage: range.minPercentage,
                                 maxPercentage: range.maxPercentage,
@@ -286,6 +287,7 @@ export async function handleReportsBillsAdminAction(
             const template = await db.commentTemplate.create({
                 data: {
                     categoryId: cat.id,
+                    schoolId,
                     content: check.content,
                     minPercentage: range.minPercentage,
                     maxPercentage: range.maxPercentage,
@@ -505,6 +507,7 @@ export async function handleReportsBillsAdminAction(
                                 items: items.length
                                     ? {
                                           create: items.map((it) => ({
+                                              schoolId,
                                               name: String(it.name || "").trim(),
                                               amount: Number(it.amount || 0),
                                           })),
@@ -566,6 +569,7 @@ export async function handleReportsBillsAdminAction(
                                 items: source.items.length
                                     ? {
                                           create: source.items.map((it) => ({
+                                              schoolId,
                                               name: it.name,
                                               amount: it.amount,
                                           })),

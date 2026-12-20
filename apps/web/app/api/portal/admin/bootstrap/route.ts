@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { parseAnnouncementContent } from "@/lib/announcements";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -306,7 +307,7 @@ export async function GET(req: Request) {
             auth.context.user.adminProfileId
                 ? prisma.adminProfile.findUnique({
                     where: { id: auth.context.user.adminProfileId },
-                    select: { roleTitle: true },
+                    select: { roleTitle: true, permissionScope: true, permissions: true },
                 })
                 : Promise.resolve(null),
         ]);
@@ -373,6 +374,20 @@ export async function GET(req: Request) {
                     (auth.context.user.role === "DIRECTOR"
                         ? "Executive Director"
                         : "School Administrator"),
+                permissionScope:
+                    auth.context.user.role === "DIRECTOR"
+                        ? "FULL_ADMIN"
+                        : currentAdminProfile?.permissionScope ||
+                          auth.context.user.adminPermissionScope ||
+                          "FULL_ADMIN",
+                permissions:
+                    auth.context.user.role === "DIRECTOR"
+                        ? ["FULL_ADMIN"]
+                        : normalizeAdminPermissions(
+                              currentAdminProfile?.permissions,
+                              currentAdminProfile?.permissionScope ||
+                                  auth.context.user.adminPermissionScope
+                          ),
             },
             bills: bills.map((b) => ({
                 ...b,

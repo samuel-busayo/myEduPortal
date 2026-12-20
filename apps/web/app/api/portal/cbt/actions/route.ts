@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { checkApiAdminScope } from "@/lib/admin-server-auth";
 import {
     extractCbeScores,
     injectCbeScores,
@@ -152,6 +153,8 @@ export async function GET(req: Request) {
 
         const schoolId = auth.schoolId;
         const user = auth.context.user;
+        const denied = checkApiAdminScope(user, ["ACADEMICS_EXAMS"]);
+        if (denied) return denied;
         const examId = searchParams.get("examId");
         const submissionId = searchParams.get("submissionId");
 
@@ -408,6 +411,8 @@ export async function POST(req: Request) {
 
         const schoolId = auth.schoolId;
         const user = auth.context.user;
+        const denied = checkApiAdminScope(user, ["ACADEMICS_EXAMS"]);
+        if (denied) return denied;
         const action = String(body?.action || "").toUpperCase();
 
         switch (action) {
@@ -664,6 +669,7 @@ export async function POST(req: Request) {
                     !isPractical && Array.isArray(options)
                         ? await Promise.all(
                             options.map(async (o: any) => ({
+                                schoolId,
                                 label: String(o.label),
                                 body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
                                 isCorrect: Boolean(o.isCorrect),
@@ -675,6 +681,7 @@ export async function POST(req: Request) {
                 const question = await prisma.question.create({
                     data: {
                         examId: perm.exam.id,
+                        schoolId,
                         body: cleanBody,
                         orderIndex: nextOrder,
                         scoreValue: perm.exam.totalScore / nextOrder,
@@ -775,6 +782,7 @@ export async function POST(req: Request) {
                                 await tx.option.create({
                                     data: {
                                         questionId: q.id,
+                                        schoolId,
                                         label: o.label,
                                         body: o.body,
                                         isCorrect: o.isCorrect,
@@ -827,7 +835,7 @@ export async function POST(req: Request) {
                     body: string;
                     questionType: "MCQ" | "PRACTICAL";
                     filePrompt: string | null;
-                    options: Array<{ label: string; body: string; isCorrect: boolean }>;
+                    options: Array<{ schoolId: string; label: string; body: string; isCorrect: boolean }>;
                 }> = [];
 
                 for (let idx = 0; idx < items.length; idx++) {
@@ -857,6 +865,7 @@ export async function POST(req: Request) {
                         qType === "MCQ"
                             ? Promise.all(
                                 opts.map(async (o) => ({
+                                    schoolId,
                                     label: String(o.label),
                                     body: await offloadInlineHtmlImages(String(o.body || ""), imgCtx),
                                     isCorrect: Boolean(o.isCorrect),
@@ -893,6 +902,7 @@ export async function POST(req: Request) {
                             await tx.question.create({
                                 data: {
                                     examId: perm.exam.id,
+                                    schoolId,
                                     body: item.body,
                                     orderIndex: startOrder + i,
                                     scoreValue: 1,

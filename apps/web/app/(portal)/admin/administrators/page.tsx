@@ -1,4 +1,6 @@
 import { prisma as db } from "@/lib/db";
+import { normalizeAdminPermissions } from "@/lib/admin-rbac";
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -18,6 +20,10 @@ export default async function AdministratorsPage() {
     if (user.role !== "ADMIN" && user.role !== "SUPERADMIN") {
         redirect("/login");
     }
+
+    await requireServerAdminScope(["FULL_ADMIN"]).catch(() => {
+        redirect("/admin");
+    });
 
     if (!user.schoolId) {
         return (
@@ -63,9 +69,15 @@ export default async function AdministratorsPage() {
 
     const serializedAdmins = admins.map((a) => ({
         id: a.id,
+        adminProfileId: a.adminProfile?.id || "",
         name: a.name,
         email: a.email,
         roleTitle: a.adminProfile?.roleTitle || "Administrator",
+        permissionScope: a.adminProfile?.permissionScope || "FULL_ADMIN",
+        permissions: normalizeAdminPermissions(
+            a.adminProfile?.permissions,
+            a.adminProfile?.permissionScope
+        ),
         isApproved: a.adminProfile?.isApproved !== false,
         mustChangePassword: Boolean(a.mustChangePassword),
         createdAt: a.createdAt.toISOString(),
