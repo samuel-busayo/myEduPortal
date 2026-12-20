@@ -6,6 +6,14 @@ Published installers ship with **SHA-256 Authenticode (`.exe` / `.msi`)** or **A
 
 ---
 
+## SchMgt UniPort — v0.0.9 (2026-12-20)
+
+- **CBT Session & Answer Security:** Added signed Bearer JWT authentication for CBT engine API calls and stripped `isCorrect` answer keys from student payloads in favor of server-authoritative grading.
+- **NDPA Data Protection Alignment:** Switched student passports, school signatures, and notes to private tenant-scoped signed URLs and blocked student default PIN self-changes.
+- **Signed Release & Verification:** Distributed Authenticode-signed Windows x64/x86 installers, release-signed Android APK (v2/v3), and updated SHA-256 verification manifests.
+
+---
+
 ## SchMgt UniPort — v0.0.8 (2026-12-19)
 
 ### Release Security & Integrity

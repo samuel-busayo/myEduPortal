@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
         val cleanText = propFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")
-        java.io.StringReader(cleanText).use { load(it) }
+        cleanText.reader().use { reader -> load(reader) }
     }
 }
 
