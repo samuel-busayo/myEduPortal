@@ -281,8 +281,9 @@ export async function runControlRoomDiagnostics(): Promise<HealthDiagnosticsRepo
         status: hasBlob && hasResend && hasCron ? "HEALTHY" : "WARNING",
         latencyMs: null,
         summary: `Blob: ${hasBlob ? "Ready" : "Missing"} · Resend: ${hasResend ? "Ready" : "Missing"} · Cron Secret: ${hasCron ? "Set" : "Missing"}`,
-        detail:
-            "Institutional logos prefer Vercel Blob when set; password resets, onboarding & 72h NDPA breach emails require RESEND_API_KEY.",
+        detail: !hasCron
+            ? "Add CRON_SECRET to Vercel Production environment variables so daily /api/cron/backup runs cleanly; institutional logos prefer Vercel Blob and emails require RESEND_API_KEY."
+            : "Vercel Cron validates Bearer CRON_SECRET on /api/cron/backup; institutional logos prefer Vercel Blob and transactional emails use RESEND_API_KEY.",
     });
 
     // 6. Table footprint & open alert count

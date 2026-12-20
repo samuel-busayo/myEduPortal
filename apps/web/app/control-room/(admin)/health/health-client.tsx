@@ -66,6 +66,7 @@ export function HealthClient({
 }) {
     const [report, setReport] = useState<HealthDiagnosticsReport>(initialReport);
     const [running, setRunning] = useState(false);
+    const [backingUp, setBackingUp] = useState(false);
 
     const handleRunProbe = async () => {
         setRunning(true);
@@ -79,6 +80,27 @@ export function HealthClient({
             toast.error(err?.message || "Failed to execute health checkups.");
         } finally {
             setRunning(false);
+        }
+    };
+
+    const handleRunBackupNow = async () => {
+        setBackingUp(true);
+        try {
+            const res = await fetch("/api/control-room/health-check", {
+                method: "POST",
+                cache: "no-store",
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json?.error || "Backup trigger failed");
+            if (json?.report) setReport(json.report);
+            const size = typeof json?.backup?.encryptedBytes === "number"
+                ? ` (${formatBytes(json.backup.encryptedBytes)})`
+                : "";
+            toast.success(`Encrypted backup snapshot stored in private bucket${size}.`);
+        } catch (err: any) {
+            toast.error(err?.message || "Failed to run encrypted backup.");
+        } finally {
+            setBackingUp(false);
         }
     };
 
@@ -96,7 +118,7 @@ export function HealthClient({
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                     <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold uppercase tracking-wider ${overall.badge}`}
                     >
@@ -105,8 +127,27 @@ export function HealthClient({
                     </span>
                     <Button
                         type="button"
+                        variant="outline"
+                        onClick={handleRunBackupNow}
+                        disabled={running || backingUp}
+                        className="rounded-xl h-10 px-4 font-bold border-slate-300 bg-white hover:bg-slate-50 text-slate-900"
+                    >
+                        {backingUp ? (
+                            <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Backing up...
+                            </>
+                        ) : (
+                            <>
+                                <HardDrive className="h-4 w-4 mr-2 text-blue-600" />
+                                Run Backup Now
+                            </>
+                        )}
+                    </Button>
+                    <Button
+                        type="button"
                         onClick={handleRunProbe}
-                        disabled={running}
+                        disabled={running || backingUp}
                         className="rounded-xl h-10 px-4 font-bold bg-slate-900 hover:bg-slate-800 text-white"
                     >
                         {running ? (
