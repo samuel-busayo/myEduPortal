@@ -21,7 +21,7 @@ export const UNIPORT_RELEASE = {
     checksums: {
         x64: "750bf17ec190ed9a9626c0cbb4661e966232c51311d0f2bd2049533ec02d5245",
         x86: "ae28a1a095c62fe814f95d9b8eeba6f18931e34bbbc910fc2dab0d8e2643f793",
-        android: "34d9bed7a02dbba47c5fd67ee6c4f14bda3f1f3ae265d495e12aa7e49efb1aea",
+        android: "84a1772883f77f7b55902d211bdc34af10685c7ae580260b447f93062e7d009c",
     },
     changelog: [
         "Launched Offline-First Lesson Note Studio for Teachers with Nigerian 5-Column Presentation Tables, Bloom's verb helpers, KaTeX equations, and compressed diagram uploads",
