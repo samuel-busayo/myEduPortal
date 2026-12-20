@@ -39,37 +39,37 @@ export function AdminDashboardSlider() {
 
     return (
         <div
-            className="rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 overflow-hidden group"
+            className="rounded-2xl border border-[#E2E8F0] bg-white shadow-xl shadow-[#092957]/5 overflow-hidden group"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            {/* Clean Workspace Header */}
-            <div className="h-11 bg-slate-50 border-b border-slate-200/80 flex items-center px-4 justify-between gap-3">
+            {/* Workspace Header */}
+            <div className="min-h-[44px] bg-[#F5F7FA] border-b border-[#E2E8F0] flex items-center px-4 py-1.5 justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                    <span className="text-xs font-semibold text-slate-700 truncate">
+                    <span className="h-2 w-2 rounded-full bg-[#21865B] shrink-0" />
+                    <span className="text-xs font-semibold text-[#172B4D] truncate">
                         {currentSlide.caption}
                     </span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[11px] font-mono font-medium text-slate-400 mr-1 tabular-nums">
+                    <span className="text-[11px] font-mono font-semibold text-[#607086] mr-1 tabular-nums">
                         {currentIndex + 1}/{slides.length}
                     </span>
                     <button
                         type="button"
                         onClick={prevSlide}
                         aria-label="Previous preview screen"
-                        className="h-7 w-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                        className="h-8 w-8 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#092957] hover:text-white text-[#092957] flex items-center justify-center transition-colors cursor-pointer"
                     >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <ChevronLeft className="h-4 w-4" />
                     </button>
                     <button
                         type="button"
                         onClick={nextSlide}
                         aria-label="Next preview screen"
-                        className="h-7 w-7 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                        className="h-8 w-8 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#092957] hover:text-white text-[#092957] flex items-center justify-center transition-colors cursor-pointer"
                     >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="h-4 w-4" />
                     </button>
                 </div>
             </div>
@@ -91,7 +91,7 @@ export function AdminDashboardSlider() {
                         >
                             <Image
                                 src={slide.src}
-                                alt={slide.caption}
+                                alt={`SchMgtPortal admin portal preview: ${slide.caption}`}
                                 fill
                                 sizes="(max-width: 1024px) 100vw, 620px"
                                 className="object-contain p-1.5 sm:p-2"
@@ -102,7 +102,7 @@ export function AdminDashboardSlider() {
 
                 {/* Progress Indicators */}
                 <div
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-30 bg-white/90 backdrop-blur-sm border border-slate-200/80 px-2.5 py-1.5 rounded-full shadow-sm"
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-30 bg-white/95 backdrop-blur-sm border border-[#E2E8F0] px-2.5 py-1.5 rounded-full shadow-sm"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {slides.map((slide, index) => (
@@ -110,8 +110,10 @@ export function AdminDashboardSlider() {
                             key={slide.src}
                             type="button"
                             onClick={() => setCurrentIndex(index)}
-                            className={`h-1.5 transition-all duration-300 rounded-full cursor-pointer ${
-                                index === currentIndex ? "w-5 bg-primary" : "w-1.5 bg-slate-300 hover:bg-slate-400"
+                            className={`h-2 transition-all duration-300 rounded-full cursor-pointer ${
+                                index === currentIndex
+                                    ? "w-6 bg-[#092957]"
+                                    : "w-2 bg-slate-300 hover:bg-slate-400"
                             }`}
                             aria-label={`View ${slide.caption}`}
                         />

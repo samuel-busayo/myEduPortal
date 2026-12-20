@@ -1,685 +1,656 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Download,
-  ExternalLink,
-  FileSpreadsheet,
-  GraduationCap,
-  Laptop,
-  MonitorCheck,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Users,
-  WifiOff,
+    ArrowRight,
+    BookOpenCheck,
+    Building2,
+    CheckCircle2,
+    Download,
+    ExternalLink,
+    FileCheck2,
+    Laptop,
+    Lock,
+    Mail,
+    MessageCircle,
+    ShieldCheck,
+    Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
-import { MarketingNavbar } from "@/components/marketing/MarketingNavbar";
-import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { HeroDashboardPreview } from "@/components/marketing/HeroDashboardPreview";
+import { TrustPillarsStrip } from "@/components/marketing/TrustPillarsStrip";
 import { RoleWorkflowExplorer } from "@/components/marketing/RoleWorkflowExplorer";
+import { UniPortSmartDownload } from "@/components/marketing/UniPortSmartDownload";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
 import { SchoolSignInButton } from "@/components/marketing/SchoolSignInButton";
+import { MARKETING_CONTACT } from "@/lib/marketing-contact";
+import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 
 export const metadata: Metadata = {
-  alternates: {
-    canonical: "/",
-  },
+    title: "SchMgtPortal | School Management, Automated Report Cards & Offline CBT",
+    description:
+        "All-in-one Nigerian K-12 school management platform by GenAlpha EdTech. Automate 6-stage report cards, run offline-resilient CBT/CBP/CBE exams, author Lesson Notes in SchMgt UniPort, and oversee multi-campus operations.",
+    alternates: {
+        canonical: "/",
+    },
 };
 
-const CAPABILITY_METRICS = [
-  {
-    value: "< 2 Mins",
-    label: "Instant Subdomain",
-    detail: "Auto-provisioned portal ready at yourschool.schmgtportal.com",
-  },
-  {
-    value: "3 Terms + Cum.",
-    label: "Nigerian Report Sheets",
-    detail: "CA, Exams, Third-Term Cumulative averages & batch PDF broadsheets",
-  },
-  {
-    value: "6 Unified Roles",
-    label: "Coordinated Access",
-    detail: "Director, Admin, Class Teacher, Subject Teacher, Parent & Student",
-  },
-  {
-    value: "CBT · CBP · CBE",
-    label: "Assessment Engine",
-    detail: "Anti-cheat MCQ + offline Word, Spreadsheet & Slides practical suite",
-  },
+const ECOSYSTEM_PILLARS = [
+    {
+        icon: FileCheck2,
+        eyebrow: "Automated Computation",
+        title: "Zero manual broadsheet or result errors",
+        description:
+            "Configure CA weights and exam totals once per campus. Generate First, Second, and Third Term cumulative report cards with Days Present/Absent tracking and branded school PDF broadsheets in seconds.",
+    },
+    {
+        icon: Laptop,
+        eyebrow: "CBT · CBP · CBE Engine",
+        title: "Offline-resilient exams without malpractice",
+        description:
+            "Deliver objective MCQs (CBT), interactive Word/Spreadsheet/Coding practicals (CBP), and combined papers (CBE) with shuffled question banks, fullscreen lock, and automatic offline script backup.",
+    },
+    {
+        icon: BookOpenCheck,
+        eyebrow: "Multi-Campus & Lesson Notes",
+        title: "Unified Director oversight across every branch",
+        description:
+            "Switch Primary, Secondary, and regional branches from one dashboard. Teachers author Nigerian 5-column Lesson Notes inside SchMgt UniPort while HODs and Principals review, approve, and export DOCX/PDF.",
+    },
+    {
+        icon: Users,
+        eyebrow: "Parents & Fee Transparency",
+        title: "One family account across campuses",
+        description:
+            "Parents link siblings across campuses under a single sign-in to review itemized term bills, view published report cards safely, monitor attendance, and inspect test & exam analytics.",
+    },
+];
+
+const BROADSHEET_SAMPLE_ROWS = [
+    {
+        id: "STD/26/0142",
+        student: "Adebayo Toluwanimi",
+        ca1: 18,
+        ca2: 19,
+        exam: 55,
+        total: 92,
+        grade: "A1",
+    },
+    {
+        id: "STD/26/0158",
+        student: "Chukwuemeka Chisom",
+        ca1: 17,
+        ca2: 18,
+        exam: 51,
+        total: 86,
+        grade: "A1",
+    },
+    {
+        id: "STD/26/0174",
+        student: "Ibrahim Zainab",
+        ca1: 16,
+        ca2: 17,
+        exam: 48,
+        total: 81,
+        grade: "B2",
+    },
+    {
+        id: "STD/26/0191",
+        student: "Okafor Chinedu",
+        ca1: 15,
+        ca2: 16,
+        exam: 44,
+        total: 75,
+        grade: "B3",
+    },
 ];
 
 const ONBOARDING_STEPS = [
-  {
-    step: "01",
-    title: "Provision Your Portal",
-    description:
-      "Register your Single or Multi-Campus institution in under two minutes and get your dedicated school domain immediately.",
-  },
-  {
-    step: "02",
-    title: "Import Classes, Staff & Students",
-    description:
-      "Upload students via CSV/XLSX bulk templates, configure class arms & subjects, and invite teachers and campus admins.",
-  },
-  {
-    step: "03",
-    title: "Publish Reports, Fees & Exams",
-    description:
-      "Teachers upload CA/exam spreadsheets or schedule timed CBT, CBP, and CBE papers while term billing stays organized.",
-  },
-  {
-    step: "04",
-    title: "Connect Parents & UniPort Apps",
-    description:
-      "Parents link siblings across campuses, review performance analytics & bills, and download signed term reports on Web or UniPort.",
-  },
+    {
+        step: "STEP 01",
+        title: "Verify School Email & Subdomain",
+        body: "Enter your school profile and confirm a 6-digit email verification code (valid 10 minutes) to unlock your dedicated *.schmgtportal.com address.",
+    },
+    {
+        step: "STEP 02",
+        title: "Upload Students & Staff",
+        body: "Import existing student lists, parent links, and teacher subject assignments via Excel (.xlsx) or CSV templates in minutes.",
+    },
+    {
+        step: "STEP 03",
+        title: "Configure Terms & Grading",
+        body: "Set Nigerian CA/Exam weights, Fee Items, Lesson Note templates, and 6-Stage Report Card rules per campus.",
+    },
+    {
+        step: "STEP 04",
+        title: "Go Live Across Web & UniPort",
+        body: "Run Web Portal, Web CBT PWA, and offline-capable SchMgt UniPort across Windows laptops and Android tablets immediately.",
+    },
 ];
 
-export default function MarketingPage() {
-  return (
-    <div className="flex flex-col min-h-screen bg-[#FAF9F5] text-slate-900">
-      <MarketingNavbar />
+const STRUCTURED_DATA = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Organization",
+            "@id": "https://schmgtportal.com/#organization",
+            name: MARKETING_CONTACT.companyName,
+            url: "https://schmgtportal.com",
+            logo: "https://schmgtportal.com/schmgt-uniport-logo.png",
+            email: MARKETING_CONTACT.email,
+            telephone: MARKETING_CONTACT.whatsappE164,
+            sameAs: ["https://schmgtportal.com", "https://schmgtportal.com/uniport"],
+        },
+        {
+            "@type": "SoftwareApplication",
+            name: MARKETING_CONTACT.productPrimary,
+            applicationCategory: "EducationalApplication",
+            operatingSystem: "Web, Windows, Android",
+            url: "https://schmgtportal.com",
+            offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "NGN",
+                description: "1-Month Free Institutional Trial with per-term active student scaling afterward",
+            },
+            publisher: {
+                "@id": "https://schmgtportal.com/#organization",
+            },
+        },
+    ],
+};
 
-      <main className="flex-1">
-        {/* JSON-LD Structured Data for AEO / GEO */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@graph": [
-                {
-                  "@type": "SoftwareApplication",
-                  name: "SchMgtPortal & SchMgt UniPort",
-                  applicationCategory: "EducationalApplication",
-                  operatingSystem: "Web, Windows, Android",
-                  offers: {
-                    "@type": "Offer",
-                    price: "0",
-                    priceCurrency: "USD",
-                    description:
-                      "1-month full institutional trial with instant portal provisioning and SchMgt UniPort native apps.",
-                  },
-                  creator: {
-                    "@id": "#organization",
-                  },
-                  featureList: [
-                    "Instant Single & Multi-Campus School Domain Provisioning",
-                    "Automated 6-Stage Digital Report Sheets & 3-Term Cumulative Broadsheets",
-                    "SchMgt UniPort Native App for Windows & Android with Offline Auto-Sync",
-                    "Dedicated Multi-Ward Parent Linking & Performance Analytics",
-                    "CBT, CBP & CBE Offline-Resilient Assessment Engine on Web PWA, Desktop & Android",
-                  ],
-                },
-                {
-                  "@type": "Organization",
-                  "@id": "#organization",
-                  name: "GenAlpha EdTech Solution LTD",
-                  email: "genalphaedtechltd@gmail.com",
-                  url: "https://schmgtportal.com",
-                  logo: "https://schmgtportal.com/schmgt_logo.png",
-                },
-              ],
-            }),
-          }}
-        />
+export default function MarketingHomePage() {
+    return (
+        <>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+            />
 
-        {/* 1. Editorial Split Hero */}
-        <section className="w-full pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24 bg-[#FAF9F5] border-b border-slate-200/80 overflow-hidden">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-                <div className="inline-flex items-center gap-2 rounded-full border border-slate-300/80 bg-white px-3.5 py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] text-primary shadow-2xs">
-                  <span className="h-2 w-2 rounded-full bg-secondary" />
-                  Built for Nigerian &amp; Global K-12 Schools
-                </div>
+            {/* 1. Split Hero Section (5 / 7 Editorial Grid) */}
+            <section className="relative overflow-hidden bg-white border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-20">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                        {/* Left Column: Focused Message + Clear CTAs */}
+                        <div className="lg:col-span-5 space-y-6">
+                            <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF4CC] border border-[#F8C21A]/50 px-3.5 py-1.5 text-xs font-bold text-[#092957]">
+                                <ShieldCheck className="h-3.5 w-3.5 text-[#092957]" />
+                                <span>Built for Nigerian K&ndash;12 Schools &amp; Campuses</span>
+                            </div>
 
-                <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-[#141F52] tracking-[-0.03em] leading-[1.08]">
-                  Run Your Entire School—Reports, Fees &amp; Secure CBT—Without Paperwork
-                </h1>
+                            <h1 className="font-[family-name:var(--font-marketing-display)] text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-[#092957] leading-[1.12]">
+                                Run Exams, Grades &amp; Campuses.
+                                <span className="block text-[#16477F] mt-1">
+                                    Without the Term-End Chaos.
+                                </span>
+                            </h1>
 
-                <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                  Launch a dedicated portal for your single or multi-campus school in minutes. Unite Directors, Administrators, Teachers, Parents, and Students on Web and{" "}
-                  <strong className="text-slate-900 font-semibold">SchMgt UniPort</strong> (Windows &amp; Android) with offline sync and a proctored CBT/CBP/CBE exam room.
-                </p>
+                            <p className="text-base text-[#607086] leading-relaxed max-w-xl">
+                                Unite 6-stage report sheets, offline-resilient CBT/CBP/CBE assessments, teacher Lesson Note Studio, and parent multi-ward billing inside one NDPA-ready school platform.
+                            </p>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-1">
-                  <Button
-                    size="lg"
-                    className="h-12 px-6 rounded-xl bg-primary text-white hover:bg-primary/90 font-semibold text-sm sm:text-base shadow-md"
-                    asChild
-                  >
-                    <Link href="/register">
-                      Create Free School Portal
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
+                            {/* Primary Action Stack (Min 44px-48px Touch Targets) */}
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                                <Link
+                                    href="/register"
+                                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F8C21A] hover:bg-[#e5b012] px-6 py-3 text-sm font-extrabold text-[#092957] shadow-sm transition-colors"
+                                >
+                                    <span>Start Free 1-Month Trial</span>
+                                    <ArrowRight className="h-4 w-4 shrink-0" />
+                                </Link>
 
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="h-12 px-6 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm sm:text-base"
-                    asChild
-                  >
-                    <a href="https://demo.schmgtportal.com" target="_blank" rel="noopener noreferrer">
-                      Explore Live Demo
-                      <ExternalLink className="ml-2 h-4 w-4 opacity-70" />
-                    </a>
-                  </Button>
-                </div>
+                                <a
+                                    href={MARKETING_CONTACT.demoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F5F7FA] px-5 py-3 text-sm font-bold text-[#092957] transition-colors"
+                                >
+                                    <span>Try Live Demo</span>
+                                    <ExternalLink className="h-3.5 w-3.5 text-[#607086]" />
+                                </a>
+                            </div>
 
-                <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 justify-center lg:justify-start">
-                  <SchoolSignInButton label="Returning school? Find your portal sign-in →" />
-                </div>
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-[#21865B]">
+                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                    Live Demo: No signup needed
+                                </span>
+                                <SchoolSignInButton
+                                    label="School Sign In"
+                                    className="text-[#092957] font-bold hover:text-[#16477F]"
+                                />
+                                <a
+                                    href={MARKETING_CONTACT.whatsappHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 font-semibold text-[#092957] hover:text-[#16477F] underline underline-offset-4 decoration-[#CBD5E1]"
+                                >
+                                    <MessageCircle className="h-3.5 w-3.5 text-[#21865B]" />
+                                    <span>WhatsApp: {MARKETING_CONTACT.whatsappDisplay}</span>
+                                </a>
+                            </div>
+                        </div>
 
-                <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    1-month full free trial
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    Zero setup cost
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    Single &amp; Multi-Campus ready
-                  </span>
-                </div>
-              </div>
-
-              {/* Clean Live Product Stage */}
-              <div className="lg:col-span-6 relative">
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-2 sm:p-3 shadow-2xl shadow-slate-900/10">
-                  <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                      <span className="text-xs font-semibold text-slate-700">
-                        SchMgtPortal Cloud Workspace
-                      </span>
+                        {/* Right Column: Interactive Executive UI Mockup + Lazy Video Toggle */}
+                        <div className="lg:col-span-7">
+                            <HeroDashboardPreview />
+                        </div>
                     </div>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      yourschool.schmgtportal.com
-                    </span>
-                  </div>
-
-                  <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-slate-950">
-                    <video
-                      src="/videos/heroSection_video.mp4"
-                      poster="/adminView_Images/adminView1.webp"
-                      preload="metadata"
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
                 </div>
+            </section>
 
-                {/* Compact proof strip underneath frame (non-overlapping on mobile, anchored cleanly) */}
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex items-center gap-3 shadow-2xs">
-                    <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Laptop className="h-4 w-4" />
+            {/* 2. Institutional Capability Pillars */}
+            <TrustPillarsStrip />
+
+            {/* 3. Connected School Ecosystem (2x2 Pain-Point Grid) */}
+            <section id="platform" className="py-16 sm:py-20 bg-white border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-2xl space-y-3 mb-10 sm:mb-12">
+                        <span className="inline-block font-mono text-xs font-bold uppercase tracking-widest text-[#16477F]">
+                            CONNECTED SCHOOL ECOSYSTEM
+                        </span>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold text-[#092957] tracking-tight">
+                            Built specifically for how schools actually operate
+                        </h2>
+                        <p className="text-base text-[#607086] leading-relaxed">
+                            Replace scattered spreadsheets, handwritten broadsheets, and unstable exam portals with one structured workflow across academic, exam, and financial operations.
+                        </p>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">UniPort v{UNIPORT_RELEASE.version}</p>
-                      <p className="text-[11px] text-slate-500 truncate">Windows &amp; Android offline sync</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {ECOSYSTEM_PILLARS.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <div
+                                    key={item.title}
+                                    className="rounded-2xl border border-[#E2E8F0] bg-[#F5F7FA]/60 hover:bg-white p-6 sm:p-8 transition-colors shadow-xs"
+                                >
+                                    <div className="flex items-start gap-4">
+                                        <div className="h-12 w-12 rounded-xl bg-[#FFF4CC] border border-[#F8C21A]/40 flex items-center justify-center shrink-0">
+                                            <Icon className="h-6 w-6 text-[#092957]" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-[#16477F]">
+                                                {item.eyebrow}
+                                            </span>
+                                            <h3 className="font-[family-name:var(--font-marketing-display)] text-lg sm:text-xl font-bold text-[#092957]">
+                                                {item.title}
+                                            </h3>
+                                            <p className="text-sm text-[#607086] leading-relaxed">
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex items-center gap-3 shadow-2xs">
-                    <div className="h-9 w-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                      <MonitorCheck className="h-4 w-4" />
+                </div>
+            </section>
+
+            {/* 4. Product Evidence: Broadsheet Table + Report Preview & Live Exam Lab */}
+            <section id="evidence" className="py-16 sm:py-20 bg-[#F5F7FA] border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                        <div className="max-w-2xl space-y-2">
+                            <span className="inline-block font-mono text-xs font-bold uppercase tracking-widest text-[#16477F]">
+                                VERIFIED SCHOOL WORKFLOWS
+                            </span>
+                            <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold text-[#092957] tracking-tight">
+                                Automated Broadsheets, 3-Term Reports &amp; Live Exam Room
+                            </h2>
+                        </div>
+                        <a
+                            href="/report_sheetView/demo_reportSheet.pdf"
+                            download
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#092957] hover:text-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#092957] transition-colors shrink-0"
+                        >
+                            <Download className="h-4 w-4" />
+                            <span>Download Sample Report Card PDF</span>
+                        </a>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">Web CBT PWA</p>
-                      <p className="text-[11px] text-slate-500 truncate">Installable browser Exam Room</p>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                        {/* Left 6 Cols: Broadsheet Data + Real Report Preview */}
+                        <div className="lg:col-span-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5">
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#16477F]">
+                                            6-STAGE RESULT ENGINE
+                                        </span>
+                                        <h3 className="font-[family-name:var(--font-marketing-display)] text-lg sm:text-xl font-bold text-[#092957]">
+                                            Automated Broadsheet &amp; Branded Report Sheet
+                                        </h3>
+                                    </div>
+                                    <span className="rounded-full bg-[#FFF4CC] px-2.5 py-1 text-[11px] font-bold text-[#092957]">
+                                        Cumulative Ready
+                                    </span>
+                                </div>
+
+                                <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+                                    <table className="w-full text-left text-xs">
+                                        <thead className="bg-[#F5F7FA] text-[#607086] font-mono uppercase">
+                                            <tr>
+                                                <th className="py-2.5 px-3">Student</th>
+                                                <th className="py-2.5 px-2 text-right">CA1</th>
+                                                <th className="py-2.5 px-2 text-right">CA2</th>
+                                                <th className="py-2.5 px-2 text-right">Exam</th>
+                                                <th className="py-2.5 px-2 text-right">Total</th>
+                                                <th className="py-2.5 px-3 text-right">Grade</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-[#E2E8F0] text-[#172B4D] tabular-nums">
+                                            {BROADSHEET_SAMPLE_ROWS.map((row) => (
+                                                <tr key={row.id}>
+                                                    <td className="py-2.5 px-3 font-medium">
+                                                        {row.student}
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-right text-[#607086]">
+                                                        {row.ca1}
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-right text-[#607086]">
+                                                        {row.ca2}
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-right text-[#607086]">
+                                                        {row.exam}
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-right font-bold text-[#092957]">
+                                                        {row.total}
+                                                    </td>
+                                                    <td className="py-2.5 px-3 text-right font-bold text-[#21865B]">
+                                                        {row.grade}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div className="relative aspect-[16/9] rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] overflow-hidden">
+                                <Image
+                                    src="/report_sheetView/demo_reportSheet.webp"
+                                    alt="SchMgtPortal official branded Nigerian 3-term student report card layout"
+                                    fill
+                                    sizes="(max-width: 1024px) 100vw, 560px"
+                                    className="object-contain p-2"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Right 6 Cols: Real CBT Lab & Exam Mode Showcase */}
+                        <div className="lg:col-span-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5">
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#16477F]">
+                                            SECURE CBT · CBP · CBE LABS
+                                        </span>
+                                        <h3 className="font-[family-name:var(--font-marketing-display)] text-lg sm:text-xl font-bold text-[#092957]">
+                                            Objective, Practical &amp; Combined Assessments
+                                        </h3>
+                                    </div>
+                                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-[#21865B]">
+                                        Fullscreen Lock
+                                    </span>
+                                </div>
+                                <p className="text-sm text-[#607086] leading-relaxed">
+                                    Run Computer-Based Tests (MCQs with auto-shuffled lettered options), Computer-Based Practicals (document, spreadsheet, presentation &amp; code workspaces), and Combined Exams seamlessly in the Web CBT PWA or SchMgt UniPort.
+                                </p>
+                            </div>
+
+                            <div className="relative aspect-[16/9] rounded-xl border border-[#E2E8F0] bg-slate-900 overflow-hidden">
+                                <Image
+                                    src="/images/cbt-computer-lab.jpg"
+                                    alt="Students writing supervised computer-based tests on desktop systems inside a modern school CBT laboratory"
+                                    fill
+                                    sizes="(max-width: 1024px) 100vw, 560px"
+                                    className="object-cover"
+                                />
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                                <a
+                                    href={MARKETING_CONTACT.demoCbtUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#092957] hover:bg-[#061C3D] px-5 py-2.5 text-sm font-bold text-white transition-colors"
+                                >
+                                    <span>Launch Live Web CBT Demo</span>
+                                    <ExternalLink className="h-4 w-4 text-[#F8C21A]" />
+                                </a>
+                                <Link
+                                    href="/uniport"
+                                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-bold text-[#092957] hover:text-[#16477F] underline underline-offset-4"
+                                >
+                                    <span>See Desktop &amp; Android Offline Specs</span>
+                                    <ArrowRight className="h-4 w-4" />
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        {/* 2. Institutional Capability Metrics Bar */}
-        <section className="w-full bg-white border-b border-slate-200">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-              {CAPABILITY_METRICS.map((item) => (
-                <div key={item.label} className="py-7 sm:px-6 first:sm:pl-0 last:sm:pr-0 space-y-1.5">
-                  <p className="text-2xl font-extrabold text-[#141F52] tracking-tight tabular-nums">
-                    {item.value}
-                  </p>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    {item.label}
-                  </p>
-                  <p className="text-xs text-slate-500 leading-relaxed">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Authentic Leadership & Multi-Campus Narrative Band */}
-        <section id="platform" className="w-full py-16 sm:py-24 bg-[#F4F6FA] border-b border-slate-200/80">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-              <div className="lg:col-span-6">
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-lg">
-                  <div className="relative aspect-[4/3]">
-                    <Image
-                      src="/images/school-leadership.jpg"
-                      alt="School principal and academic coordinator reviewing institutional records"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 560px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="p-4 sm:p-5 bg-white border-t border-slate-100 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Institutional Governance
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800 mt-0.5">
-                        One platform for standalone schools and multi-campus groups
-                      </p>
+            {/* 5. Interactive Role Explorer + Leadership & NDPA Privacy */}
+            <section id="roles" className="py-16 sm:py-20 bg-white border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+                    <div className="text-center max-w-2xl mx-auto space-y-3">
+                        <span className="inline-block font-mono text-xs font-bold uppercase tracking-widest text-[#16477F]">
+                            EVERY STAKEHOLDER CONNECTED
+                        </span>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold text-[#092957] tracking-tight">
+                            Inspect what each role sees inside your portal
+                        </h2>
+                        <p className="text-base text-[#607086]">
+                            Switch across Directors, Principals, Teachers, Parents, and Students to preview the real workspace built for each team member.
+                        </p>
                     </div>
-                    <Building2 className="h-6 w-6 text-slate-400 shrink-0" />
-                  </div>
-                </div>
-              </div>
 
-              <div className="lg:col-span-6 space-y-6">
-                <div className="space-y-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                    Academic Operations Architecture
-                  </p>
-                  <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                    Structured for how real schools actually operate
-                  </h2>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    Instead of stitching together spreadsheets, chat groups, separate CBT installers, and manual result booklets, SchMgtPortal runs your academic calendar, continuous assessments, fee invoices, and examinations inside one unified system.
-                  </p>
-                </div>
+                    <RoleWorkflowExplorer />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Single or Multi-Campus Control
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Operate Primary &amp; Secondary sections—or multiple branches—under one Director gateway with independent class/grading settings.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Branded 6-Stage Result Workflow
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Customize grading scales, attendance counts, class-teacher remarks, and management signatures before publishing term PDFs.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Parent Multi-Ward Linking
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Parents sign in from any enrolled child&apos;s campus and track every sibling&apos;s bills, e-notes, and CBT/CBP/CBE analytics together.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Custom School Domain &amp; Theme
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Every tenant receives a custom subdomain, crest watermark on reports, and school-branded portal + login pages.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Interactive Role Workflow Explorer */}
-        <section id="roles" className="w-full py-16 sm:py-24 bg-white border-b border-slate-200">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="max-w-2xl mx-auto text-center space-y-3">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                Purpose-Built Workspaces
-              </p>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Select a role to inspect its live workflow
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600">
-                Dedicated interfaces ensure Directors, Administrators, Teachers, Parents, and Students only see the tools relevant to their responsibilities.
-              </p>
-            </div>
-
-            <RoleWorkflowExplorer />
-          </div>
-        </section>
-
-        {/* 5. Flagship Proof: Nigerian 3-Term Reports & Dual-Engine CBT Bento */}
-        <section className="w-full py-16 sm:py-24 bg-[#FAF9F5] border-b border-slate-200">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="max-w-2xl space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                Academic &amp; Assessment Precision
-              </p>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Built around high-stakes Nigerian grading &amp; practical assessments
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Bento Card 1: Report Sheets */}
-              <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between shadow-sm">
-                <div className="p-6 sm:p-8 space-y-4">
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800">
-                    <FileSpreadsheet className="h-4 w-4 text-primary" />
-                    3-Term Cumulative Report Engine
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                    First, Second &amp; Third-Term Cumulative Sheets Without Manual Errors
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Designed cleanly for 18+ secondary subjects: combines CA columns, exams, First + Second + Current Term cumulative averages, Times Present/Absent/School Opened, class broadsheets, and custom school seals in one print-ready PDF.
-                  </p>
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <a
-                      href="/report_sheetView/demo_reportSheet.pdf"
-                      download
-                      className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
-                    >
-                      <Download className="h-4 w-4" />
-                      Download Sample Report PDF
-                    </a>
-                  </div>
-                </div>
-
-                <div className="px-6 sm:px-8 pb-6">
-                  <div className="relative aspect-[16/9] rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
-                    <Image
-                      src="/report_sheetView/demo_reportSheet.webp"
-                      alt="Sample 3-term Nigerian digital report sheet"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 540px"
-                      className="object-contain p-2"
-                    />
-                  </div>
-                </div>
-              </article>
-
-              {/* Bento Card 2: CBT/CBP/CBE */}
-              <article className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between shadow-sm">
-                <div className="p-6 sm:p-8 space-y-4">
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800">
-                    <GraduationCap className="h-4 w-4 text-primary" />
-                    Proctored CBT, CBP &amp; CBE Room
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                    Objective, Practical Office Suite &amp; Combined Assessments
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Enforce scheduled start/end dates, shuffle options while keeping clean A/B/C/D lettering, lock fullscreen + detect tab switches on MCQ tests, and run built-in Spreadsheet formulas, Document essays, and Slide decks for ICT practicals.
-                  </p>
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <a
-                      href="https://demo.schmgtportal.com/cbt-app/index.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
-                    >
-                      Launch Web CBT Demo
-                      <ExternalLink className="h-4 w-4 opacity-70" />
-                    </a>
-                  </div>
-                </div>
-
-                <div className="px-6 sm:px-8 pb-6">
-                  <div className="relative aspect-[16/9] rounded-xl border border-slate-200 bg-slate-900 overflow-hidden">
-                    <Image
-                      src="/images/cbt-computer-lab.jpg"
-                      alt="Students taking computer-based exams inside a modern school lab"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 540px"
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* 6. SchMgt UniPort Native Suite (Deep Institutional Navy Contrast Band) */}
-        <section id="uniport" className="w-full py-16 sm:py-24 bg-[#141F52] text-white">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-secondary">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>SchMgt UniPort v{UNIPORT_RELEASE.version} · Native Desktop &amp; Mobile App</span>
-                </div>
-
-                <div className="flex items-start sm:items-center gap-4">
-                  <Image
-                    src="/schmgt-uniport-logo.png"
-                    alt="SchMgt UniPort Icon"
-                    width={64}
-                    height={64}
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-contain border border-white/20 bg-white p-1 shrink-0"
-                  />
-                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                    One Unified App Across Windows Labs &amp; Android Devices
-                  </h2>
-                </div>
-
-                <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
-                  Built for schools that want fast native performance alongside browser portals.{" "}
-                  <strong className="text-white">SchMgt UniPort</strong> supports Directors, Admins, Teachers, Parents, and Students in one application—featuring Light &amp; Neon Dark modes, offline-resilient operations, and a built-in Student Portal ↔ Exam Room bridge.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                  <div className="rounded-xl border border-white/15 bg-white/5 p-4 space-y-2">
-                    <WifiOff className="h-5 w-5 text-secondary" />
-                    <h3 className="text-sm font-bold text-white">Offline + Auto-Sync</h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      Enter CA scores, edit report comments, and queue exams offline; syncs when reconnected.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-white/15 bg-white/5 p-4 space-y-2">
-                    <Users className="h-5 w-5 text-secondary" />
-                    <h3 className="text-sm font-bold text-white">Multi-Ward Parent App</h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      Sign in once, link siblings across campuses, and monitor assessment analytics &amp; bills.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-white/15 bg-white/5 p-4 space-y-2">
-                    <ShieldCheck className="h-5 w-5 text-secondary" />
-                    <h3 className="text-sm font-bold text-white">Exam Room Bridge</h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      Students transition directly from portal dashboards into the isolated CBT/CBP/CBE workspace.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5">
-                <div className="rounded-2xl border border-white/15 bg-white text-slate-900 shadow-2xl overflow-hidden">
-                  <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <span className="text-sm font-bold text-slate-900">
-                      Download SchMgt UniPort
-                    </span>
-                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary font-mono">
-                      v{UNIPORT_RELEASE.version}
-                    </span>
-                  </div>
-
-                  <div className="p-6 space-y-3">
-                    <a
-                      href={UNIPORT_RELEASE.downloads.x64}
-                      download
-                      className="w-full h-11 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-xs sm:text-sm flex items-center justify-between transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <Laptop className="w-4 h-4 text-secondary" />
-                        Windows 64-bit Installer (.exe)
-                      </span>
-                      <Download className="w-4 h-4" />
-                    </a>
-
-                    <a
-                      href={UNIPORT_RELEASE.downloads.x86}
-                      download
-                      className="w-full h-11 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm flex items-center justify-between transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <Laptop className="w-4 h-4 text-primary" />
-                        Windows 32-bit x86 (.exe)
-                      </span>
-                      <Download className="w-4 h-4 text-slate-500" />
-                    </a>
-
-                    <a
-                      href={UNIPORT_RELEASE.downloads.android}
-                      download
-                      className="w-full h-11 px-4 rounded-xl bg-secondary hover:bg-secondary/90 text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-between transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <Smartphone className="w-4 h-4" />
-                        Android Universal APK (.apk)
-                      </span>
-                      <Download className="w-4 h-4" />
-                    </a>
-
-                    <div className="pt-3 mt-1 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-500">Web CBT PWA also included on every school portal</span>
-                      <Link
-                        href="/uniport"
-                        className="font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
-                      >
-                        Full Guide
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                    {/* Governance & NDPA Security Proof */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-2xl border border-[#E2E8F0] bg-[#F5F7FA] p-6 sm:p-8 lg:p-10">
+                        <div className="lg:col-span-6 relative aspect-[16/10] rounded-xl overflow-hidden border border-[#E2E8F0] bg-white">
+                            <Image
+                                src="/images/school-leadership.jpg"
+                                alt="School principal and academic leadership reviewing multi-campus student analytics and term reports"
+                                fill
+                                sizes="(max-width: 1024px) 100vw, 560px"
+                                className="object-cover"
+                            />
+                        </div>
+                        <div className="lg:col-span-6 space-y-4">
+                            <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#E2E8F0] px-3 py-1 text-xs font-bold text-[#092957]">
+                                <Lock className="h-3.5 w-3.5 text-[#21865B]" />
+                                <span>NDPA-Aligned Multi-Tenant Privacy</span>
+                            </div>
+                            <h3 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-3xl font-bold text-[#092957]">
+                                Institutional governance built for multi-campus accountability
+                            </h3>
+                            <p className="text-sm sm:text-base text-[#607086] leading-relaxed">
+                                Every school&apos;s student records, biodata, medical notes, and uploaded scripts live inside strict tenant-isolated database scopes with immutable audit logs, private signed document URLs, parental consent toggles, and optional admin 2FA.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm font-bold text-[#092957]">
+                                <Link href="/dpa" className="underline underline-offset-4 hover:text-[#16477F]">
+                                    Read Data Processing Agreement (DPA)
+                                </Link>
+                                <Link href="/security" className="underline underline-offset-4 hover:text-[#16477F]">
+                                    Security Architecture
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        {/* 7. Onboarding & Transparent Trial Philosophy */}
-        <section id="onboarding" className="w-full py-16 sm:py-24 bg-white border-b border-slate-200">
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="space-y-2.5 max-w-2xl">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                  Implementation &amp; Trial Terms
-                </p>
-                <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                  Live in days, priced fairly for growing schools
-                </h2>
-              </div>
+            {/* 6. SchMgt UniPort Companion Band (Deep Navy #061C3D) */}
+            <section id="uniport" className="py-16 sm:py-20 bg-[#061C3D] text-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                    <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+                        <div className="max-w-2xl space-y-3">
+                            <div className="inline-flex items-center gap-2.5 rounded-full bg-white/10 border border-white/15 px-3.5 py-1.5 text-xs font-bold text-[#F8C21A]">
+                                <Building2 className="h-3.5 w-3.5" />
+                                <span>UNIFIED DESKTOP &amp; ANDROID WORKSPACE</span>
+                            </div>
+                            <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                                SchMgt UniPort keeps classes &amp; exams running offline
+                            </h2>
+                            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                                Purpose-built for Windows school computers (`x64` &amp; legacy `x86`) and Android tablets. Teachers draft Lesson Notes offline, CBT exams sync safely when internet flickers, and background updates pull fresh campus records automatically.
+                            </p>
+                        </div>
 
-              <div className="rounded-xl border border-slate-200 bg-[#FAF9F5] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    1-Month Free Institutional Trial
-                  </p>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Per-term billing scales only by active enrolled students afterward—zero per-teacher fees.
-                  </p>
+                        <Link
+                            href="/uniport"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 px-5 py-2.5 text-sm font-bold text-white transition-colors shrink-0"
+                        >
+                            <span>Full Release v{UNIPORT_RELEASE.version} &amp; Checksums</span>
+                            <ArrowRight className="h-4 w-4 text-[#F8C21A]" />
+                        </Link>
+                    </div>
+
+                    <UniPortSmartDownload variant="dark" />
                 </div>
-                <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90 rounded-lg shrink-0">
-                  <Link href="/register">Start Free Trial</Link>
-                </Button>
-              </div>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {ONBOARDING_STEPS.map((item) => (
-                <article
-                  key={item.step}
-                  className="rounded-2xl border border-slate-200 bg-[#FAF9F5] p-6 space-y-3"
-                >
-                  <span className="inline-flex h-9 px-3 items-center justify-center rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-primary">
-                    STEP {item.step}
-                  </span>
-                  <h3 className="text-lg font-bold text-slate-900 tracking-tight">{item.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+            {/* 7. 4-Step Launch & Transparent Trial / WhatsApp Concierge */}
+            <section id="onboarding" className="py-16 sm:py-20 bg-white border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+                    <div className="text-center max-w-2xl mx-auto space-y-3">
+                        <span className="inline-block font-mono text-xs font-bold uppercase tracking-widest text-[#16477F]">
+                            LAUNCH IN DAYS, NOT MONTHS
+                        </span>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold text-[#092957] tracking-tight">
+                            From registration to published broadsheets in 4 steps
+                        </h2>
+                    </div>
 
-        {/* 8. FAQ Accordion */}
-        <section id="faq" className="w-full py-16 sm:py-24 bg-[#FAF9F5] border-b border-slate-200">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="text-center space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                Common Questions
-              </p>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Answers for Proprietors, Admins &amp; ICT Leads
-              </h2>
-            </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        {ONBOARDING_STEPS.map((item) => (
+                            <div
+                                key={item.step}
+                                className="rounded-2xl border border-[#E2E8F0] bg-[#F5F7FA]/70 p-6 space-y-3"
+                            >
+                                <span className="inline-block font-mono text-xs font-extrabold tracking-widest text-[#092957] bg-[#FFF4CC] px-2.5 py-1 rounded-md">
+                                    {item.step}
+                                </span>
+                                <h3 className="font-[family-name:var(--font-marketing-display)] text-lg font-bold text-[#092957]">
+                                    {item.title}
+                                </h3>
+                                <p className="text-sm text-[#607086] leading-relaxed">
+                                    {item.body}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
 
-            <MarketingFaq />
-          </div>
-        </section>
+                    {/* Transparent Trial & Direct Onboarding Strip */}
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-[#F5F7FA] p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div className="lg:col-span-7 space-y-3">
+                            <span className="inline-block rounded-full bg-[#FFF4CC] border border-[#F8C21A]/40 px-3 py-1 text-xs font-bold text-[#092957]">
+                                Clear Term-Based Scaling · Zero Per-Teacher Fees
+                            </span>
+                            <h3 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-3xl font-extrabold text-[#092957]">
+                                Start with a full 1-Month Free School Trial
+                            </h3>
+                            <p className="text-sm sm:text-base text-[#607086] leading-relaxed">
+                                Every verified school gets immediate portal provisioning and full multi-campus, CBT, Lesson Note, and 6-Stage Report Sheet access during the 1-month trial. Ongoing subscriptions scale transparently per term based on active students &mdash; teachers, HODs, admins, and parents are never billed per seat.
+                            </p>
+                        </div>
 
-        {/* 9. Final Quiet CTA */}
-        <section className="w-full py-16 sm:py-24 bg-white">
-          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
-            <h2 className="text-3xl sm:text-5xl font-extrabold text-[#141F52] tracking-tight leading-tight">
-              Give your school a portal worthy of its reputation.
-            </h2>
-            <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
-              Start your free 1-month institutional trial with instant portal provisioning, or inspect the live sandbox before onboarding your staff.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto h-12 px-8 rounded-xl bg-primary text-white hover:bg-primary/90 font-semibold text-base shadow-md"
-                asChild
-              >
-                <Link href="/register">
-                  Create Free School Portal
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto h-12 px-7 rounded-xl border-slate-300 bg-white text-slate-800 hover:bg-slate-50 font-semibold text-base"
-                asChild
-              >
-                <a href="https://demo.schmgtportal.com" target="_blank" rel="noopener noreferrer">
-                  Try Live Demo
-                </a>
-              </Button>
-            </div>
-            <div className="pt-1 flex justify-center">
-              <SchoolSignInButton variant="pill" label="Sign in to an existing school portal" />
-            </div>
-          </div>
-        </section>
-      </main>
+                        <div className="lg:col-span-5 flex flex-col gap-3">
+                            <Link
+                                href="/register"
+                                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#F8C21A] hover:bg-[#e5b012] px-6 py-3 text-sm font-extrabold text-[#092957] shadow-sm transition-colors"
+                            >
+                                <span>Create Free School Portal</span>
+                                <ArrowRight className="h-4 w-4" />
+                            </Link>
 
-      <MarketingFooter />
-    </div>
-  );
+                            <a
+                                href={MARKETING_CONTACT.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#21865B]/30 bg-white hover:bg-emerald-50 px-5 py-3 text-sm font-bold text-[#092957] transition-colors"
+                            >
+                                <MessageCircle className="h-4 w-4 text-[#21865B]" />
+                                <span>Talk on WhatsApp ({MARKETING_CONTACT.whatsappDisplay})</span>
+                            </a>
+
+                            <a
+                                href={MARKETING_CONTACT.emailHref}
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-[#607086] hover:text-[#092957]"
+                            >
+                                <Mail className="h-4 w-4" />
+                                <span>Request Guided Walkthrough ({MARKETING_CONTACT.email})</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* 8. Frequently Asked Questions */}
+            <section id="faq" className="py-16 sm:py-20 bg-[#F5F7FA] border-b border-[#E2E8F0]">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                    <div className="text-center space-y-2">
+                        <span className="inline-block font-mono text-xs font-bold uppercase tracking-widest text-[#16477F]">
+                            ANSWERS FOR SCHOOL OWNERS &amp; IT LEADS
+                        </span>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-3xl font-extrabold text-[#092957] tracking-tight">
+                            Frequently asked questions
+                        </h2>
+                    </div>
+
+                    <MarketingFaq />
+                </div>
+            </section>
+
+            {/* 9. Final CTA Band */}
+            <section className="py-16 sm:py-20 bg-[#061C3D] text-white">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+                    <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl sm:text-4xl font-extrabold tracking-tight">
+                        Ready to digitize exams, report sheets &amp; every campus?
+                    </h2>
+                    <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                        Launch your school&apos;s dedicated subdomain in minutes or explore the live sandbox portal before creating an account.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+                        <Link
+                            href="/register"
+                            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F8C21A] hover:bg-[#e5b012] px-7 py-3 text-sm font-extrabold text-[#092957] transition-colors"
+                        >
+                            <span>Start Free 1-Month Trial</span>
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                        <a
+                            href={MARKETING_CONTACT.demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 px-6 py-3 text-sm font-bold text-white transition-colors"
+                        >
+                            <span>Try Live Demo</span>
+                            <ExternalLink className="h-4 w-4 text-[#F8C21A]" />
+                        </a>
+                        <a
+                            href={MARKETING_CONTACT.whatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-transparent hover:bg-white/10 px-6 py-3 text-sm font-bold text-white transition-colors"
+                        >
+                            <MessageCircle className="h-4 w-4 text-[#F8C21A]" />
+                            <span>WhatsApp Onboarding</span>
+                        </a>
+                    </div>
+                    <div className="pt-2">
+                        <SchoolSignInButton
+                            label="Already registered? Find your school portal sign-in →"
+                            className="text-slate-300 hover:text-[#F8C21A] decoration-white/30"
+                        />
+                    </div>
+                </div>
+            </section>
+        </>
+    );
 }
-

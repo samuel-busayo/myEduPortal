@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles, Mail, KeyRound, Clock } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles, Mail, KeyRound, Clock, MessageCircle } from "lucide-react";
+import { MARKETING_CONTACT } from "@/lib/marketing-contact";
 import { LEGAL_DPA_VERSION } from "@/lib/legal-docs";
 import { cn } from "@/lib/utils";
 import {
@@ -581,7 +582,26 @@ export default function RegisterPage() {
                         </div>
                     )}
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 w-full shrink-0">
+                    <div className="mt-4 pt-3 border-t border-slate-100 w-full shrink-0 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600">
+                            <span className="text-slate-400">Need onboarding help?</span>
+                            <a
+                                href={MARKETING_CONTACT.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#092957] hover:text-primary underline underline-offset-2"
+                            >
+                                <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                                WhatsApp {MARKETING_CONTACT.whatsappDisplay}
+                            </a>
+                            <a
+                                href={MARKETING_CONTACT.emailHref}
+                                className="inline-flex items-center gap-1 text-[#092957] hover:text-primary underline underline-offset-2"
+                            >
+                                <Mail className="h-3.5 w-3.5" />
+                                {MARKETING_CONTACT.email}
+                            </a>
+                        </div>
                         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 capitalize tracking-[0.2em] flex items-center justify-center gap-2">
                             <span className="h-px w-6 sm:w-8 bg-slate-200" />
                             SchMgtPortal Engine v2.0

@@ -250,19 +250,19 @@ export async function getLessonNoteWorkspace(params: {
             }),
             isAdminOrDirector
                 ? prisma.teacherProfile.findMany({
-                      where: { schoolId },
-                      include: {
-                          user: { select: { id: true, name: true, email: true } },
-                          subjectAssignments: {
-                              include: {
-                                  subject: {
-                                      select: { id: true, name: true, classId: true, departmentId: true },
-                                  },
-                              },
-                          },
-                      },
-                      orderBy: { firstName: "asc" },
-                  })
+                    where: { schoolId },
+                    include: {
+                        user: { select: { id: true, name: true, email: true } },
+                        subjectAssignments: {
+                            include: {
+                                subject: {
+                                    select: { id: true, name: true, classId: true, departmentId: true },
+                                },
+                            },
+                        },
+                    },
+                    orderBy: { firstName: "asc" },
+                })
                 : Promise.resolve([]),
         ]);
 
@@ -434,11 +434,11 @@ export async function getLessonNoteWorkspace(params: {
         outstanding: Math.max(0, totalExpected - approvedCount),
         hodPendingCount: teacherAccess
             ? notes.filter(
-                  (n) =>
-                      n.status === "SUBMITTED_HOD" &&
-                      n.departmentId &&
-                      teacherAccess.hodDepartmentIds.has(n.departmentId)
-              ).length
+                (n) =>
+                    n.status === "SUBMITTED_HOD" &&
+                    n.departmentId &&
+                    teacherAccess.hodDepartmentIds.has(n.departmentId)
+            ).length
             : notes.filter((n) => n.status === "SUBMITTED_HOD").length,
         adminPendingCount: notes.filter((n) => n.status === "SUBMITTED_ADMIN").length,
     };
@@ -446,55 +446,55 @@ export async function getLessonNoteWorkspace(params: {
     // Compliance summary for admins/directors or HODs
     const complianceByTeacher = isAdminOrDirector
         ? teachers.map((t) => {
-              const tNotes = notes.filter((n) => n.teacherId === t.id);
-              const expected =
-                  t.subjectAssignments.length * settings.defaultWeeksPerTerm;
-              const prepared = tNotes.length;
-              const submitted = tNotes.filter(
-                  (n) =>
-                      n.status === "SUBMITTED_HOD" ||
-                      n.status === "SUBMITTED_ADMIN" ||
-                      n.status === "APPROVED"
-              ).length;
-              const approved = tNotes.filter((n) => n.status === "APPROVED").length;
-              const returned = tNotes.filter((n) => n.status === "RETURNED").length;
-              return {
-                  teacherId: t.id,
-                  teacherName:
-                      `${t.firstName || ""} ${t.lastName || ""}`.trim() ||
-                      t.user.name,
-                  email: t.user.email,
-                  assignedSubjectCount: t.subjectAssignments.length,
-                  expected,
-                  prepared,
-                  submitted,
-                  approved,
-                  returned,
-                  outstanding: Math.max(0, expected - approved),
-                  compliancePct:
-                      expected > 0 ? Math.min(100, Math.round((approved / expected) * 100)) : 0,
-                  weekStatuses: Array.from(
-                      { length: settings.defaultWeeksPerTerm },
-                      (_, idx) => {
-                          const wk = idx + 1;
-                          const wkNotes = tNotes.filter((n) => n.weekNumber === wk);
-                          if (wkNotes.some((n) => n.status === "APPROVED")) return "APPROVED";
-                          if (wkNotes.some((n) => n.status === "RETURNED")) return "RETURNED";
-                          if (
-                              wkNotes.some(
-                                  (n) =>
-                                      n.status === "SUBMITTED_HOD" ||
-                                      n.status === "SUBMITTED_ADMIN"
-                              )
-                          ) {
-                              return "SUBMITTED";
-                          }
-                          if (wkNotes.length > 0) return "DRAFT";
-                          return "MISSING";
-                      }
-                  ),
-              };
-          })
+            const tNotes = notes.filter((n) => n.teacherId === t.id);
+            const expected =
+                t.subjectAssignments.length * settings.defaultWeeksPerTerm;
+            const prepared = tNotes.length;
+            const submitted = tNotes.filter(
+                (n) =>
+                    n.status === "SUBMITTED_HOD" ||
+                    n.status === "SUBMITTED_ADMIN" ||
+                    n.status === "APPROVED"
+            ).length;
+            const approved = tNotes.filter((n) => n.status === "APPROVED").length;
+            const returned = tNotes.filter((n) => n.status === "RETURNED").length;
+            return {
+                teacherId: t.id,
+                teacherName:
+                    `${t.firstName || ""} ${t.lastName || ""}`.trim() ||
+                    t.user.name,
+                email: t.user.email,
+                assignedSubjectCount: t.subjectAssignments.length,
+                expected,
+                prepared,
+                submitted,
+                approved,
+                returned,
+                outstanding: Math.max(0, expected - approved),
+                compliancePct:
+                    expected > 0 ? Math.min(100, Math.round((approved / expected) * 100)) : 0,
+                weekStatuses: Array.from(
+                    { length: settings.defaultWeeksPerTerm },
+                    (_, idx) => {
+                        const wk = idx + 1;
+                        const wkNotes = tNotes.filter((n) => n.weekNumber === wk);
+                        if (wkNotes.some((n) => n.status === "APPROVED")) return "APPROVED";
+                        if (wkNotes.some((n) => n.status === "RETURNED")) return "RETURNED";
+                        if (
+                            wkNotes.some(
+                                (n) =>
+                                    n.status === "SUBMITTED_HOD" ||
+                                    n.status === "SUBMITTED_ADMIN"
+                            )
+                        ) {
+                            return "SUBMITTED";
+                        }
+                        if (wkNotes.length > 0) return "DRAFT";
+                        return "MISSING";
+                    }
+                ),
+            };
+        })
         : [];
 
     return {
@@ -506,7 +506,7 @@ export async function getLessonNoteWorkspace(params: {
             hodTeacherId: d.hodTeacherId,
             hodTeacherName: d.hodTeacher
                 ? `${d.hodTeacher.firstName || ""} ${d.hodTeacher.lastName || ""}`.trim() ||
-                  d.hodTeacher.user.name
+                d.hodTeacher.user.name
                 : null,
             subjectCount: d.subjects.length,
             subjectIds: d.subjects.map((s) => s.id),
@@ -519,12 +519,12 @@ export async function getLessonNoteWorkspace(params: {
         assignedSubjects,
         teacherProfile: teacherAccess
             ? {
-                  teacherId: teacherAccess.teacherId,
-                  name: teacherAccess.teacherName,
-                  email: teacherAccess.email,
-                  isHod: teacherAccess.hodDepartments.length > 0,
-                  hodDepartments: teacherAccess.hodDepartments,
-              }
+                teacherId: teacherAccess.teacherId,
+                name: teacherAccess.teacherName,
+                email: teacherAccess.email,
+                isHod: teacherAccess.hodDepartments.length > 0,
+                hodDepartments: teacherAccess.hodDepartments,
+            }
             : null,
         stats,
         notes,
@@ -674,13 +674,13 @@ export async function saveLessonNote(params: {
 
     const nextStatus = payload.submitForReview
         ? resolveSubmitTargetStatus({
-              approvalMode: settings.approvalMode,
-              subjectHodTeacherId: subject.department?.hodTeacherId,
-              authorTeacherId: teacherAccess.teacherId,
-          })
+            approvalMode: settings.approvalMode,
+            subjectHodTeacherId: subject.department?.hodTeacherId,
+            authorTeacherId: teacherAccess.teacherId,
+        })
         : existing?.status === "RETURNED"
-          ? "RETURNED"
-          : "DRAFT";
+            ? "RETURNED"
+            : "DRAFT";
 
     const saved = await prisma.$transaction(async (tx) => {
         if (existing) {
@@ -819,7 +819,7 @@ export async function saveLessonNote(params: {
         actorName: teacherAccess.teacherName,
         actorRole: user.role,
         action: payload.submitForReview ? "LESSON_NOTE_SUBMITTED" : "LESSON_NOTE_SAVED",
-        resourceType: "LESSON_NOTE",
+        resourceType: "LessonNote",
         resourceId: saved.id,
         metadata: {
             topic: saved.topic,
@@ -963,8 +963,8 @@ export async function reviewLessonNote(params: {
             : null;
     const actorIsHod = Boolean(
         teacherAccess &&
-            note.subject.departmentId &&
-            teacherAccess.hodDepartmentIds.has(note.subject.departmentId)
+        note.subject.departmentId &&
+        teacherAccess.hodDepartmentIds.has(note.subject.departmentId)
     );
 
     if (!actorIsAdmin && !actorIsHod) {
@@ -1032,10 +1032,10 @@ export async function reviewLessonNote(params: {
                     decision.nextStatus === "APPROVED"
                         ? "APPROVED"
                         : action === "APPROVE"
-                          ? "FORWARDED_TO_ADMIN"
-                          : action === "REOPEN"
-                            ? "REOPENED"
-                            : "RETURNED",
+                            ? "FORWARDED_TO_ADMIN"
+                            : action === "REOPEN"
+                                ? "REOPENED"
+                                : "RETURNED",
                 comment: cleanComment || null,
                 sectionKey: sectionKey ? String(sectionKey).slice(0, 64) : null,
                 versionNumber: note.currentVersion,
@@ -1051,7 +1051,7 @@ export async function reviewLessonNote(params: {
         actorName,
         actorRole: user.role,
         action: `LESSON_NOTE_${action}`,
-        resourceType: "LESSON_NOTE",
+        resourceType: "LessonNote",
         resourceId: updated.id,
         metadata: {
             previousStatus: note.status,

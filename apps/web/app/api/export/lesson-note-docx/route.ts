@@ -38,8 +38,8 @@ async function handleExport(req: NextRequest, bodyPayload?: any) {
     const noteIds = Array.isArray(rawIds)
         ? rawIds.map((x: unknown) => String(x))
         : typeof rawIds === "string" && rawIds.trim()
-          ? rawIds.split(",").map((x) => x.trim()).filter(Boolean)
-          : undefined;
+            ? rawIds.split(",").map((x) => x.trim()).filter(Boolean)
+            : undefined;
 
     const { items } = await loadAuthorizedLessonNotesForExport({
         schoolId,
@@ -65,8 +65,8 @@ async function handleExport(req: NextRequest, bodyPayload?: any) {
     const safeName =
         items.length === 1
             ? `LessonNote_Wk${first.weekNumber}_${first.subjectName}_${first.className}`
-                  .replace(/[^a-zA-Z0-9_-]/g, "_")
-                  .slice(0, 64)
+                .replace(/[^a-zA-Z0-9_-]/g, "_")
+                .slice(0, 64)
             : `LessonNotes_Batch_${items.length}`;
     const filename = `${safeName}.docx`;
 
@@ -77,7 +77,7 @@ async function handleExport(req: NextRequest, bodyPayload?: any) {
         actorName: auth.context.user.name,
         actorRole: auth.context.user.role,
         action: "EXPORT_LESSON_NOTE_DOCX",
-        resourceType: "LESSON_NOTE",
+        resourceType: "LessonNote",
         ...extractRequestMeta(req),
         metadata: { count: items.length, filename },
     });
@@ -120,4 +120,3 @@ export async function POST(req: NextRequest) {
         );
     }
 }
-

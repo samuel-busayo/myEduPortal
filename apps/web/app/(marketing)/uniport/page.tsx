@@ -2,363 +2,304 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Download,
-  ExternalLink,
-  Laptop,
-  MonitorCheck,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Users,
-  WifiOff,
+    AlertTriangle,
+    ArrowLeft,
+    ArrowRight,
+    BookOpenCheck,
+    CheckCircle2,
+    Laptop,
+    Mail,
+    MessageCircle,
+    ShieldCheck,
+    Sparkles,
+    WifiOff,
 } from "lucide-react";
+import { UniPortSmartDownload } from "@/components/marketing/UniPortSmartDownload";
 import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 import { CBT_RELEASE } from "@/lib/cbt-releases";
-import { MarketingNavbar } from "@/components/marketing/MarketingNavbar";
-import { MarketingFooter } from "@/components/marketing/MarketingFooter";
-import { SchoolSignInButton } from "@/components/marketing/SchoolSignInButton";
+import { MARKETING_CONTACT } from "@/lib/marketing-contact";
 
 export const metadata: Metadata = {
-  title: `Download SchMgt UniPort v${UNIPORT_RELEASE.version} | Unified School & Exam App`,
-  description: `Download SchMgt UniPort v${UNIPORT_RELEASE.version} for Windows (64-bit & 32-bit) and Android — offline-capable school portal and Exam Room app for Directors, Admins, Teachers, Parents, and Students.`,
-  alternates: {
-    canonical: "/uniport",
-  },
+    title: "Download SchMgt UniPort | Windows & Android Offline School App",
+    description:
+        "Download SchMgt UniPort for Windows (x64 & 32-bit x86) and Android (.apk). Run offline-first exams, author structured Lesson Notes, publish scores, and sync all 6 school roles reliably.",
+    alternates: {
+        canonical: "/uniport",
+    },
 };
 
-const PLATFORMS = [
-  {
-    platform: "Windows Desktop (Recommended)",
-    title: "Windows 64-bit Installer (.exe)",
-    description:
-      "Built for modern Windows 10 & 11 laptops and administrative desktops. Installs cleanly per user without requiring local administrator privileges.",
-    href: UNIPORT_RELEASE.downloads.x64,
-    action: `Download x64 v${UNIPORT_RELEASE.version}`,
-    icon: Laptop,
-    accent: "primary",
-  },
-  {
-    platform: "Legacy Computer Labs",
-    title: "Windows 32-bit x86 (.exe)",
-    description:
-      "Supports older 32-bit Windows school ICT workstations so every computer lab terminal can run both portal tools and CBT assessments.",
-    href: UNIPORT_RELEASE.downloads.x86,
-    action: `Download x86 v${UNIPORT_RELEASE.version}`,
-    icon: Laptop,
-    accent: "neutral",
-  },
-  {
-    platform: "Android Phones & Tablets",
-    title: "Android Universal App (.apk)",
-    description:
-      "Portrait dashboard access for Directors, Teachers, and Parents with automatic landscape orientation adaptation inside the CBT Exam Room.",
-    href: UNIPORT_RELEASE.downloads.android,
-    action: `Download APK v${UNIPORT_RELEASE.version}`,
-    icon: Smartphone,
-    accent: "secondary",
-  },
-] as const;
-
-const MATRIX_ROWS = [
-  {
-    feature: "All 6 School Roles (Director, Admin, Class Teacher, Teacher, Parent, Student)",
-    uniport: true,
-    webPortal: true,
-    webCbt: "Students only",
-  },
-  {
-    feature: "Offline Vault + Automatic Sync on Reconnect",
-    uniport: true,
-    webPortal: "Live connection",
-    webCbt: true,
-  },
-  {
-    feature: "Isolated Proctored CBT, CBP & CBE Exam Room",
-    uniport: true,
-    webPortal: "Launches Web CBT",
-    webCbt: true,
-  },
-  {
-    feature: "Installable PWA (No App Store / APK Sideloading)",
-    uniport: "Native Installer",
-    webPortal: "Browser",
-    webCbt: true,
-  },
-  {
-    feature: "Light & Neon Dark Workspace Themes",
-    uniport: true,
-    webPortal: "Light / Dark",
-    webCbt: "Light Exam Mode",
-  },
+const CAPABILITY_MATRIX = [
+    {
+        capability: "Director Multi-Campus Analytics & Broadsheets",
+        webPortal: "Included",
+        uniportApp: "Offline Cached + Background Sync",
+    },
+    {
+        capability: "6-Stage Report Cards, Attendance & Fee Billing",
+        webPortal: "Included",
+        uniportApp: "Offline Queue + Instant Print/PDF",
+    },
+    {
+        capability: "Lesson Note Studio (Teacher Authoring)",
+        webPortal: "Supervision & Exports for HODs/Admins",
+        uniportApp: "Full Offline + Online Authoring",
+    },
+    {
+        capability: "CBT, CBP & CBE Assessments + Anti-Cheat",
+        webPortal: "Included via /cbt-app Web PWA",
+        uniportApp: "Full Native Lock & Offline Backup",
+    },
+    {
+        capability: "Parent Multi-Ward Linking & Assessment Analytics",
+        webPortal: "Included",
+        uniportApp: "Included + Native Push Notifications",
+    },
 ];
 
 export default function UniPortDownloadPage() {
-  return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-slate-900">
-      <MarketingNavbar />
+    return (
+        <div className="bg-white">
+            {/* Hero & OS-Aware Smart Download Center */}
+            <section className="bg-[#061C3D] text-white border-b border-white/10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 space-y-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <Link
+                            href="/"
+                            className="inline-flex min-h-[44px] items-center gap-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors"
+                        >
+                            <ArrowLeft className="h-4 w-4 text-[#F8C21A]" />
+                            <span>Back to SchMgtPortal Overview</span>
+                        </Link>
 
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="w-full py-12 sm:py-16 bg-[#141F52] text-white border-b border-white/10">
-          <div className="container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to SchMgtPortal Overview
-            </Link>
-
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-                <Image
-                  src="/schmgt-uniport-logo.png"
-                  alt="SchMgt UniPort"
-                  width={76}
-                  height={76}
-                  className="w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-2xl object-contain border border-white/20 shadow-lg bg-white p-1.5 shrink-0"
-                />
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-secondary text-xs font-semibold">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Release v{UNIPORT_RELEASE.version} · Windows &amp; Android Suite
-                  </div>
-                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                    SchMgt UniPort &amp; Exam Apps
-                  </h1>
-                  <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                    Run your full institution natively across Windows workstations and Android devices—uniting portal workflows, offline syncing, multi-ward parent linking, and an isolated Exam Room.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Download Matrix */}
-        <section className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PLATFORMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <a
-                  key={item.title}
-                  href={item.href}
-                  download
-                  className="rounded-2xl border border-slate-200 bg-white hover:border-primary shadow-sm hover:shadow-md p-6 flex flex-col justify-between gap-6 transition-all"
-                >
-                  <div className="space-y-3">
-                    <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${item.accent === "primary"
-                          ? "bg-primary text-white"
-                          : item.accent === "secondary"
-                            ? "bg-secondary text-slate-900"
-                            : "bg-slate-100 text-primary"
-                        }`}
-                    >
-                      <Icon className="w-5 h-5" />
+                        <span className="inline-flex items-center gap-2 rounded-full bg-[#F8C21A]/15 border border-[#F8C21A]/35 px-3.5 py-1.5 text-xs font-mono font-bold text-[#F8C21A]">
+                            Release v{UNIPORT_RELEASE.version} · {UNIPORT_RELEASE.releasedAt}
+                        </span>
                     </div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      {item.platform}
-                    </p>
-                    <h2 className="text-lg font-bold text-slate-900">{item.title}</h2>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
 
-                  <span className="pt-4 border-t border-slate-100 inline-flex items-center justify-between text-xs sm:text-sm font-bold text-primary">
-                    {item.action}
-                    <Download className="w-4 h-4" />
-                  </span>
-                </a>
-              );
-            })}
-          </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div className="lg:col-span-8 space-y-4">
+                            <div className="flex items-center gap-3.5">
+                                <div className="h-14 w-14 rounded-2xl bg-white p-1.5 shadow-md shrink-0">
+                                    <Image
+                                        src="/schmgt-uniport-logo.png"
+                                        alt="SchMgt UniPort Official Emblem"
+                                        width={56}
+                                        height={56}
+                                        className="w-full h-full object-contain rounded-xl"
+                                    />
+                                </div>
+                                <div>
+                                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#F8C21A]">
+                                        GENALPHA EDTECH DESKTOP &amp; ANDROID APP
+                                    </p>
+                                    <h1 className="font-[family-name:var(--font-marketing-display)] text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
+                                        Download SchMgt UniPort
+                                    </h1>
+                                </div>
+                            </div>
 
-          {/* Web CBT Companion Banner */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                <MonitorCheck className="h-4 w-4" />
-                Zero-Install Browser Alternative
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                Web CBT Exam Room &amp; Installable PWA (<span className="font-mono">/cbt-app</span>)
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Don&apos;t have time to install desktop binaries on every laptop? Every SchMgtPortal school subdomain already hosts an offline-capable Web CBT Progressive Web App at{" "}
-                <span className="font-mono text-slate-800">/cbt-app</span> supporting MCQ auto-grading, practical suites, remember-login, and fullscreen exam proctoring.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <a
-                href="https://demo.schmgtportal.com/cbt-app/index.html"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
-              >
-                Try Web CBT Demo
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <SchoolSignInButton variant="pill" label="Open School CBT" />
-            </div>
-          </div>
+                            <p className="text-base text-slate-300 leading-relaxed max-w-2xl">
+                                One unified desktop and mobile app for Directors, Admins, Teachers, Parents, and Students &mdash; powered by local SQLite storage so score uploads, Lesson Note drafting, and CBT exams keep moving even when campus Wi-Fi drops.
+                            </p>
+                        </div>
 
-          {/* Core App Highlights */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2.5">
-              <WifiOff className="w-5 h-5 text-primary" />
-              <h3 className="text-base font-bold text-slate-900">Offline Vault + Auto-Sync</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Work cleanly during campus network interruptions; CA score edits, report comments, and queued CBT scripts sync automatically once online.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2.5">
-              <Users className="w-5 h-5 text-primary" />
-              <h3 className="text-base font-bold text-slate-900">In-App Onboarding &amp; Parent Hub</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Register new institutions, verify and link multiple wards across different school campuses as a parent, or reset passwords right inside UniPort.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2.5">
-              <ShieldCheck className="w-5 h-5 text-primary" />
-              <h3 className="text-base font-bold text-slate-900">Standalone CBT → UniPort Transition</h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Standalone SchMgtPortal CBT v{CBT_RELEASE.version} is the final standalone CBT build: it safely syncs pending offline scripts and transitions workstations to UniPort v{UNIPORT_RELEASE.version}, while the browser-based Web CBT Player continues seamlessly.
-              </p>
-            </div>
-          </div>
+                        <div className="lg:col-span-4 rounded-2xl border border-white/15 bg-white/5 p-5 space-y-3">
+                            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#F8C21A]">
+                                Using Mac, Chromebook, or Browser?
+                            </p>
+                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                                Access your school&apos;s full portal online anytime, or launch the install-free Web CBT PWA directly at{" "}
+                                <code className="font-mono text-white">/cbt-app</code>.
+                            </p>
+                            <div className="flex flex-wrap gap-2.5 pt-1">
+                                <a
+                                    href={MARKETING_CONTACT.demoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-bold text-[#092957] hover:bg-slate-100 transition-colors"
+                                >
+                                    <span>Open Web Demo</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                </a>
+                                <a
+                                    href={MARKETING_CONTACT.demoCbtUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/25 px-4 py-2 text-xs font-bold text-white hover:bg-white/10 transition-colors"
+                                >
+                                    <span>Launch Web CBT Room</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
 
-          {/* Release Notes, Code Signing & SHA-256 Verification */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Release Notes, Code Signing &amp; SHA-256 Verification
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Every UniPort v{UNIPORT_RELEASE.version} and CBT v{CBT_RELEASE.version} installer is digitally signed and integrity-verified during in-app updates.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <a
-                  href={UNIPORT_RELEASE.downloads.checksums}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-                >
-                  SHA256SUMS.txt
-                </a>
-                <a
-                  href={UNIPORT_RELEASE.downloads.certificate}
-                  download
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
-                >
-                  Publisher Cert (.CER)
-                </a>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-                  What&apos;s New in SchMgt UniPort v{UNIPORT_RELEASE.version}
-                </h4>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600 list-disc pl-5">
-                  {UNIPORT_RELEASE.changelog.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Verified Binary Checksums (SHA-256)
-                </h4>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 font-mono text-[11px] text-slate-700 overflow-x-auto">
-                  <div>
-                    <span className="font-bold text-slate-900">UniPort x64 EXE:</span>{" "}
-                    <span>{UNIPORT_RELEASE.checksums.x64 || "Generated at build"}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-900">UniPort x86 EXE:</span>{" "}
-                    <span>{UNIPORT_RELEASE.checksums.x86 || "Generated at build"}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-900">UniPort Android APK:</span>{" "}
-                    <span>{UNIPORT_RELEASE.checksums.android || "Generated at build"}</span>
-                  </div>
-                  <div className="pt-1 border-t border-slate-200">
-                    <span className="font-bold text-slate-900">CBT v{CBT_RELEASE.version} x64 EXE:</span>{" "}
-                    <span>{CBT_RELEASE.checksums.x64Exe || "Generated at build"}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-900">CBT v{CBT_RELEASE.version} Android APK:</span>{" "}
-                    <span>{CBT_RELEASE.checksums.android || "Generated at build"}</span>
-                  </div>
+                    {/* Smart OS Detection Downloader */}
+                    <UniPortSmartDownload variant="dark" />
                 </div>
-              </div>
-            </div>
-          </div>
+            </section>
 
-          {/* Platform Comparison Table */}
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
-              <h3 className="text-base font-bold text-slate-900">
-                Choose the Right Delivery Mode for Your Campus
-              </h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-3.5 px-6 font-semibold">Capability</th>
-                    <th className="py-3.5 px-4 font-bold text-primary">SchMgt UniPort v{UNIPORT_RELEASE.version}</th>
-                    <th className="py-3.5 px-4 font-semibold">Web School Portal</th>
-                    <th className="py-3.5 px-4 font-semibold">Web CBT PWA</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {MATRIX_ROWS.map((row) => (
-                    <tr key={row.feature} className="hover:bg-slate-50/70">
-                      <td className="py-3.5 px-6 font-medium text-slate-800">{row.feature}</td>
-                      {[row.uniport, row.webPortal, row.webCbt].map((val, idx) => (
-                        <td key={idx} className="py-3.5 px-4 text-slate-600">
-                          {val === true ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                              <Check className="h-4 w-4" />
-                              Included
+            {/* Offline Architecture + Lesson Note Highlights */}
+            <section className="py-14 sm:py-16 bg-[#F5F7FA] border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-[#FFF4CC] flex items-center justify-center">
+                            <WifiOff className="h-5 w-5 text-[#092957]" />
+                        </div>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-lg font-bold text-[#092957]">
+                            Offline-First Sync Engine
+                        </h2>
+                        <p className="text-sm text-[#607086] leading-relaxed">
+                            Navigate loaded sections immediately without spinner delays. Draft assessments, mark scores, and edit remarks offline; changes sync silently upon reconnect.
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-[#FFF4CC] flex items-center justify-center">
+                            <BookOpenCheck className="h-5 w-5 text-[#092957]" />
+                        </div>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-lg font-bold text-[#092957]">
+                            Lesson Note Studio
+                        </h2>
+                        <p className="text-sm text-[#607086] leading-relaxed">
+                            Teachers draft structured Nigerian 5-column Lesson Notes with Bloom&apos;s verbs, equations, and compressed diagrams inside UniPort for HOD and Principal sign-off.
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-2.5">
+                        <div className="h-10 w-10 rounded-xl bg-[#FFF4CC] flex items-center justify-center">
+                            <ShieldCheck className="h-5 w-5 text-[#092957]" />
+                        </div>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-lg font-bold text-[#092957]">
+                            Verified Code Integrity
+                        </h2>
+                        <p className="text-sm text-[#607086] leading-relaxed">
+                            Verify every installer with{" "}
+                            <a
+                                href={UNIPORT_RELEASE.downloads.checksums}
+                                className="font-semibold text-[#092957] underline"
+                            >
+                                SHA256SUMS.txt
+                            </a>{" "}
+                            and import{" "}
+                            <a
+                                href={UNIPORT_RELEASE.downloads.certificate}
+                                className="font-semibold text-[#092957] underline"
+                            >
+                                genalpha-codesign.cer
+                            </a>{" "}
+                            across managed CBT computer labs.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {/* What's New + Capability Comparison */}
+            <section className="py-14 sm:py-16 bg-white border-b border-[#E2E8F0]">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
+                    <div className="lg:col-span-5 space-y-4">
+                        <div className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#16477F]">
+                            <Sparkles className="h-4 w-4 text-[#F8C21A]" />
+                            <span>WHAT&apos;S NEW IN V{UNIPORT_RELEASE.version}</span>
+                        </div>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl font-extrabold text-[#092957]">
+                            Latest UniPort Improvements
+                        </h2>
+                        <ul className="space-y-3 pt-1">
+                            {UNIPORT_RELEASE.changelog.map((entry) => (
+                                <li
+                                    key={entry}
+                                    className="flex items-start gap-2.5 text-sm text-[#172B4D] leading-relaxed"
+                                >
+                                    <CheckCircle2 className="h-4 w-4 text-[#21865B] shrink-0 mt-1" />
+                                    <span>{entry}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="lg:col-span-7 space-y-4">
+                        <div className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#16477F]">
+                            <Laptop className="h-4 w-4" />
+                            <span>WEB PORTAL VS UNIPORT WORKSPACE</span>
+                        </div>
+                        <h2 className="font-[family-name:var(--font-marketing-display)] text-2xl font-extrabold text-[#092957]">
+                            How Web Portal and UniPort work together
+                        </h2>
+                        <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0]">
+                            <table className="w-full text-left text-xs sm:text-sm">
+                                <thead className="bg-[#F5F7FA] text-[#092957] font-bold">
+                                    <tr>
+                                        <th className="py-3.5 px-4">Module / Workflow</th>
+                                        <th className="py-3.5 px-4">Web Portal</th>
+                                        <th className="py-3.5 px-4">SchMgt UniPort</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#E2E8F0] text-[#172B4D]">
+                                    {CAPABILITY_MATRIX.map((row) => (
+                                        <tr key={row.capability}>
+                                            <td className="py-3.5 px-4 font-semibold">
+                                                {row.capability}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-[#607086]">
+                                                {row.webPortal}
+                                            </td>
+                                            <td className="py-3.5 px-4 font-semibold text-[#21865B]">
+                                                {row.uniportApp}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Standalone CBT App Transition Notice + IT Support */}
+            <section className="py-14 bg-[#F5F7FA]">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                    <div className="rounded-2xl border border-[#F8C21A]/50 bg-[#FFF4CC]/55 p-6 space-y-3">
+                        <div className="flex items-center gap-2 text-sm font-extrabold text-[#092957]">
+                            <AlertTriangle className="h-4 w-4 shrink-0" />
+                            <span>
+                                Notice for Existing Schools Using Standalone CBT App (v{CBT_RELEASE.version})
                             </span>
-                          ) : (
-                            <span>{val}</span>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                        </div>
+                        <p className="text-sm text-[#172B4D] leading-relaxed">
+                            Standalone CBT App v{CBT_RELEASE.version} ({CBT_RELEASE.releasedAt}) is the final standalone release and transitions schools into unified <strong>SchMgt UniPort</strong> or the zero-install <strong>Web CBT PWA (/cbt-app)</strong>. Pending offline student scripts automatically synchronize before transition.
+                        </p>
+                    </div>
 
-          <div className="flex justify-center pt-2">
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
-            >
-              Provision a School Portal for UniPort
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </section>
-      </main>
-
-      <MarketingFooter />
-    </div>
-  );
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 className="font-[family-name:var(--font-marketing-display)] text-lg font-bold text-[#092957]">
+                                Need IT setup assistance for your computer lab?
+                            </h3>
+                            <p className="text-sm text-[#607086]">
+                                Reach our technical onboarding team via WhatsApp or email for multi-PC installation guidance.
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                            <a
+                                href={MARKETING_CONTACT.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F8C21A] hover:bg-[#e5b012] px-4 py-2 text-xs sm:text-sm font-bold text-[#092957] transition-colors"
+                            >
+                                <MessageCircle className="h-4 w-4" />
+                                <span>WhatsApp: {MARKETING_CONTACT.whatsappDisplay}</span>
+                            </a>
+                            <a
+                                href={MARKETING_CONTACT.emailHref}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F5F7FA] px-4 py-2 text-xs sm:text-sm font-bold text-[#092957] transition-colors"
+                            >
+                                <Mail className="h-4 w-4" />
+                                <span>{MARKETING_CONTACT.email}</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
 }
-
