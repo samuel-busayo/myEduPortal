@@ -8,12 +8,27 @@ import {
 } from "@/lib/control-room-host";
 import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
 import { getCorsHeadersForOrigin, isAllowedPortalOrigin } from "@/lib/portal-cors";
+import { buildRobotsConfig, serializeRobotsTxt } from "@/lib/robots-rules";
 
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const path = url.pathname;
   const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
   const hostname = normalizeHostHeader(rawHost);
+
+  // Serve host-aware robots.txt directly in middleware so AdSense crawlers
+  // and search engines never encounter edge route fallthrough on custom/wildcard domains.
+  if (path === "/robots.txt") {
+    const body = serializeRobotsTxt(buildRobotsConfig(hostname));
+    return new NextResponse(body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+      },
+    });
+  }
+
   const onControlRoomHost = isControlRoomHost(hostname);
 
   // Enforce strict CORS origin allowlisting uniformly across /api/* routes
@@ -203,5 +218,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  matcher: ["/robots.txt", "/api/:path*", "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRobotsConfig } from "./robots-rules";
+import { buildRobotsConfig, serializeRobotsTxt } from "./robots-rules";
 
 test("buildRobotsConfig permits Google-adstxt, Mediapartners-Google, and public legal pages on apex & www", () => {
     for (const host of ["schmgtportal.com", "www.schmgtportal.com"]) {
@@ -37,5 +37,15 @@ test("buildRobotsConfig exposes demo login & CBT PWA on demo subdomain only", ()
     const rules = Array.isArray(cfg.rules) ? cfg.rules : [cfg.rules];
     assert.ok(Array.isArray(rules[0]?.allow) && rules[0]?.allow.includes("/cbt-app"));
     assert.equal(cfg.sitemap, "https://demo.schmgtportal.com/sitemap-demo.xml");
+});
+
+test("serializeRobotsTxt emits valid Google-adstxt and host-scoped directives", () => {
+    const apexText = serializeRobotsTxt(buildRobotsConfig("schmgtportal.com"));
+    assert.match(apexText, /User-Agent: Google-adstxt\r?\nAllow: \/ads\.txt/);
+    assert.match(apexText, /User-Agent: Mediapartners-Google\r?\nAllow: \/\r?\nAllow: \/uniport\r?\nAllow: \/ads\.txt/);
+    assert.match(apexText, /Sitemap: https:\/\/schmgtportal\.com\/sitemap\.xml/);
+
+    const controlText = serializeRobotsTxt(buildRobotsConfig("control-room.schmgtportal.com"));
+    assert.equal(controlText, "User-Agent: *\nDisallow: /\n");
 });
 
