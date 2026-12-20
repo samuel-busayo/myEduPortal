@@ -1,28 +1,28 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import { MarketingNavbar } from "@/components/marketing/MarketingNavbar";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingCookieBanner } from "@/components/marketing/MarketingCookieBanner";
 import { cn } from "@/lib/utils";
 
-const marketingDisplay = Manrope({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+const marketingDisplay = localFont({
+  src: "../fonts/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-marketing-display",
   display: "swap",
 });
 
-const marketingBody = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const marketingBody = localFont({
+  src: "../fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--font-marketing-body",
   display: "swap",
 });
 
-const marketingMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600"],
+const marketingMono = localFont({
+  src: "../fonts/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
   variable: "--font-marketing-mono",
   display: "swap",
 });
