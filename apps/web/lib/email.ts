@@ -1023,3 +1023,323 @@ function buildAdminWelcomeHtml({
 </body>
 </html>`;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6-Digit School Email OTP Verification (Anti-Abuse Onboarding Gate)
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendRegistrationOtpEmail({
+  schoolEmail,
+  schoolName,
+  subdomain,
+  code,
+  expiresMinutes = 10,
+}: {
+  schoolEmail: string;
+  schoolName: string;
+  subdomain: string;
+  code: string;
+  expiresMinutes?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const resend = getResend();
+    if (!resend) {
+      return { ok: false, error: "RESEND_API_KEY is not configured" };
+    }
+    const safeSchool = escapeHtml(schoolName || "Your School");
+    const safeDomain = escapeHtml(`${subdomain}.${ROOT_DOMAIN}`);
+    const safeCode = escapeHtml(code);
+
+    const result = await resend.emails.send({
+      from: FROM,
+      to: [schoolEmail],
+      subject: `Verify your school email (${safeCode}) — SchMgtPortal Onboarding`,
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Verify School Email</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:36px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+        <tr><td style="background:linear-gradient(135deg,#092957,#16477F);padding:32px 40px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:800;">SchMgtPortal Verification</h1>
+          <p style="color:#fde68a;margin:6px 0 0;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;">Domain Provisioning Security Code</p>
+        </td></tr>
+        <tr><td style="padding:36px 40px;color:#334155;">
+          <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hello <strong>${safeSchool}</strong>,</p>
+          <p style="font-size:14px;line-height:1.65;margin:0 0 24px;">Enter the 6-digit verification code below to confirm your official school email and complete provisioning for <strong>${safeDomain}</strong>:</p>
+          <div style="background:#f8fafc;border:2px dashed #cbd5e1;border-radius:14px;padding:24px;text-align:center;margin:0 0 24px;">
+            <span style="font-family:monospace;font-size:36px;font-weight:800;letter-spacing:0.28em;color:#092957;">${safeCode}</span>
+          </div>
+          <p style="font-size:13px;color:#b45309;font-weight:600;margin:0 0 16px;">This code expires in ${expiresMinutes} minutes and can only be used once.</p>
+          <p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0;">If you did not request a SchMgtPortal workspace for ${safeDomain}, you can safely ignore this message.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    });
+    if (result?.error) {
+      return { ok: false, error: result.error.message || "Email provider error" };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to send verification code",
+    };
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SuperAdmin Alert Email on New School Onboarding (72-Hour Approval Gate)
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendSuperAdminOnboardingNoticeEmail({
+  recipients,
+  schoolName,
+  subdomain,
+  campusType,
+  schoolEmail,
+  adminName,
+  adminEmail,
+  deadlineIso,
+  controlRoomUrl,
+}: {
+  recipients: string[];
+  schoolName: string;
+  subdomain: string;
+  campusType: string;
+  schoolEmail: string;
+  adminName: string;
+  adminEmail: string;
+  deadlineIso: string;
+  controlRoomUrl: string;
+}) {
+  const cleanRecipients = Array.from(
+    new Set(recipients.map((r) => r.trim().toLowerCase()).filter((r) => r.includes("@")))
+  );
+  if (cleanRecipients.length === 0) return;
+
+  try {
+    const resend = getResend();
+    if (!resend) return;
+
+    await resend.emails.send({
+      from: FROM,
+      to: cleanRecipients,
+      subject: `[Action Required · 72h Gate] New School Onboarding: ${schoolName}`,
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>New School Pending Approval</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fde68a;">
+        <tr><td style="background:#0f172a;padding:28px 36px;">
+          <p style="color:#facc15;font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;margin:0 0 6px;">Control Room · 72-Hour Approval Required</p>
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">New School Onboarded: ${escapeHtml(schoolName)}</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 18px;">A new institution verified its school email via 6-digit OTP and provisioned a portal. Please review and approve within <strong>72 hours</strong> so its 1-month free trial activates:</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 22px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;width:150px;">Institution</td><td style="padding:4px 0;font-weight:700;color:#0f172a;">${escapeHtml(schoolName)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Subdomain</td><td style="padding:4px 0;font-weight:700;color:#2563eb;">${escapeHtml(subdomain)}.${ROOT_DOMAIN}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Architecture</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(campusType)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">School Email (OTP OK)</td><td style="padding:4px 0;">${escapeHtml(schoolEmail)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Primary Account</td><td style="padding:4px 0;">${escapeHtml(adminName)} (${escapeHtml(adminEmail)})</td></tr>
+            <tr><td style="padding:4px 0;color:#b45309;font-weight:700;">72h Deadline (UTC)</td><td style="padding:4px 0;color:#b45309;font-weight:700;">${escapeHtml(deadlineIso)}</td></tr>
+          </table>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(controlRoomUrl)}" style="display:inline-block;background:#0f172a;color:#facc15;text-decoration:none;padding:13px 28px;border-radius:10px;font-size:13px;font-weight:800;">Open Control Room &amp; Approve &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    });
+  } catch (err) {
+    console.error("[Email] sendSuperAdminOnboardingNoticeEmail failed:", err);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Onboarding Approved -> 30-Day Free Trial Activated
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendOnboardingApprovedEmail({
+  recipients,
+  schoolName,
+  subdomain,
+  loginUrl,
+  trialEndsAtIso,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  schoolName: string;
+  subdomain: string;
+  loginUrl: string;
+  trialEndsAtIso: string;
+}) {
+  const resend = getResend();
+  if (!resend) return;
+  const trialDateFormatted = new Date(trialEndsAtIso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `Verified & Approved: ${schoolName} 30-Day Free Trial Active`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Onboarding Approved</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #bbf7d0;">
+        <tr><td style="background:linear-gradient(135deg,#059669,#10b981);padding:32px 36px;text-align:center;">
+          <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:800;">Institution Verified!</h1>
+          <p style="color:#d1fae5;margin:6px 0 0;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;">${escapeHtml(schoolName)}</p>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 18px;">Your onboarding on SchMgtPortal has been reviewed and approved. Your <strong>1-month (30-day) free institutional trial</strong> for <strong>${escapeHtml(subdomain)}.${ROOT_DOMAIN}</strong> is now active through <strong>${escapeHtml(trialDateFormatted)}</strong>.</p>
+          <div style="text-align:center;margin:24px 0;">
+            <a href="${escapeHtml(loginUrl)}" style="display:inline-block;background:#092957;color:#ffffff;text-decoration:none;padding:12px 30px;border-radius:10px;font-size:13px;font-weight:700;">Open Portal Login &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Trial Expiry Reminder & Termly SaaS Invoice Notification
+// ─────────────────────────────────────────────────────────────────────────────
+export async function sendTrialExpiryReminderEmail({
+  recipients,
+  schoolName,
+  trialEndsAtIso,
+  billingUrl,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  schoolName: string;
+  trialEndsAtIso: string;
+  billingUrl: string;
+}) {
+  const resend = getResend();
+  if (!resend) return;
+  const endDateStr = new Date(trialEndsAtIso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `Reminder: ${schoolName} Free Trial Ends ${endDateStr}`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Trial Ending Soon</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fde68a;">
+        <tr><td style="background:#092957;padding:28px 36px;">
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">Free Trial Ending Soon</h1>
+          <p style="color:#F8C21A;margin:6px 0 0;font-size:12px;">${escapeHtml(schoolName)}</p>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 20px;">Your 30-day complimentary trial on SchMgtPortal concludes on <strong>${escapeHtml(endDateStr)}</strong>. Please visit your <strong>Subscription &amp; Invoices</strong> page to view your active student count, billing summary, and payment instructions.</p>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(billingUrl)}" style="display:inline-block;background:#F8C21A;color:#092957;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:13px;font-weight:800;">View Subscription &amp; Invoices &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}
+
+export async function sendSaaSInvoiceIssuedEmail({
+  recipients,
+  schoolName,
+  invoiceNumber,
+  title,
+  currency,
+  totalAmount,
+  dueDateIso,
+  billingUrl,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  schoolName: string;
+  invoiceNumber: string;
+  title: string;
+  currency: string;
+  totalAmount: string;
+  dueDateIso: string;
+  billingUrl: string;
+}) {
+  const resend = getResend();
+  if (!resend) return;
+  const dueStr = new Date(dueDateIso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `New Invoice ${invoiceNumber} (${currency} ${totalAmount}) — ${schoolName}`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Subscription Invoice</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;">
+        <tr><td style="background:#092957;padding:28px 36px;">
+          <p style="color:#F8C21A;margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Invoice ${escapeHtml(invoiceNumber)}</p>
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">${escapeHtml(title)}</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 18px;">An institutional subscription invoice has been issued for <strong>${escapeHtml(schoolName)}</strong>:</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 22px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;">Invoice Number</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(invoiceNumber)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Amount Due</td><td style="padding:4px 0;font-weight:800;color:#092957;">${escapeHtml(currency)} ${escapeHtml(totalAmount)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Due Date</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(dueStr)}</td></tr>
+          </table>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(billingUrl)}" style="display:inline-block;background:#092957;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:13px;font-weight:700;">Open Subscription &amp; Invoices &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}

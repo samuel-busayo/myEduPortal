@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
 import { portalJson } from "@/lib/portal-cors";
+import { enforceSingleTenantApprovalDeadline } from "@/lib/saas-billing-server";
 import { wasSchoolIdPurged } from "@/lib/tenant-purge";
 
 export type PortalUserRole =
@@ -205,9 +206,18 @@ export async function authenticatePortalApiRequest(
                     id: true,
                     subdomain: true,
                     status: true,
+                    approvalStatus: true,
                     deletedAt: true,
                     groupId: true,
-                    group: { select: { id: true, subdomain: true, status: true, deletedAt: true } },
+                    group: {
+                        select: {
+                            id: true,
+                            subdomain: true,
+                            status: true,
+                            approvalStatus: true,
+                            deletedAt: true,
+                        },
+                    },
                 },
             },
             adminProfile: {
@@ -222,7 +232,15 @@ export async function authenticatePortalApiRequest(
                 select: {
                     id: true,
                     groupId: true,
-                    group: { select: { id: true, subdomain: true, status: true, deletedAt: true } },
+                    group: {
+                        select: {
+                            id: true,
+                            subdomain: true,
+                            status: true,
+                            approvalStatus: true,
+                            deletedAt: true,
+                        },
+                    },
                 },
             },
             teacherProfile: {
@@ -308,6 +326,16 @@ export async function authenticatePortalApiRequest(
                 code: "TENANT_PURGED",
                 error: "This institution portal has been permanently removed. Local offline data will be wiped.",
             };
+        }
+        if (user.directorProfile?.group?.approvalStatus === "PENDING") {
+            const newlyExpired = await enforceSingleTenantApprovalDeadline({ groupId });
+            if (newlyExpired) {
+                return {
+                    ok: false,
+                    status: 403,
+                    error: "Onboarding approval window (72h) elapsed without verification. Portal suspended.",
+                };
+            }
         }
         if (!groupId || user.directorProfile?.group?.status !== "ACTIVE") {
             return {
@@ -397,6 +425,23 @@ export async function authenticatePortalApiRequest(
             code: "TENANT_PURGED",
             error: "This school portal has been permanently removed. Local offline data will be wiped.",
         };
+    }
+
+    if (
+        user.school &&
+        (user.school.approvalStatus === "PENDING" || user.school.group?.approvalStatus === "PENDING")
+    ) {
+        const newlyExpired = await enforceSingleTenantApprovalDeadline({
+            schoolId: user.school.id,
+            groupId: user.school.groupId,
+        });
+        if (newlyExpired) {
+            return {
+                ok: false,
+                status: 403,
+                error: "Onboarding approval window (72h) elapsed without verification. Portal suspended.",
+            };
+        }
     }
 
     if (

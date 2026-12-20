@@ -73,6 +73,18 @@ const SPECIAL_POLICIES = {
         using: `false`,
         withCheck: `false`,
     },
+    RegistrationVerificationOtp: {
+        using: `false`,
+        withCheck: `false`,
+    },
+    SaaSInvoiceTemplate: {
+        using: `false`,
+        withCheck: `false`,
+    },
+    SaaSInvoice: {
+        using: `"schoolId" = public.app_current_school_id() OR EXISTS (SELECT 1 FROM "School" s WHERE s."groupId" = "SaaSInvoice"."groupId" AND s.id = public.app_current_school_id())`,
+        withCheck: `false`,
+    },
 };
 
 async function main() {

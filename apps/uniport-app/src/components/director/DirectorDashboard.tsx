@@ -54,6 +54,7 @@ import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { SectionSkeleton } from "../shared/SectionSkeleton";
 import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { InAppSubscriptionSection } from "../shared/InAppSubscriptionSection";
 import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 import {
     DirectorOversightWorkspace,
@@ -697,7 +698,10 @@ export function DirectorDashboard({
             id: "institution",
             label: "Institution",
             icon: <Settings className="w-4 h-4" />,
-            children: [{ id: "settings", label: "Platform Settings" }],
+            children: [
+                { id: "settings", label: "Platform Settings" },
+                { id: "subscription", label: "Subscription & Invoices" },
+            ],
         },
     ];
 
@@ -754,6 +758,8 @@ export function DirectorDashboard({
             onSelectTab={setActiveTab}
             unreadNotificationsCount={notifUnread || summary.pendingAdminApprovals || 0}
             onOpenNotifications={() => setActiveTab("notifications")}
+            billingBadge={data?.billingSummary?.badge || null}
+            onOpenBilling={() => setActiveTab("subscription")}
             onProfileUpdated={(updated) => setProfileOverride(updated)}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -2168,6 +2174,14 @@ export function DirectorDashboard({
                             />
                         </KeepAlivePanel>
                     ))}
+
+                    <KeepAlivePanel id="subscription" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        <InAppSubscriptionSection
+                            session={session}
+                            initialBillingSummary={data?.billingSummary || null}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
                 </div>
             )}
 

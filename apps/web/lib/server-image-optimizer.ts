@@ -1,4 +1,16 @@
-import sharp from "sharp";
+let sharpLoaderPromise: Promise<any | null> | null = null;
+
+async function getSharp(): Promise<any | null> {
+    if (!sharpLoaderPromise) {
+        sharpLoaderPromise = import("sharp")
+            .then((mod: any) => mod?.default || mod || null)
+            .catch((err) => {
+                console.warn("[server-image-optimizer] sharp unavailable, using client-optimized passthrough:", err?.message || err);
+                return null;
+            });
+    }
+    return sharpLoaderPromise;
+}
 
 export type ImageOptimizationPreset = "passport" | "logo" | "signature";
 
@@ -68,11 +80,11 @@ export function decodeBase64ImageDataUrl(dataUrl: string): {
     }
 }
 
-async function detectEffectiveAlpha(pipelineBuffer: Buffer): Promise<boolean> {
+async function detectEffectiveAlpha(sharpFn: any, pipelineBuffer: Buffer): Promise<boolean> {
     try {
-        const meta = await sharp(pipelineBuffer).metadata();
+        const meta = await sharpFn(pipelineBuffer).metadata();
         if (!meta.hasAlpha) return false;
-        const stats = await sharp(pipelineBuffer).stats();
+        const stats = await sharpFn(pipelineBuffer).stats();
         const alphaChannel = stats.channels[3];
         // Consider truly transparent only if some pixels have alpha < 250
         return Boolean(alphaChannel && alphaChannel.min < 250);
@@ -135,7 +147,30 @@ export async function optimizeServerImage(
     }
 
     try {
-        const base = sharp(inputBuffer, { limitInputPixels: 40_000_000, animated: false }).rotate();
+        const sharpFn = await getSharp();
+        if (!sharpFn) {
+            const fallbackMime = normalizedMime || "image/png";
+            const fallbackExt =
+                fallbackMime === "image/png"
+                    ? "png"
+                    : fallbackMime === "image/webp"
+                      ? "webp"
+                      : "jpg";
+            return {
+                ok: true,
+                asset: {
+                    buffer: inputBuffer,
+                    mimeType: fallbackMime,
+                    extension: fallbackExt,
+                    width: preset === "logo" ? 512 : 480,
+                    height: preset === "signature" ? 180 : 480,
+                    originalBytes: inputBuffer.byteLength,
+                    optimizedBytes: inputBuffer.byteLength,
+                },
+            };
+        }
+
+        const base = sharpFn(inputBuffer, { limitInputPixels: 40_000_000, animated: false }).rotate();
         const meta = await base.metadata();
         if (!meta.width || !meta.height) {
             return { ok: false, error: "Could not decode uploaded image." };
@@ -147,18 +182,18 @@ export async function optimizeServerImage(
                 .flatten({ background: "#ffffff" })
                 .toBuffer();
 
-            let out = await sharp(resized)
+            let out = await sharpFn(resized)
                 .jpeg({ quality: 80, mozjpeg: true, progressive: true })
                 .toBuffer();
 
             if (out.byteLength > 120 * 1024) {
-                out = await sharp(resized)
+                out = await sharpFn(resized)
                     .resize({ width: 384, height: 384, fit: "inside", withoutEnlargement: true })
                     .jpeg({ quality: 68, mozjpeg: true, progressive: true })
                     .toBuffer();
             }
 
-            const finalMeta = await sharp(out).metadata();
+            const finalMeta = await sharpFn(out).metadata();
             return {
                 ok: true,
                 asset: {
@@ -178,7 +213,7 @@ export async function optimizeServerImage(
                 .resize({ width: 480, height: 180, fit: "inside", withoutEnlargement: true })
                 .png({ compressionLevel: 9, palette: true, effort: 8 })
                 .toBuffer();
-            const finalMeta = await sharp(out).metadata();
+            const finalMeta = await sharpFn(out).metadata();
             return {
                 ok: true,
                 asset: {
@@ -197,19 +232,19 @@ export async function optimizeServerImage(
         const resizedBuf = await base
             .resize({ width: 512, height: 512, fit: "inside", withoutEnlargement: true })
             .toBuffer();
-        const hasRealAlpha = await detectEffectiveAlpha(resizedBuf);
+        const hasRealAlpha = await detectEffectiveAlpha(sharpFn, resizedBuf);
 
-        let pngCandidate = await sharp(resizedBuf)
+        let pngCandidate = await sharpFn(resizedBuf)
             .png({ compressionLevel: 9, palette: true, effort: 8 })
             .toBuffer();
 
         if (!hasRealAlpha && pngCandidate.byteLength > 260 * 1024) {
-            const jpegCandidate = await sharp(resizedBuf)
+            const jpegCandidate = await sharpFn(resizedBuf)
                 .flatten({ background: "#ffffff" })
                 .jpeg({ quality: 84, mozjpeg: true, progressive: true })
                 .toBuffer();
             if (jpegCandidate.byteLength < pngCandidate.byteLength) {
-                const finalMeta = await sharp(jpegCandidate).metadata();
+                const finalMeta = await sharpFn(jpegCandidate).metadata();
                 return {
                     ok: true,
                     asset: {
@@ -235,9 +270,9 @@ export async function optimizeServerImage(
         ) {
             // Re-encode with metadata stripped anyway cleanly or keep stripped pngCandidate if close
             if (pngCandidate.byteLength > inputBuffer.byteLength * 1.15 && normalizedMime === "image/jpeg") {
-                const cleanJpg = await sharp(inputBuffer).rotate().jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+                const cleanJpg = await sharpFn(inputBuffer).rotate().jpeg({ quality: 88, mozjpeg: true }).toBuffer();
                 pngCandidate = cleanJpg;
-                const finalMeta = await sharp(cleanJpg).metadata();
+                const finalMeta = await sharpFn(cleanJpg).metadata();
                 return {
                     ok: true,
                     asset: {
@@ -253,7 +288,7 @@ export async function optimizeServerImage(
             }
         }
 
-        const finalMeta = await sharp(pngCandidate).metadata();
+        const finalMeta = await sharpFn(pngCandidate).metadata();
         return {
             ok: true,
             asset: {

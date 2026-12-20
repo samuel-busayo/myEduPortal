@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { recordPortalActivity } from "@/lib/activity-tracker";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import {
@@ -158,21 +159,28 @@ export async function POST(req: Request) {
             schoolId: context.student.schoolId,
         });
 
-        await recordAuditLog({
-            schoolId: context.student.schoolId,
-            actorUserId: studentProfile.user.id,
-            actorName: context.student.name,
-            actorRole: "STUDENT",
-            action: "AUTH_LOGIN_SUCCESS",
-            resourceType: "AUTH_SESSION",
-            resourceId: studentProfile.user.id,
-            ...extractRequestMeta(req),
-            metadata: {
-                channel: "WEB_CBT",
-                subdomain: cleanSubdomain,
-                admissionNumber: cleanAdmission,
-            },
-        });
+        await Promise.all([
+            recordPortalActivity({
+                userId: studentProfile.user.id,
+                schoolId: context.student.schoolId,
+                platform: "CBT_WEB",
+            }),
+            recordAuditLog({
+                schoolId: context.student.schoolId,
+                actorUserId: studentProfile.user.id,
+                actorName: context.student.name,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_SUCCESS",
+                resourceType: "AUTH_SESSION",
+                resourceId: studentProfile.user.id,
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "WEB_CBT",
+                    subdomain: cleanSubdomain,
+                    admissionNumber: cleanAdmission,
+                },
+            }),
+        ]);
 
         return NextResponse.json(
             {

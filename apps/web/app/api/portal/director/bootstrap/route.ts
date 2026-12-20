@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
 
 export const dynamic = "force-dynamic";
 
@@ -184,6 +185,13 @@ export async function GET(req: Request) {
             0
         );
 
+        const billingOverview = await getTenantBillingOverviewForUser({
+            userId: user.id,
+            role: "DIRECTOR",
+            schoolId: null,
+            groupId: group.id,
+        }).catch(() => null);
+
         return portalJson({
             director: {
                 id: directorProfile.id,
@@ -192,6 +200,14 @@ export async function GET(req: Request) {
                 email: user.email,
             },
             group,
+            billingSummary: billingOverview?.allowed
+                ? {
+                      badge: billingOverview.badge,
+                      entity: billingOverview.entity,
+                      template: billingOverview.template,
+                      invoices: billingOverview.invoices,
+                  }
+                : null,
             campuses: formattedCampuses,
             admins: formattedAdmins,
             announcements: directorAnnouncements.map((a: any) => ({

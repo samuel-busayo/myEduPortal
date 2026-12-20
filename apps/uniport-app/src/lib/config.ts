@@ -87,6 +87,7 @@ export const ENDPOINTS = {
     provision: (subdomain: string) =>
         `${getPortalBaseUrl()}/api/portal/provision/${encodeURIComponent(subdomain.trim().toLowerCase())}`,
     REGISTER: () => `${getPortalBaseUrl()}/api/auth/register`,
+    REGISTER_SEND_CODE: () => `${getPortalBaseUrl()}/api/auth/register/send-code`,
     REGISTER_PARENT: () => `${getPortalBaseUrl()}/api/auth/register-parent`,
     LOOKUP_PARENT_WARD: (subdomain: string, admissionNumber: string) => {
         const q = new URLSearchParams({

@@ -9,18 +9,18 @@ datasource db {
 }
 
 model SchoolGroup {
-  id                    String                 @id @default(cuid())
+  id                    String                    @id @default(cuid())
   name                  String
-  subdomain             String                 @unique
+  subdomain             String                    @unique
   email                 String?
   logoUrl               String?
   themePrimary          String?
   themeSecondary        String?
-  maxCampuses           Int                    @default(3)
-  status                SchoolStatus           @default(ACTIVE)
+  maxCampuses           Int                       @default(3)
+  status                SchoolStatus              @default(ACTIVE)
   suspensionReason      String?
   deletedAt             DateTime?
-  requireAdmin2FA       Boolean                @default(false)
+  requireAdmin2FA       Boolean                   @default(false)
   deletionRequestedAt   DateTime?
   deletionScheduledFor  DateTime?
   deletionReason        String?
@@ -28,11 +28,27 @@ model SchoolGroup {
   termsAcceptedAt       DateTime?
   dpaAcceptedAt         DateTime?
   dpaVersion            String?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  approvalStatus        OnboardingApprovalStatus  @default(APPROVED)
+  approvalDeadlineAt    DateTime?
+  approvedAt            DateTime?
+  approvedById          String?
+  trialForfeited        Boolean                   @default(false)
+  planTier              BillingPlanTier           @default(STANDARD)
+  subscriptionStatus    SubscriptionStatus        @default(ACTIVE)
+  trialEndsAt           DateTime?
+  trialReminderSentAt   DateTime?
+  subscriptionEndsAt    DateTime?
+  billingCycleLabel     String?
+  billingRatePerStudent Decimal?                  @db.Decimal(12, 2)
+  billingCurrency       String                    @default("NGN")
+  lastActivityAt        DateTime?
+  featureFlags          Json?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
   campuses              School[]
   directors             DirectorProfile[]
   directorAnnouncements DirectorAnnouncement[]
+  saasInvoices          SaaSInvoice[]
 }
 
 model DirectorProfile {
@@ -71,6 +87,21 @@ model School {
   termsAcceptedAt         DateTime?
   dpaAcceptedAt           DateTime?
   dpaVersion              String?
+  approvalStatus          OnboardingApprovalStatus  @default(APPROVED)
+  approvalDeadlineAt      DateTime?
+  approvedAt              DateTime?
+  approvedById            String?
+  trialForfeited          Boolean                   @default(false)
+  planTier                BillingPlanTier           @default(STANDARD)
+  subscriptionStatus      SubscriptionStatus        @default(ACTIVE)
+  trialEndsAt             DateTime?
+  trialReminderSentAt     DateTime?
+  subscriptionEndsAt      DateTime?
+  billingCycleLabel       String?
+  billingRatePerStudent   Decimal?                  @db.Decimal(12, 2)
+  billingCurrency         String                    @default("NGN")
+  lastActivityAt          DateTime?
+  featureFlags            Json?
   sessions                AcademicSession[]
   terms                   AcademicTerm[]
   classes                 Class[]
@@ -120,9 +151,12 @@ model School {
   studentHealthRecords    StudentHealthRecord[]
   studentDisciplinaryNotes StudentDisciplinaryNote[]
   parentalConsentEvents   ParentalConsentEvent[]
+  saasInvoices            SaaSInvoice[]
   group                   SchoolGroup?             @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@index([groupId])
+  @@index([approvalStatus, approvalDeadlineAt])
+  @@index([subscriptionStatus, trialEndsAt])
 }
 
 model User {
@@ -138,6 +172,9 @@ model User {
   totpEnabled          Boolean         @default(false)
   totpVerifiedAt       DateTime?
   totpBackupCodesHash  String[]        @default([])
+  lastLoginAt          DateTime?
+  lastClientPlatform   String?
+  lastClientVersion    String?
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
   uploadedNotes      ENote[]
@@ -152,6 +189,7 @@ model User {
 
   @@index([schoolId])
   @@index([schoolId, role])
+  @@index([schoolId, lastLoginAt])
 }
 
 model TeacherProfile {
@@ -943,6 +981,36 @@ enum SubmissionMethod {
   TIMEOUT
 }
 
+enum OnboardingApprovalStatus {
+  PENDING
+  APPROVED
+  EXPIRED_SUSPENDED
+}
+
+enum BillingPlanTier {
+  TRIAL
+  STANDARD
+  MULTI_CAMPUS
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  PENDING_APPROVAL
+  TRIALING
+  ACTIVE
+  GRACE_PERIOD
+  PAST_DUE
+  SUSPENDED
+}
+
+enum SaaSInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  VOID
+}
+
 model PasswordResetToken {
   id        String   @id @default(cuid())
   email     String
@@ -1303,6 +1371,77 @@ model AuditLog {
   @@index([groupId, createdAt(sort: Desc)])
   @@index([action, createdAt(sort: Desc)])
   @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+/// 6-digit institutional onboarding verification code sent to schoolEmail (10-min expiry)
+model RegistrationVerificationOtp {
+  id          String    @id @default(cuid())
+  schoolEmail String
+  subdomain   String
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([schoolEmail, subdomain, createdAt(sort: Desc)])
+  @@index([expiresAt])
+}
+
+/// Singleton template configured by Control Room SuperAdmin for SaaS institutional invoices
+model SaaSInvoiceTemplate {
+  id                      String   @id @default("default")
+  companyName             String   @default("GenAlpha EdTech Solution LTD")
+  companyEmail            String   @default("genalphaedtechltd@gmail.com")
+  companyAddress          String?
+  bankName                String?
+  accountName             String?
+  accountNumber           String?
+  defaultCurrency         String   @default("NGN")
+  defaultRatePerStudent   Decimal  @default(0) @db.Decimal(12, 2)
+  defaultDurationDays     Int      @default(90)
+  defaultPaymentTermsDays Int      @default(14)
+  invoiceFooterNote       String?
+  updatedByUserId         String?
+  updatedAt               DateTime @updatedAt
+}
+
+/// Manual SaaS termly billing invoice issued to a School (single campus) or SchoolGroup (multi-campus)
+model SaaSInvoice {
+  id                      String            @id @default(cuid())
+  invoiceNumber           String            @unique
+  schoolId                String?
+  groupId                 String?
+  title                   String
+  planTier                BillingPlanTier   @default(STANDARD)
+  pricingMode             String            @default("PER_STUDENT") // "PER_STUDENT" | "FLAT_FEE"
+  activeStudentCount      Int               @default(0)
+  ratePerStudent          Decimal           @default(0) @db.Decimal(12, 2)
+  customAmount            Decimal?          @db.Decimal(12, 2)
+  totalAmount             Decimal           @db.Decimal(12, 2)
+  currency                String            @default("NGN")
+  periodStart             DateTime
+  periodEnd               DateTime
+  dueDate                 DateTime
+  status                  SaaSInvoiceStatus @default(ISSUED)
+  paymentReference        String?
+  submittedProofNote      String?
+  submittedAt             DateTime?
+  bankDetailsSnapshotJson Json?
+  notes                   String?
+  paidAt                  DateTime?
+  markedPaidById          String?
+  createdByUserId         String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  school School?      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  group  SchoolGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([status, dueDate])
 }
 
 

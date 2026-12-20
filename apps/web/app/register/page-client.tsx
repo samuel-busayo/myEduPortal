@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles, Mail, KeyRound, Clock } from "lucide-react";
 import { LEGAL_DPA_VERSION } from "@/lib/legal-docs";
 import { cn } from "@/lib/utils";
 import {
@@ -152,37 +152,105 @@ function TermsModal() {
     );
 }
 
+interface PendingRegistrationPayload {
+    campusType: "SINGLE" | "MULTI";
+    schoolName: string;
+    subdomain: string;
+    schoolEmail: string;
+    adminName: string;
+    adminRole: string;
+    email: string;
+    password: string;
+    termsAccepted: boolean;
+    dpaAccepted: boolean;
+    dpaVersion: string;
+}
+
 export default function RegisterPage() {
     const [campusType, setCampusType] = useState<"SINGLE" | "MULTI">("SINGLE");
     const [isLoading, setIsLoading] = useState(false);
+    const [sendingOtp, setSendingOtp] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [successData, setSuccessData] = useState<{ portalUrl: string, adminEmail: string, campusType?: "SINGLE" | "MULTI" } | null>(null);
+    const [otpMessage, setOtpMessage] = useState<string | null>(null);
+    const [pendingPayload, setPendingPayload] = useState<PendingRegistrationPayload | null>(null);
+    const [verificationCode, setVerificationCode] = useState("");
+    const [successData, setSuccessData] = useState<{
+        portalUrl: string;
+        adminEmail: string;
+        campusType?: "SINGLE" | "MULTI";
+        approvalDeadlineAt?: string | null;
+    } | null>(null);
+
+    const requestOtpForPayload = async (payload: PendingRegistrationPayload) => {
+        setSendingOtp(true);
+        setError(null);
+        setOtpMessage(null);
+        try {
+            const res = await fetch("/api/auth/register/send-code", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    schoolName: payload.schoolName,
+                    subdomain: payload.subdomain,
+                    schoolEmail: payload.schoolEmail,
+                    email: payload.email,
+                }),
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.error || "Failed to dispatch 6-digit verification code");
+            }
+            setPendingPayload(payload);
+            setOtpMessage(
+                `A 6-digit verification code was sent to ${result.schoolEmail || payload.schoolEmail}. It expires in 10 minutes.`
+            );
+        } catch (err: any) {
+            setError(err.message || "Unable to send verification code.");
+        } finally {
+            setSendingOtp(false);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        setIsLoading(true);
         setError(null);
 
         const formData = new FormData(e.currentTarget);
-        const data = {
+        const payload: PendingRegistrationPayload = {
             campusType,
-            schoolName: formData.get("schoolName"),
-            subdomain: formData.get("subdomain"),
-            schoolEmail: formData.get("schoolEmail"),
-            adminName: formData.get("adminName"),
-            adminRole: formData.get("adminRole"),
-            email: formData.get("email"),
-            password: formData.get("password"),
+            schoolName: String(formData.get("schoolName") || "").trim(),
+            subdomain: String(formData.get("subdomain") || "").trim().toLowerCase(),
+            schoolEmail: String(formData.get("schoolEmail") || "").trim().toLowerCase(),
+            adminName: String(formData.get("adminName") || "").trim(),
+            adminRole: String(formData.get("adminRole") || "").trim(),
+            email: String(formData.get("email") || "").trim().toLowerCase(),
+            password: String(formData.get("password") || ""),
             termsAccepted: Boolean(formData.get("terms")),
             dpaAccepted: Boolean(formData.get("terms")),
             dpaVersion: LEGAL_DPA_VERSION,
         };
 
+        await requestOtpForPayload(payload);
+    };
+
+    const handleVerifyAndProvision = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!pendingPayload) return;
+        const cleanCode = verificationCode.replace(/\D/g, "").slice(0, 6);
+        if (cleanCode.length !== 6) {
+            setError("Please enter the 6-digit verification code sent to your school email.");
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
         try {
             const res = await fetch("/api/auth/register", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data),
+                body: JSON.stringify({
+                    ...pendingPayload,
+                    verificationCode: cleanCode,
+                }),
             });
 
             const result = await res.json();
@@ -194,9 +262,10 @@ export default function RegisterPage() {
             setSuccessData({
                 portalUrl: result.portalUrl,
                 adminEmail: result.adminEmail,
-                campusType: result.campusType || campusType,
+                campusType: result.campusType || pendingPayload.campusType,
+                approvalDeadlineAt: result.approvalDeadlineAt || null,
             });
-
+            setPendingPayload(null);
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -258,6 +327,92 @@ export default function RegisterPage() {
                                     Go to your Portal Login <ArrowRight className="ml-2 w-4 h-4" />
                                 </a>
                             </Button>
+
+                            <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-left space-y-1">
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 uppercase tracking-wider">
+                                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                                    <span>72-Hour Platform Verification Window</span>
+                                </div>
+                                <p className="text-[11px] text-amber-800 leading-relaxed">
+                                    Your domain is ready! SuperAdmin approval within 72 hours unlocks your 30-day free institutional trial. Unverified portals automatically forfeit trial access after 72 hours.
+                                </p>
+                            </div>
+                        </div>
+                    ) : pendingPayload ? (
+                        <div className="w-full mt-4 space-y-4 text-left animate-in fade-in slide-in-from-bottom-3 duration-300">
+                            <div className="p-4 rounded-2xl border border-blue-200 bg-blue-50/70 space-y-2">
+                                <div className="flex items-center gap-2 text-primary font-bold text-sm">
+                                    <Mail className="h-4 w-4 shrink-0" />
+                                    <span>Verify Official School Email</span>
+                                </div>
+                                <p className="text-xs text-slate-700 leading-relaxed">
+                                    {otpMessage || `Enter the 6-digit code sent to ${pendingPayload.schoolEmail} to provision ${pendingPayload.subdomain}.schmgtportal.com.`}
+                                </p>
+                            </div>
+
+                            {error && (
+                                <div className="p-3 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
+                                    {error}
+                                </div>
+                            )}
+
+                            <form onSubmit={handleVerifyAndProvision} className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="verificationCode" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                        <KeyRound className="h-3.5 w-3.5" />
+                                        6-Digit Confirmation Code (Expires in 10 Minutes)
+                                    </Label>
+                                    <Input
+                                        id="verificationCode"
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        required
+                                        value={verificationCode}
+                                        onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                        placeholder="000000"
+                                        className="h-12 bg-slate-50 border-slate-200 rounded-xl focus:bg-white text-center font-mono text-xl font-black tracking-[0.4em]"
+                                        disabled={isLoading}
+                                    />
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    disabled={isLoading || sendingOtp || verificationCode.length !== 6}
+                                    className="w-full h-11 text-xs font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20"
+                                >
+                                    {isLoading ? (
+                                        <>
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            Confirming &amp; Provisioning Domain...
+                                        </>
+                                    ) : (
+                                        "Confirm Code & Receive Domain"
+                                    )}
+                                </Button>
+
+                                <div className="flex items-center justify-between gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPendingPayload(null);
+                                            setVerificationCode("");
+                                            setError(null);
+                                        }}
+                                        className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline"
+                                    >
+                                        ← Edit School Details
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={sendingOtp || isLoading}
+                                        onClick={() => void requestOtpForPayload(pendingPayload)}
+                                        className="text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                                    >
+                                        {sendingOtp ? "Sending..." : "Resend 6-Digit Code"}
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     ) : (
                         <div className="w-full">
@@ -409,8 +564,18 @@ export default function RegisterPage() {
                                     </label>
                                 </div>
 
-                                <Button type="submit" disabled={isLoading} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-1">
-                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (campusType === "MULTI" ? "Provision Multi-Campus Network" : "Create School Portal")}
+                                <Button type="submit" disabled={isLoading || sendingOtp} className="w-full h-10 sm:h-11 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-1">
+                                    {sendingOtp ? (
+                                        <>
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            Sending 6-Digit School Code...
+                                        </>
+                                    ) : (
+                                        <>
+                                            Verify School Email &amp; Continue
+                                            <Mail className="ml-2 h-3.5 w-3.5" />
+                                        </>
+                                    )}
                                 </Button>
                             </form>
                         </div>

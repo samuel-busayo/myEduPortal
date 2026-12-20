@@ -16,6 +16,12 @@ import {
 } from "@/lib/email";
 import { BreachNoticeInput, validateBreachNoticeInput } from "@/lib/breach-notice";
 import { purgeOrphanedStoredAssets } from "@/lib/control-room-diagnostics";
+import {
+    approveOnboardingTenant,
+    issueSaaSInvoice,
+    markSaaSInvoicePaid,
+    runBillingAndApprovalLifecycleSweep,
+} from "@/lib/saas-billing-server";
 
 async function checkSuperAdmin() {
     const session = await getCachedSession();
@@ -36,11 +42,13 @@ function revalidateControlRoomPaths() {
     revalidatePath("/health");
     revalidatePath("/storage");
     revalidatePath("/security");
+    revalidatePath("/billing");
     revalidatePath("/control-room/dashboard");
     revalidatePath("/control-room/analytics");
     revalidatePath("/control-room/health");
     revalidatePath("/control-room/storage");
     revalidatePath("/control-room/security");
+    revalidatePath("/control-room/billing");
 }
 
 async function collectSchoolNotificationRecipients(school: {
@@ -734,6 +742,290 @@ export async function purgeOrphanStoredAssetsAction() {
         return {
             success: false as const,
             error: error?.message || "Failed to purge orphaned assets.",
+        };
+    }
+}
+
+export async function approveOnboardingAction(input: {
+    targetType: "SCHOOL" | "GROUP";
+    targetId: string;
+    grantTrial?: boolean;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        const res = await approveOnboardingTenant({
+            targetType: input.targetType,
+            targetId: input.targetId,
+            grantTrial: input.grantTrial !== false,
+            superAdmin: actor,
+        });
+        revalidateControlRoomPaths();
+        revalidatePath("/director/subscription");
+        revalidatePath("/admin/subscription");
+        return { success: true as const, schoolName: res.schoolName };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to approve onboarding.",
+        };
+    }
+}
+
+export async function forfeitAndSuspendOnboardingAction(input: {
+    targetType: "SCHOOL" | "GROUP";
+    targetId: string;
+    reason?: string;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        const cleanReason =
+            input.reason?.trim() ||
+            "Onboarding approval declined or verification window closed. Free trial forfeited.";
+        const now = new Date();
+
+        if (input.targetType === "GROUP") {
+            const grp = await prisma.schoolGroup.findUnique({
+                where: { id: input.targetId },
+                select: { id: true, name: true },
+            });
+            if (!grp) return { success: false as const, error: "Institution not found." };
+
+            await prisma.$transaction([
+                prisma.schoolGroup.update({
+                    where: { id: grp.id },
+                    data: {
+                        approvalStatus: "EXPIRED_SUSPENDED",
+                        status: "SUSPENDED",
+                        subscriptionStatus: "SUSPENDED",
+                        trialForfeited: true,
+                        trialEndsAt: null,
+                        suspensionReason: cleanReason,
+                    },
+                }),
+                prisma.school.updateMany({
+                    where: { groupId: grp.id },
+                    data: {
+                        approvalStatus: "EXPIRED_SUSPENDED",
+                        status: "SUSPENDED",
+                        subscriptionStatus: "SUSPENDED",
+                        trialForfeited: true,
+                        trialEndsAt: null,
+                        suspensionReason: cleanReason,
+                    },
+                }),
+                prisma.systemAlert.updateMany({
+                    where: { category: "ONBOARDING_APPROVAL", status: "OPEN", schoolName: grp.name },
+                    data: { status: "RESOLVED", resolvedAt: now, resolvedBy: actor.email || actor.name },
+                }),
+            ]);
+
+            await recordAuditLog({
+                groupId: grp.id,
+                actorUserId: actor.userId,
+                actorName: actor.name,
+                actorEmail: actor.email,
+                actorRole: "SUPERADMIN",
+                action: "ONBOARDING_FORFEITED_SUSPENDED",
+                resourceType: "SCHOOL_GROUP",
+                resourceId: grp.id,
+                metadata: { reason: cleanReason },
+            });
+        } else {
+            const sch = await prisma.school.findUnique({
+                where: { id: input.targetId },
+                select: { id: true, name: true },
+            });
+            if (!sch) return { success: false as const, error: "School not found." };
+
+            await prisma.$transaction([
+                prisma.school.update({
+                    where: { id: sch.id },
+                    data: {
+                        approvalStatus: "EXPIRED_SUSPENDED",
+                        status: "SUSPENDED",
+                        subscriptionStatus: "SUSPENDED",
+                        trialForfeited: true,
+                        trialEndsAt: null,
+                        suspensionReason: cleanReason,
+                    },
+                }),
+                prisma.systemAlert.updateMany({
+                    where: { category: "ONBOARDING_APPROVAL", status: "OPEN", schoolId: sch.id },
+                    data: { status: "RESOLVED", resolvedAt: now, resolvedBy: actor.email || actor.name },
+                }),
+            ]);
+
+            await recordAuditLog({
+                schoolId: sch.id,
+                actorUserId: actor.userId,
+                actorName: actor.name,
+                actorEmail: actor.email,
+                actorRole: "SUPERADMIN",
+                action: "ONBOARDING_FORFEITED_SUSPENDED",
+                resourceType: "SCHOOL",
+                resourceId: sch.id,
+                metadata: { reason: cleanReason },
+            });
+        }
+
+        updateTag("tenant-branding");
+        revalidateControlRoomPaths();
+        return { success: true as const };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to suspend onboarding.",
+        };
+    }
+}
+
+export async function saveInvoiceTemplateAction(input: {
+    companyName: string;
+    companyEmail: string;
+    companyAddress?: string;
+    bankName?: string;
+    accountName?: string;
+    accountNumber?: string;
+    defaultCurrency: string;
+    defaultRatePerStudent: number;
+    defaultDurationDays: number;
+    defaultPaymentTermsDays: number;
+    invoiceFooterNote?: string;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        const saved = await prisma.saaSInvoiceTemplate.upsert({
+            where: { id: "default" },
+            update: {
+                companyName: input.companyName.trim() || "GenAlpha EdTech Solution LTD",
+                companyEmail: input.companyEmail.trim() || "genalphaedtechltd@gmail.com",
+                companyAddress: input.companyAddress?.trim() || null,
+                bankName: input.bankName?.trim() || null,
+                accountName: input.accountName?.trim() || null,
+                accountNumber: input.accountNumber?.trim() || null,
+                defaultCurrency: input.defaultCurrency.trim().toUpperCase() || "NGN",
+                defaultRatePerStudent: Math.max(0, Number(input.defaultRatePerStudent) || 0),
+                defaultDurationDays: Math.max(1, Math.min(730, Math.floor(Number(input.defaultDurationDays) || 90))),
+                defaultPaymentTermsDays: Math.max(1, Math.min(180, Math.floor(Number(input.defaultPaymentTermsDays) || 14))),
+                invoiceFooterNote: input.invoiceFooterNote?.trim() || null,
+                updatedByUserId: actor.userId,
+            },
+            create: {
+                id: "default",
+                companyName: input.companyName.trim() || "GenAlpha EdTech Solution LTD",
+                companyEmail: input.companyEmail.trim() || "genalphaedtechltd@gmail.com",
+                companyAddress: input.companyAddress?.trim() || null,
+                bankName: input.bankName?.trim() || null,
+                accountName: input.accountName?.trim() || null,
+                accountNumber: input.accountNumber?.trim() || null,
+                defaultCurrency: input.defaultCurrency.trim().toUpperCase() || "NGN",
+                defaultRatePerStudent: Math.max(0, Number(input.defaultRatePerStudent) || 0),
+                defaultDurationDays: Math.max(1, Math.min(730, Math.floor(Number(input.defaultDurationDays) || 90))),
+                defaultPaymentTermsDays: Math.max(1, Math.min(180, Math.floor(Number(input.defaultPaymentTermsDays) || 14))),
+                invoiceFooterNote: input.invoiceFooterNote?.trim() || null,
+                updatedByUserId: actor.userId,
+            },
+        });
+        revalidateControlRoomPaths();
+        return { success: true as const, template: { ...saved, defaultRatePerStudent: Number(saved.defaultRatePerStudent) } };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to save invoice template.",
+        };
+    }
+}
+
+export async function issueSaaSInvoiceAction(input: {
+    targetType: "SCHOOL" | "GROUP";
+    targetId: string;
+    title: string;
+    planTier: "TRIAL" | "STANDARD" | "MULTI_CAMPUS" | "ENTERPRISE";
+    pricingMode: "PER_STUDENT" | "FLAT_FEE";
+    ratePerStudent: number;
+    customAmount?: number | null;
+    durationDays: number;
+    paymentTermsDays: number;
+    notes?: string | null;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        const created = await issueSaaSInvoice({ ...input, superAdmin: actor });
+        revalidateControlRoomPaths();
+        revalidatePath("/director/subscription");
+        revalidatePath("/admin/subscription");
+        return { success: true as const, invoiceNumber: created.invoiceNumber };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to issue invoice.",
+        };
+    }
+}
+
+export async function markSaaSInvoicePaidAction(input: {
+    invoiceId: string;
+    paymentReference?: string;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        await markSaaSInvoicePaid({
+            invoiceId: input.invoiceId,
+            paymentReference: input.paymentReference,
+            superAdmin: actor,
+        });
+        revalidateControlRoomPaths();
+        revalidatePath("/director/subscription");
+        revalidatePath("/admin/subscription");
+        return { success: true as const };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to confirm payment.",
+        };
+    }
+}
+
+export async function voidSaaSInvoiceAction(invoiceId: string) {
+    try {
+        const actor = await checkSuperAdmin();
+        const inv = await prisma.saaSInvoice.update({
+            where: { id: invoiceId },
+            data: { status: "VOID" },
+            select: { id: true, invoiceNumber: true, schoolId: true, groupId: true },
+        });
+        await recordAuditLog({
+            schoolId: inv.schoolId,
+            groupId: inv.groupId,
+            actorUserId: actor.userId,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            actorRole: "SUPERADMIN",
+            action: "SAAS_INVOICE_VOIDED",
+            resourceType: "SAAS_INVOICE",
+            resourceId: inv.id,
+            metadata: { invoiceNumber: inv.invoiceNumber },
+        });
+        revalidateControlRoomPaths();
+        return { success: true as const };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to void invoice.",
+        };
+    }
+}
+
+export async function runBillingLifecycleSweepAction() {
+    try {
+        await checkSuperAdmin();
+        const res = await runBillingAndApprovalLifecycleSweep();
+        revalidateControlRoomPaths();
+        return { success: true as const, ...res };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Lifecycle sweep failed.",
         };
     }
 }

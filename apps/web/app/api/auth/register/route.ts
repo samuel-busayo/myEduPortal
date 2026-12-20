@@ -3,8 +3,19 @@ import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
-import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
+import {
+  sendSchoolWelcomeEmail,
+  sendDirectorWelcomeEmail,
+  sendSuperAdminOnboardingNoticeEmail,
+} from "@/lib/email";
+import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
+import { buildControlRoomOrigin } from "@/lib/control-room-host";
 import { LEGAL_DPA_VERSION } from "@/lib/legal-docs";
+import {
+  computeApprovalDeadline,
+  OTP_MAX_ATTEMPTS,
+  verifyOtpHash,
+} from "@/lib/saas-billing";
 import { isSubdomainAvailable } from "@/lib/tenant";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 
@@ -45,10 +56,22 @@ export async function POST(req: NextRequest) {
       termsAccepted,
       dpaAccepted,
       dpaVersion,
+      verificationCode,
     } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
       return portalJson({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    const cleanCode = String(verificationCode || "").trim();
+    if (!/^\d{6}$/.test(cleanCode)) {
+      return portalJson(
+        {
+          error: "Please enter the 6-digit verification code sent to your official school email.",
+          code: "OTP_REQUIRED",
+        },
+        { status: 400 }
+      );
     }
 
     if (termsAccepted !== true || dpaAccepted !== true) {
@@ -62,6 +85,7 @@ export async function POST(req: NextRequest) {
     }
 
     const acceptedAt = new Date();
+    const approvalDeadlineAt = computeApprovalDeadline(acceptedAt);
     const resolvedDpaVersion =
       typeof dpaVersion === "string" && dpaVersion.trim()
         ? dpaVersion.trim().slice(0, 40)
@@ -69,6 +93,7 @@ export async function POST(req: NextRequest) {
     const reqMeta = extractRequestMeta(req);
 
     const cleanSubdomain = String(subdomain).trim().toLowerCase();
+    const cleanSchoolEmail = String(schoolEmail).trim().toLowerCase();
 
     const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     if (!strongRegex.test(password)) {
@@ -76,6 +101,77 @@ export async function POST(req: NextRequest) {
         {
           error:
             "Password must be at least 8 characters long, contain an uppercase letter, a lowercase letter, a number, and a special character.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // 0. Verify 6-digit schoolEmail confirmation code (10-min expiry, max 5 attempts)
+    const activeOtp = await prisma.registrationVerificationOtp.findFirst({
+      where: {
+        schoolEmail: cleanSchoolEmail,
+        subdomain: cleanSubdomain,
+        consumedAt: null,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!activeOtp) {
+      return portalJson(
+        {
+          error: "No active verification code found for this school email. Please request a fresh 6-digit code.",
+          code: "OTP_MISSING",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (activeOtp.expiresAt.getTime() < acceptedAt.getTime()) {
+      await prisma.registrationVerificationOtp.update({
+        where: { id: activeOtp.id },
+        data: { consumedAt: acceptedAt },
+      });
+      return portalJson(
+        {
+          error: "Your 6-digit verification code has expired (10 minutes elapsed). Please request a new code.",
+          code: "OTP_EXPIRED",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (activeOtp.attempts >= OTP_MAX_ATTEMPTS) {
+      return portalJson(
+        {
+          error: "Maximum code verification attempts exceeded. Please request a new 6-digit code.",
+          code: "OTP_LOCKED",
+        },
+        { status: 400 }
+      );
+    }
+
+    const otpValid = verifyOtpHash(
+      cleanSchoolEmail,
+      cleanSubdomain,
+      cleanCode,
+      activeOtp.codeHash,
+      getRequiredNextAuthSecret()
+    );
+
+    if (!otpValid) {
+      const updatedOtp = await prisma.registrationVerificationOtp.update({
+        where: { id: activeOtp.id },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+      const remaining = Math.max(0, OTP_MAX_ATTEMPTS - updatedOtp.attempts);
+      return portalJson(
+        {
+          error:
+            remaining > 0
+              ? `Invalid 6-digit verification code. ${remaining} attempt(s) remaining.`
+              : "Invalid code. Maximum attempts reached — please request a new code.",
+          code: "OTP_INVALID",
         },
         { status: 400 }
       );
@@ -97,6 +193,75 @@ export async function POST(req: NextRequest) {
       return portalJson({ error: "Email already in use" }, { status: 400 });
     }
 
+    // 3. Consume OTP atomically BEFORE committing tenant provisioning
+    const consumedRes = await prisma.registrationVerificationOtp.updateMany({
+      where: {
+        id: activeOtp.id,
+        consumedAt: null,
+      },
+      data: { consumedAt: acceptedAt },
+    });
+    if (consumedRes.count !== 1) {
+      return portalJson(
+        { error: "Verification code has already been used. Please request a fresh code." },
+        { status: 409 }
+      );
+    }
+
+    // Helper: Notify Control Room portal (SystemAlert) + SuperAdmin emails about the 72h approval window
+    async function notifyControlRoomOfOnboarding(meta: {
+      targetType: "GROUP" | "SCHOOL";
+      targetId: string;
+      schoolId: string | null;
+      groupId: string | null;
+    }) {
+      const controlRoomUrl = `${buildControlRoomOrigin(req.headers.get("x-forwarded-host") || req.headers.get("host"))}/dashboard`;
+      await prisma.systemAlert
+        .create({
+          data: {
+            severity: "WARNING",
+            category: "ONBOARDING_APPROVAL",
+            provider: "onboarding",
+            title: `72h Approval Required: ${schoolName.trim()}`,
+            message: `${campusType === "MULTI" ? "Multi-Campus Network" : "Single-Campus School"} "${schoolName.trim()}" (${cleanSubdomain}.${rootDomain}) verified school email ${cleanSchoolEmail} and awaits SuperAdmin approval before ${approvalDeadlineAt.toISOString()}.`,
+            schoolId: meta.schoolId,
+            schoolName: schoolName.trim(),
+            metadataJson: JSON.stringify({
+              targetType: meta.targetType,
+              targetId: meta.targetId,
+              subdomain: cleanSubdomain,
+              campusType,
+              schoolEmail: cleanSchoolEmail,
+              adminEmail: cleanEmail,
+              deadlineIso: approvalDeadlineAt.toISOString(),
+            }),
+            status: "OPEN",
+          },
+        })
+        .catch(() => {});
+
+      const superAdmins = await prisma.user.findMany({
+        where: { role: "SUPERADMIN" },
+        select: { email: true },
+      });
+      const fallbackEmail = process.env.CONTROL_ROOM_ALERT_EMAIL || "genalphaedtechltd@gmail.com";
+      const recipients = [
+        ...superAdmins.map((u) => u.email).filter(Boolean),
+        fallbackEmail,
+      ];
+      await sendSuperAdminOnboardingNoticeEmail({
+        recipients,
+        schoolName: schoolName.trim(),
+        subdomain: cleanSubdomain,
+        campusType,
+        schoolEmail: cleanSchoolEmail,
+        adminName: adminName.trim(),
+        adminEmail: cleanEmail,
+        deadlineIso: approvalDeadlineAt.toISOString(),
+        controlRoomUrl,
+      }).catch(() => {});
+    }
+
     // 3. Hash password (never vault Director or Admin passwords)
     const hashedPassword = await bcrypt.hash(password, 12);
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
@@ -116,9 +281,14 @@ export async function POST(req: NextRequest) {
           data: {
             name: schoolName.trim(),
             subdomain: cleanSubdomain,
-            email: schoolEmail.trim(),
+            email: cleanSchoolEmail,
             maxCampuses: 3, // Default 3 slots, upgradable via SuperAdmin
             status: "ACTIVE",
+            approvalStatus: "PENDING",
+            approvalDeadlineAt,
+            planTier: "TRIAL",
+            subscriptionStatus: "PENDING_APPROVAL",
+            trialEndsAt: null,
             termsAcceptedAt: acceptedAt,
             dpaAcceptedAt: acceptedAt,
             dpaVersion: resolvedDpaVersion,
@@ -167,25 +337,31 @@ export async function POST(req: NextRequest) {
 
       revalidateTag("tenant-branding", "max");
 
-      // Dispatch welcome email without failing an already-committed school provisioning
-      try {
-        await sendDirectorWelcomeEmail({
+      // Dispatch welcome email + Control Room 72h approval notification
+      await Promise.allSettled([
+        notifyControlRoomOfOnboarding({
+          targetType: "GROUP",
+          targetId: createdGroupId,
+          schoolId: null,
+          groupId: createdGroupId,
+        }),
+        sendDirectorWelcomeEmail({
           directorName: adminName.trim(),
           directorEmail: cleanEmail,
           institutionName: schoolName.trim(),
           subdomain: cleanSubdomain,
           loginUrl: portalUrl,
-        });
-      } catch (mailErr) {
-        console.error("[register] Failed to dispatch director welcome email:", mailErr);
-      }
+        }),
+      ]);
 
       return portalJson(
         {
-          message: "Multi-Campus Institutional Portal successfully provisioned!",
+          message: "Multi-Campus Institutional Portal provisioned! Pending 72-hour platform verification.",
           portalUrl,
           adminEmail: cleanEmail,
           campusType: "MULTI",
+          approvalStatus: "PENDING",
+          approvalDeadlineAt: approvalDeadlineAt.toISOString(),
         },
         { status: 201 }
       );
@@ -198,7 +374,13 @@ export async function POST(req: NextRequest) {
           data: {
             name: schoolName.trim(),
             subdomain: cleanSubdomain,
-            email: schoolEmail.trim(),
+            email: cleanSchoolEmail,
+            status: "ACTIVE",
+            approvalStatus: "PENDING",
+            approvalDeadlineAt,
+            planTier: "TRIAL",
+            subscriptionStatus: "PENDING_APPROVAL",
+            trialEndsAt: null,
             termsAcceptedAt: acceptedAt,
             dpaAcceptedAt: acceptedAt,
             dpaVersion: resolvedDpaVersion,
@@ -252,25 +434,31 @@ export async function POST(req: NextRequest) {
 
       revalidateTag("tenant-branding", "max");
 
-      // Dispatch welcome email without failing an already-committed school provisioning
-      try {
-        await sendSchoolWelcomeEmail({
+      // Dispatch welcome email + Control Room 72h approval notification
+      await Promise.allSettled([
+        notifyControlRoomOfOnboarding({
+          targetType: "SCHOOL",
+          targetId: createdSchoolId,
+          schoolId: createdSchoolId,
+          groupId: null,
+        }),
+        sendSchoolWelcomeEmail({
           adminName: adminName.trim(),
           adminEmail: cleanEmail,
           schoolName: schoolName.trim(),
           subdomain: cleanSubdomain,
           loginUrl: portalUrl,
-        });
-      } catch (mailErr) {
-        console.error("[register] Failed to dispatch school welcome email:", mailErr);
-      }
+        }),
+      ]);
 
       return portalJson(
         {
-          message: "School Portal successfully provisioned!",
+          message: "School Portal provisioned! Pending 72-hour platform verification.",
           portalUrl,
           adminEmail: cleanEmail,
           campusType: "SINGLE",
+          approvalStatus: "PENDING",
+          approvalDeadlineAt: approvalDeadlineAt.toISOString(),
         },
         { status: 201 }
       );

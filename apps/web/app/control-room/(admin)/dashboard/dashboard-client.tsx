@@ -62,6 +62,8 @@ import {
     sendBulkEmail,
     upgradeSchoolToMultiCampus,
     updateGroupQuota,
+    approveOnboardingAction,
+    forfeitAndSuspendOnboardingAction,
 } from "@/app/actions/control-room";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -102,10 +104,22 @@ interface IncidentNoticeSummary {
     createdAt: string;
 }
 
+interface PendingApprovalItem {
+    targetType: "GROUP" | "SCHOOL";
+    id: string;
+    name: string;
+    subdomain: string;
+    email?: string | null;
+    createdAt: string;
+    approvalDeadlineAt?: string | null;
+    status: string;
+}
+
 interface DashboardClientProps {
     schools: SchoolData[];
     systemAlerts: SystemAlertItem[];
     incidentNotices?: IncidentNoticeSummary[];
+    pendingApprovals?: PendingApprovalItem[];
     metrics: {
         totalSchools: number;
         activeSchools: number;
@@ -123,10 +137,50 @@ export function DashboardClient({
     metrics,
     systemAlerts,
     incidentNotices = [],
+    pendingApprovals = [],
 }: DashboardClientProps) {
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilter>("ALL");
+    const [approvingId, setApprovingId] = useState<string | null>(null);
+
+    const handleApproveOnboarding = async (item: PendingApprovalItem) => {
+        setApprovingId(item.id);
+        try {
+            const res = await approveOnboardingAction({
+                targetType: item.targetType,
+                targetId: item.id,
+                grantTrial: true,
+            });
+            if (res.success) {
+                toast.success(`${item.name} approved — 30-day free trial activated!`);
+                router.refresh();
+            } else {
+                toast.error(res.error || "Approval failed");
+            }
+        } finally {
+            setApprovingId(null);
+        }
+    };
+
+    const handleDeclineOnboarding = async (item: PendingApprovalItem) => {
+        if (!confirm(`Forfeit free trial and suspend ${item.name} (${item.subdomain}.schmgtportal.com)?`)) return;
+        setApprovingId(item.id);
+        try {
+            const res = await forfeitAndSuspendOnboardingAction({
+                targetType: item.targetType,
+                targetId: item.id,
+            });
+            if (res.success) {
+                toast.warning(`${item.name} trial forfeited and portal suspended.`);
+                router.refresh();
+            } else {
+                toast.error(res.error || "Suspension failed");
+            }
+        } finally {
+            setApprovingId(null);
+        }
+    };
 
     const [suspendModalOpen, setSuspendModalOpen] = useState(false);
     const [purgeModalOpen, setPurgeModalOpen] = useState(false);
@@ -575,6 +629,93 @@ export function DashboardClient({
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Pending 72-Hour SuperAdmin Onboarding Approvals */}
+            {pendingApprovals.length > 0 && (
+                <Card className="shadow-xs border border-amber-300 bg-amber-50/40 rounded-2xl overflow-hidden">
+                    <CardHeader className="border-b border-amber-200/70 bg-amber-50 py-3.5 px-5 flex flex-row items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-amber-700" />
+                            <CardTitle className="text-sm font-bold text-amber-950">
+                                Pending 72-Hour Onboarding Approvals ({pendingApprovals.length})
+                            </CardTitle>
+                        </div>
+                        <Link
+                            href="/billing"
+                            className="text-xs font-bold text-amber-900 hover:underline flex items-center gap-1"
+                        >
+                            Open Billing &amp; Trials <ExternalLink className="h-3 w-3" />
+                        </Link>
+                    </CardHeader>
+                    <CardContent className="p-4 grid gap-3 sm:grid-cols-2">
+                        {pendingApprovals.map((item) => {
+                            const deadlineMs = item.approvalDeadlineAt
+                                ? new Date(item.approvalDeadlineAt).getTime()
+                                : NaN;
+                            const hoursLeft = Number.isFinite(deadlineMs)
+                                ? Math.max(0, Math.round((deadlineMs - Date.now()) / (60 * 60 * 1000)))
+                                : null;
+                            return (
+                                <div
+                                    key={`${item.targetType}-${item.id}`}
+                                    className="rounded-xl border border-amber-200 bg-white p-4 flex flex-col justify-between gap-3 shadow-2xs"
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-bold text-sm text-slate-900 truncate">
+                                                {item.name}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    "px-2 py-0.5 rounded-full text-[10px] font-black uppercase",
+                                                    hoursLeft !== null && hoursLeft <= 12
+                                                        ? "bg-rose-100 text-rose-800"
+                                                        : "bg-amber-100 text-amber-800"
+                                                )}
+                                            >
+                                                {hoursLeft !== null
+                                                    ? hoursLeft === 0
+                                                        ? "Deadline Lapsed"
+                                                        : `${hoursLeft}h left`
+                                                    : "Pending"}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs font-mono text-slate-500">
+                                            {item.subdomain}.schmgtportal.com · {item.targetType === "GROUP" ? "Multi-Campus" : "Single Campus"}
+                                        </p>
+                                        {item.email && (
+                                            <p className="text-xs text-slate-600 truncate">
+                                                Verified School Email: <strong>{item.email}</strong>
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            disabled={approvingId === item.id}
+                                            onClick={() => void handleApproveOnboarding(item)}
+                                            className="flex-1 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                                        >
+                                            {approvingId === item.id ? "Processing..." : "Approve & Unlock Trial"}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={approvingId === item.id}
+                                            onClick={() => void handleDeclineOnboarding(item)}
+                                            className="h-8 rounded-lg border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold"
+                                        >
+                                            Forfeit
+                                        </Button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Infrastructure & Provider Alerts (SuperAdmin Only) */}
             <SystemAlertsPanel alerts={systemAlerts} />

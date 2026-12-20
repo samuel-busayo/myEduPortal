@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { recordPortalActivity, resolveUniPortClientTelemetry } from "@/lib/activity-tracker";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
@@ -8,6 +9,7 @@ import {
     hydrateStudentsPassportPhotos,
     resolveProtectedMediaUrl,
 } from "@/lib/private-asset-urls";
+import { enforceSingleTenantApprovalDeadline } from "@/lib/saas-billing-server";
 import { wasSubdomainPurged } from "@/lib/tenant-purge";
 import { decryptTotpSecret, matchAndConsumeBackupCode, verifyTotpCode } from "@/lib/totp";
 
@@ -185,6 +187,15 @@ export async function POST(req: Request) {
                     { status: 410 }
                 );
             }
+            if (group.status === "ACTIVE") {
+                const expired = await enforceSingleTenantApprovalDeadline({ groupId: group.id });
+                if (expired) {
+                    return portalJson(
+                        { error: "Onboarding approval window (72h) elapsed without verification. Trial forfeited and portal suspended." },
+                        { status: 403 }
+                    );
+                }
+            }
             if (group.status !== "ACTIVE") {
                 return portalJson(
                     { error: "This school portal network is currently suspended." },
@@ -307,6 +318,18 @@ export async function POST(req: Request) {
                     },
                     { status: 410 }
                 );
+            }
+            if (targetSchool.status === "ACTIVE") {
+                const expired = await enforceSingleTenantApprovalDeadline({
+                    schoolId: targetSchool.id,
+                    groupId: targetSchool.group?.id || null,
+                });
+                if (expired) {
+                    return portalJson(
+                        { error: "Onboarding approval window (72h) elapsed without verification. Trial forfeited and portal suspended." },
+                        { status: 403 }
+                    );
+                }
             }
             if (targetSchool.status !== "ACTIVE" || (targetSchool.group && targetSchool.group.status !== "ACTIVE")) {
                 return portalJson(
@@ -514,22 +537,33 @@ export async function POST(req: Request) {
                 themeSecondary: c.themeSecondary || directorGroup?.themeSecondary || null,
             }));
 
-            await recordAuditLog({
-                schoolId: null,
-                groupId: directorGroup?.id || user.directorProfile?.groupId || null,
-                actorUserId: user.id,
-                actorName: user.name,
-                actorEmail: user.email,
-                actorRole: "DIRECTOR",
-                action: "AUTH_LOGIN_SUCCESS",
-                resourceType: "AUTH_SESSION",
-                resourceId: user.id,
-                ...extractRequestMeta(req),
-                metadata: {
-                    channel: "UNIPORT",
-                    subdomain: directorGroup?.subdomain || cleanSubdomain,
-                },
-            });
+            const telemetry = resolveUniPortClientTelemetry(req);
+            await Promise.all([
+                recordPortalActivity({
+                    userId: user.id,
+                    schoolId: null,
+                    groupId: directorGroup?.id || user.directorProfile?.groupId || null,
+                    platform: telemetry.platform,
+                    clientVersion: telemetry.clientVersion,
+                }),
+                recordAuditLog({
+                    schoolId: null,
+                    groupId: directorGroup?.id || user.directorProfile?.groupId || null,
+                    actorUserId: user.id,
+                    actorName: user.name,
+                    actorEmail: user.email,
+                    actorRole: "DIRECTOR",
+                    action: "AUTH_LOGIN_SUCCESS",
+                    resourceType: "AUTH_SESSION",
+                    resourceId: user.id,
+                    ...extractRequestMeta(req),
+                    metadata: {
+                        channel: "UNIPORT",
+                        subdomain: directorGroup?.subdomain || cleanSubdomain,
+                        clientVersion: telemetry.clientVersion,
+                    },
+                }),
+            ]);
 
             return portalJson({
                 token,
@@ -640,19 +674,33 @@ export async function POST(req: Request) {
                 null,
         }));
 
-        await recordAuditLog({
-            schoolId: targetSchool.id,
-            groupId: group?.id || targetSchool.group?.id || null,
-            actorUserId: user.id,
-            actorName: user.name,
-            actorEmail: user.email,
-            actorRole: roleUpper,
-            action: "AUTH_LOGIN_SUCCESS",
-            resourceType: "AUTH_SESSION",
-            resourceId: user.id,
-            ...extractRequestMeta(req),
-            metadata: { channel: "UNIPORT", subdomain: resolvedSubdomain },
-        });
+        const campusTelemetry = resolveUniPortClientTelemetry(req);
+        await Promise.all([
+            recordPortalActivity({
+                userId: user.id,
+                schoolId: targetSchool.id,
+                groupId: group?.id || targetSchool.group?.id || null,
+                platform: campusTelemetry.platform,
+                clientVersion: campusTelemetry.clientVersion,
+            }),
+            recordAuditLog({
+                schoolId: targetSchool.id,
+                groupId: group?.id || targetSchool.group?.id || null,
+                actorUserId: user.id,
+                actorName: user.name,
+                actorEmail: user.email,
+                actorRole: roleUpper,
+                action: "AUTH_LOGIN_SUCCESS",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "UNIPORT",
+                    subdomain: resolvedSubdomain,
+                    clientVersion: campusTelemetry.clientVersion,
+                },
+            }),
+        ]);
 
         return portalJson({
             token,

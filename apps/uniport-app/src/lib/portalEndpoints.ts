@@ -83,6 +83,7 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/admin/reports/grading-systems/${encodeURIComponent(id)}`,
     REPORT_STUDENT_TOGGLE: () =>
         `${PORTAL_ORIGIN}/api/admin/reports/publishing/student-toggle`,
+    BILLING: () => `${PORTAL_ORIGIN}/api/portal/billing`,
 };
 
 export function resolveAbsolutePortalUrl(rawUrl: string): string {

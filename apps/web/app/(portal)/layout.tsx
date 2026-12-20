@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
-import { ChevronDown, ShieldAlert } from "lucide-react";
+import { ChevronDown, CreditCard, ShieldAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
@@ -9,7 +9,9 @@ import { getCachedSession, getCachedPortalRole, getPortalBranding } from "@/lib/
 import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
-import { hexToHsl } from "@/lib/utils";
+import { canUserAccessBilling } from "@/lib/saas-billing";
+import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
+import { cn, hexToHsl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +38,10 @@ export default async function PortalLayout({
                 select: {
                     mustChangePassword: true,
                     totpEnabled: true,
+                    directorProfile: { select: { groupId: true } },
                     school: {
                         select: {
+                            groupId: true,
                             requireAdmin2FA: true,
                             group: { select: { requireAdmin2FA: true } },
                         },
@@ -46,6 +50,35 @@ export default async function PortalLayout({
             })
             : Promise.resolve(null),
     ]);
+
+    const resolvedGroupId: string | null =
+        dbUser?.directorProfile?.groupId ?? dbUser?.school?.groupId ?? user.groupId ?? null;
+    const canAccessBilling = canUserAccessBilling({
+        role: user.role,
+        groupId: resolvedGroupId,
+        adminPermissions: user.adminPermissions,
+        adminPermissionScope: user.adminPermissionScope,
+    });
+    const billingOverview = canAccessBilling
+        ? await getTenantBillingOverviewForUser({
+              userId: user.id,
+              role: user.role,
+              schoolId: user.schoolId ?? null,
+              groupId: resolvedGroupId,
+              adminPermissions: user.adminPermissions,
+              adminPermissionScope: user.adminPermissionScope,
+          }).catch(() => null)
+        : null;
+    const billingHref = userRole === "director" ? "/director/subscription" : "/admin/subscription";
+    const billingBadge = billingOverview?.allowed ? billingOverview.badge : null;
+    const badgeToneClass =
+        billingBadge?.tone === "rose"
+            ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+            : billingBadge?.tone === "amber"
+              ? "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+              : billingBadge?.tone === "blue"
+                ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
 
     const { schoolName, schoolLogoUrl, isSuspended, suspensionReason, themePrimary, themeSecondary } = branding;
     const mustChangePassword = Boolean(dbUser?.mustChangePassword) && userRole !== "student";
@@ -101,6 +134,25 @@ export default async function PortalLayout({
                         </div>
                     )}
 
+                    {canAccessBilling && billingOverview?.allowed && billingOverview.template && (
+                        <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl text-left space-y-1.5 text-xs">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 block">
+                                Subscription &amp; Recovery Details
+                            </span>
+                            <p className="text-slate-700 font-semibold">
+                                {billingOverview.badge?.detail}
+                            </p>
+                            {billingOverview.template.bankName && billingOverview.template.accountNumber && (
+                                <p className="text-slate-600 font-mono text-[11px]">
+                                    Settlement: {billingOverview.template.bankName} · {billingOverview.template.accountNumber} ({billingOverview.template.accountName})
+                                </p>
+                            )}
+                            <p className="text-[11px] text-slate-500">
+                                Support: genalphaedtechltd@gmail.com
+                            </p>
+                        </div>
+                    )}
+
                     <div className="pt-6">
                         <Button asChild variant="outline" className="w-full font-bold h-11 rounded-xl">
                             <Link href="/login">Return to Login</Link>
@@ -116,12 +168,20 @@ export default async function PortalLayout({
             {getThemeStyles()}
             <NewMessagePopup role={userRole} />
             <div className="hidden md:flex">
-                <Sidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
+                <Sidebar
+                    role={userRole}
+                    schoolLogoUrl={schoolLogoUrl}
+                    showSubscriptionMenu={canAccessBilling}
+                />
             </div>
             <div className="flex flex-col flex-1 overflow-hidden min-w-0">
                 <header className="flex h-14 items-center justify-between border-b bg-white px-3 md:px-5 shrink-0 transition-all min-w-0 gap-2">
                     <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-                        <MobileSidebar role={userRole} schoolLogoUrl={schoolLogoUrl} />
+                        <MobileSidebar
+                            role={userRole}
+                            schoolLogoUrl={schoolLogoUrl}
+                            showSubscriptionMenu={canAccessBilling}
+                        />
                         <div className="flex items-center min-w-0">
                             <span className="font-black text-primary text-sm sm:text-lg lg:text-xl tracking-tight truncate max-w-[170px] sm:max-w-[360px] lg:max-w-none">
                                 {schoolName}
@@ -129,7 +189,21 @@ export default async function PortalLayout({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 sm:gap-5 shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                        {canAccessBilling && billingBadge && (
+                            <Link
+                                href={billingHref}
+                                title={billingBadge.detail}
+                                className={cn(
+                                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-extrabold tracking-tight transition-colors whitespace-nowrap",
+                                    badgeToneClass
+                                )}
+                            >
+                                <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                                <span className="hidden sm:inline">{billingBadge.label}</span>
+                                <span className="sm:hidden">Billing</span>
+                            </Link>
+                        )}
                         <NotificationBell role={userRole} />
                         <div className="flex items-center gap-2 sm:gap-3 border-l pl-2.5 sm:pl-5">
                             <div className="hidden sm:flex flex-col items-end">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { gzipSync } from "zlib";
 import { encryptBackupPayload } from "@/lib/backup-crypto";
 import { prisma } from "@/lib/db";
+import { runBillingAndApprovalLifecycleSweep } from "@/lib/saas-billing-server";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -125,6 +126,10 @@ export async function GET(req: NextRequest) {
         }
 
         const prunedCount = await pruneExpiredBackups().catch(() => 0);
+        const billingSweep = await runBillingAndApprovalLifecycleSweep(now).catch((err) => {
+            console.error("[Cron] Billing/approval sweep failed:", err);
+            return null;
+        });
 
         return NextResponse.json({
             success: true,
@@ -133,6 +138,7 @@ export async function GET(req: NextRequest) {
             encryptedBytes: encryptedBuffer.byteLength,
             retentionDays: RETENTION_DAYS,
             prunedExpiredCount: prunedCount,
+            billingSweep,
         });
     } catch (error: any) {
         console.error("[Cron] Encrypted backup failed:", error);

@@ -18,6 +18,7 @@ import {
     ChevronDown,
     BookOpen,
     BarChart3,
+    CreditCard,
     Receipt,
     Building2,
     Megaphone,
@@ -197,6 +198,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     super: [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
         { name: "Client Analytics", href: "/analytics", icon: BarChart3 },
+        { name: "Trials & Billing", href: "/billing", icon: CreditCard },
         { name: "System Checkups", href: "/health", icon: Activity },
         { name: "Storage & Quotas", href: "/storage", icon: Database },
         { name: "Security & Purge", href: "/security", icon: ShieldCheck },
@@ -208,15 +210,28 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
 
 export function Sidebar({
     role = "admin",
-    schoolLogoUrl = null
+    schoolLogoUrl = null,
+    showSubscriptionMenu = false,
 }: {
     role?: "admin" | "director" | "teacher" | "student" | "super" | "class-teacher" | "guest" | "parent" | string;
     schoolLogoUrl?: string | null;
+    showSubscriptionMenu?: boolean;
 }) {
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
 
-    const currentNav: NavItem[] = NAV_ITEMS[role] ?? NAV_ITEMS.guest ?? [];
+    const baseNav: NavItem[] = NAV_ITEMS[role] ?? NAV_ITEMS.guest ?? [];
+    const currentNav: NavItem[] = showSubscriptionMenu && role === "director"
+        ? [
+            ...baseNav,
+            { name: "Subscription & Invoices", href: "/director/subscription", icon: CreditCard },
+        ]
+        : showSubscriptionMenu && role === "admin"
+          ? [
+              ...baseNav,
+              { name: "Subscription & Invoices", href: "/admin/subscription", icon: CreditCard },
+          ]
+          : baseNav;
 
     // Initialize open submenus based on current pathname
     const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>(() => {

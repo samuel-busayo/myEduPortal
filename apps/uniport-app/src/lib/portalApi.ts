@@ -1,5 +1,6 @@
+import pkg from "../../package.json";
 import { readPortalCache } from "./portalCache";
-import { isTauriRuntime } from "./runtimePlatform";
+import { isAndroidRuntime, isTauriRuntime } from "./runtimePlatform";
 import {
     commitVaultSnapshot,
     readVaultEntrySync,
@@ -90,6 +91,19 @@ function buildPortalHeaders(options: PortalFetchOptions): {
     const headers = new Headers(rawHeaders || {});
     if (method === "GET" && !headers.has("Cache-Control")) {
         headers.set("Cache-Control", "no-cache");
+    }
+    if (!headers.has("X-UniPort-Version") && pkg?.version) {
+        headers.set("X-UniPort-Version", String(pkg.version));
+    }
+    if (!headers.has("X-UniPort-Platform")) {
+        headers.set(
+            "X-UniPort-Platform",
+            isAndroidRuntime()
+                ? "UNIPORT_ANDROID"
+                : isTauriRuntime()
+                  ? "UNIPORT_WIN"
+                  : "UNIPORT_WEB"
+        );
     }
     if (token) {
         headers.set("Authorization", `Bearer ${token}`);

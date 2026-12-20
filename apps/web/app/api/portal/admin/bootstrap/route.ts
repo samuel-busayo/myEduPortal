@@ -4,6 +4,7 @@ import { parseAnnouncementContent } from "@/lib/announcements";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
+import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
 
 export const dynamic = "force-dynamic";
 
@@ -345,6 +346,26 @@ export async function GET(req: Request) {
 
         const hydratedStudents = await hydrateStudentsPassportPhotos(students, schoolId);
 
+        const resolvedAdminPermissions =
+            auth.context.user.role === "DIRECTOR"
+                ? ["FULL_ADMIN"]
+                : normalizeAdminPermissions(
+                      currentAdminProfile?.permissions,
+                      currentAdminProfile?.permissionScope ||
+                          auth.context.user.adminPermissionScope
+                  );
+        const billingOverview =
+            auth.context.user.role === "ADMIN" && !rawSchool?.groupId
+                ? await getTenantBillingOverviewForUser({
+                      userId: auth.context.user.id,
+                      role: "ADMIN",
+                      schoolId,
+                      groupId: null,
+                      adminPermissions: resolvedAdminPermissions,
+                      adminPermissionScope: currentAdminProfile?.permissionScope,
+                  }).catch(() => null)
+                : null;
+
         return portalJson({
             school,
             sessions,
@@ -413,6 +434,14 @@ export async function GET(req: Request) {
                     (r) => r.status === "SUBMITTED" || r.status === "APPROVED"
                 ).length,
             },
+            billingSummary: billingOverview?.allowed
+                ? {
+                      badge: billingOverview.badge,
+                      entity: billingOverview.entity,
+                      template: billingOverview.template,
+                      invoices: billingOverview.invoices,
+                  }
+                : null,
             snapshotAt: new Date().toISOString(),
         });
     } catch (error) {

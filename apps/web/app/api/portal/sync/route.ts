@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { recordPortalActivity, resolveUniPortClientTelemetry } from "@/lib/activity-tracker";
 import {
     ADMIN_ACTION_REQUIRED_SCOPES,
     AdminPermissionScope,
@@ -1517,6 +1518,15 @@ export async function POST(req: Request) {
                 });
             }
         }
+
+        const telemetry = resolveUniPortClientTelemetry(req);
+        await recordPortalActivity({
+            userId: headerAuth.context.user.id,
+            schoolId: headerAuth.context.activeSchoolId || headerAuth.context.user.schoolId,
+            groupId: headerAuth.context.user.groupId,
+            platform: telemetry.platform,
+            clientVersion: telemetry.clientVersion,
+        });
 
         return portalJson({ results });
     } catch (error) {

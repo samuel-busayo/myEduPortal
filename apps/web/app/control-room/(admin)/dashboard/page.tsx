@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ControlRoomDashboard() {
     // Run aggregate SQL queries concurrently instead of loading every student/teacher row
-    const [dbSchools, roleGroups, totalStudents, totalTeachers, rawAlerts, rawIncidentNotices] = await Promise.all([
+    const [dbSchools, roleGroups, totalStudents, totalTeachers, rawAlerts, rawIncidentNotices, pendingGroups, pendingSingleSchools] = await Promise.all([
         prisma.school.findMany({
             where: { deletedAt: null },
             orderBy: { createdAt: "desc" },
@@ -61,6 +61,32 @@ export default async function ControlRoomDashboard() {
                 take: 8,
             })
             .catch(() => []),
+        prisma.schoolGroup.findMany({
+            where: { deletedAt: null, approvalStatus: "PENDING" },
+            orderBy: { approvalDeadlineAt: "asc" },
+            select: {
+                id: true,
+                name: true,
+                subdomain: true,
+                email: true,
+                createdAt: true,
+                approvalDeadlineAt: true,
+                status: true,
+            },
+        }),
+        prisma.school.findMany({
+            where: { deletedAt: null, groupId: null, approvalStatus: "PENDING" },
+            orderBy: { approvalDeadlineAt: "asc" },
+            select: {
+                id: true,
+                name: true,
+                subdomain: true,
+                email: true,
+                createdAt: true,
+                approvalDeadlineAt: true,
+                status: true,
+            },
+        }),
     ]);
 
     const countsBySchool = new Map<string, { students: number; teachers: number }>();
@@ -148,12 +174,40 @@ export default async function ControlRoomDashboard() {
         createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : new Date().toISOString(),
     }));
 
+    const pendingApprovals = [
+        ...pendingGroups.map((g) => ({
+            targetType: "GROUP" as const,
+            id: g.id,
+            name: g.name,
+            subdomain: g.subdomain,
+            email: g.email || null,
+            createdAt: g.createdAt.toISOString(),
+            approvalDeadlineAt: g.approvalDeadlineAt?.toISOString() ?? null,
+            status: g.status,
+        })),
+        ...pendingSingleSchools.map((s) => ({
+            targetType: "SCHOOL" as const,
+            id: s.id,
+            name: s.name,
+            subdomain: s.subdomain,
+            email: s.email || null,
+            createdAt: s.createdAt.toISOString(),
+            approvalDeadlineAt: s.approvalDeadlineAt?.toISOString() ?? null,
+            status: s.status,
+        })),
+    ].sort((a, b) => {
+        const ta = a.approvalDeadlineAt ? new Date(a.approvalDeadlineAt).getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = b.approvalDeadlineAt ? new Date(b.approvalDeadlineAt).getTime() : Number.MAX_SAFE_INTEGER;
+        return ta - tb;
+    });
+
     return (
         <DashboardClient
             schools={schools}
             metrics={metrics}
             systemAlerts={systemAlerts}
             incidentNotices={incidentNotices}
+            pendingApprovals={pendingApprovals}
         />
     );
 }

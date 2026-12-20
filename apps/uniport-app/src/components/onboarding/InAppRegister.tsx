@@ -44,6 +44,7 @@ interface ProvisionedResult {
     portalUrl: string;
     adminEmail: string;
     campusType: "SINGLE" | "MULTI";
+    approvalDeadlineAt?: string | null;
 }
 
 export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
@@ -58,6 +59,11 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
     const [showPassword, setShowPassword] = useState(false);
     const [acceptedTerms, setAcceptedTerms] = useState(true);
     const [showTermsModal, setShowTermsModal] = useState(false);
+
+    const [otpStage, setOtpStage] = useState(false);
+    const [otpCode, setOtpCode] = useState("");
+    const [sendingOtp, setSendingOtp] = useState(false);
+    const [otpMessage, setOtpMessage] = useState<string | null>(null);
 
     const [subStatus, setSubStatus] = useState<{
         checking: boolean;
@@ -122,11 +128,52 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
         );
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const requestVerificationCode = async () => {
         setError(null);
+        setOtpMessage(null);
+        const cleanSub = normalizeSubdomainInput(subdomain);
+        if (!schoolName.trim() || !cleanSub || !schoolEmail.trim() || !adminName.trim() || !email.trim() || !password) {
+            setError("Please fill in all required institution and administrator fields.");
+            return;
+        }
         if (!acceptedTerms) {
             setError("Please review and accept the Terms & Conditions to continue.");
+            return;
+        }
+        if (passwordChecks.some((r) => !r.met)) {
+            setError("Please choose a stronger password meeting all 5 requirements above.");
+            return;
+        }
+        setSendingOtp(true);
+        try {
+            await portalFetch(ENDPOINTS.REGISTER_SEND_CODE(), {
+                method: "POST",
+                body: JSON.stringify({
+                    schoolName: schoolName.trim(),
+                    subdomain: cleanSub,
+                    schoolEmail: schoolEmail.trim().toLowerCase(),
+                    email: email.trim().toLowerCase(),
+                }),
+            });
+            setOtpStage(true);
+            setOtpMessage(`6-digit confirmation code sent to ${schoolEmail.trim().toLowerCase()} (expires in 10 minutes).`);
+        } catch (err: any) {
+            setError(err?.message || "Failed to send confirmation code.");
+        } finally {
+            setSendingOtp(false);
+        }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!otpStage) {
+            await requestVerificationCode();
+            return;
+        }
+        setError(null);
+        const cleanCode = otpCode.replace(/\D/g, "").slice(0, 6);
+        if (cleanCode.length !== 6) {
+            setError("Please enter the 6-digit verification code sent to your school email.");
             return;
         }
         setSubmitting(true);
@@ -137,13 +184,14 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                 portalUrl?: string;
                 adminEmail?: string;
                 campusType?: "SINGLE" | "MULTI";
+                approvalDeadlineAt?: string | null;
             }>(ENDPOINTS.REGISTER(), {
                 method: "POST",
                 body: JSON.stringify({
                     campusType,
                     schoolName: schoolName.trim(),
                     subdomain: cleanSub,
-                    schoolEmail: schoolEmail.trim(),
+                    schoolEmail: schoolEmail.trim().toLowerCase(),
                     adminName: adminName.trim(),
                     adminRole:
                         campusType === "MULTI"
@@ -151,6 +199,7 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                             : adminRole.trim() || "Admin",
                     email: cleanEmail,
                     password,
+                    verificationCode: cleanCode,
                     termsAccepted: true,
                     dpaAccepted: true,
                     dpaVersion: "2026-12-20-v1",
@@ -164,6 +213,7 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                     res?.portalUrl || `https://${cleanSub}.schmgtportal.com/login`,
                 adminEmail: res?.adminEmail || cleanEmail,
                 campusType: res?.campusType || campusType,
+                approvalDeadlineAt: res?.approvalDeadlineAt || null,
             });
         } catch (err: any) {
             setError(err?.message || "Failed to provision institutional portal");
@@ -259,11 +309,7 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                             </h2>
                             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                                 Your institutional portal and dedicated web address are active.
-                                Open your browser portal anytime or click{" "}
-                                <strong className="text-slate-900 dark:text-white">
-                                    Continue in App
-                                </strong>{" "}
-                                below to sign in right here.
+                                Platform verification is pending — our team will approve your school within <strong>72 hours</strong> to activate your 30-day free trial.
                             </p>
                         </div>
 
@@ -730,20 +776,75 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                                 </span>
                             </label>
 
+                            {otpStage && (
+                                <div className="rounded-2xl border border-indigo-200 dark:border-cyan-500/40 bg-indigo-50/70 dark:bg-cyan-950/30 p-4 space-y-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p className="text-xs font-black text-indigo-950 dark:text-cyan-200 uppercase tracking-wider">
+                                                Step 2: Confirm School Email (10-Min Expiry)
+                                            </p>
+                                            <p className="text-[11px] text-indigo-800 dark:text-slate-300 mt-0.5">
+                                                {otpMessage || `Enter the 6-digit code sent to ${schoolEmail}`}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setOtpStage(false);
+                                                setOtpCode("");
+                                                setError(null);
+                                            }}
+                                            className="text-[11px] font-bold text-slate-600 dark:text-slate-300 underline shrink-0"
+                                        >
+                                            Edit Details
+                                        </button>
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={6}
+                                            value={otpCode}
+                                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                            placeholder="000000"
+                                            className="flex-1 h-11 rounded-xl border border-indigo-300 dark:border-cyan-500/40 bg-white dark:bg-slate-900 px-4 text-center font-mono text-lg font-black tracking-[0.35em] text-slate-900 dark:text-white outline-none"
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={sendingOtp}
+                                            onClick={() => void requestVerificationCode()}
+                                            className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                                        >
+                                            {sendingOtp ? "Sending..." : "Resend Code"}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
-                                disabled={submitting}
+                                disabled={submitting || sendingOtp}
                                 className="w-full h-12 rounded-xl bg-slate-900 dark:bg-cyan-500 text-white dark:text-slate-950 font-black text-sm shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2 disabled:opacity-60"
                             >
-                                {submitting ? (
+                                {sendingOtp ? (
                                     <>
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Provisioning Dedicated School Portal...
+                                        Sending 6-Digit Verification Code...
+                                    </>
+                                ) : submitting ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        Verifying &amp; Provisioning Portal...
+                                    </>
+                                ) : otpStage ? (
+                                    <>
+                                        Confirm Code &amp; Get Dedicated Domain
+                                        <ArrowRight className="h-4 w-4" />
                                     </>
                                 ) : (
                                     <>
-                                        Create Dedicated School Portal
-                                        <ArrowRight className="h-4 w-4" />
+                                        Send 6-Digit Code to School Email
+                                        <Mail className="h-4 w-4" />
                                     </>
                                 )}
                             </button>

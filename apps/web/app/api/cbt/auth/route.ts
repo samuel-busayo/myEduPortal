@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { recordPortalActivity } from "@/lib/activity-tracker";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { getCbtJwtSecret } from "@/lib/env-secrets";
 
@@ -59,18 +60,25 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
         }
 
-        await recordAuditLog({
-            schoolId,
-            actorUserId: user.id,
-            actorName: `${user.studentProfile.firstName} ${user.studentProfile.lastName}`,
-            actorEmail: email,
-            actorRole: "STUDENT",
-            action: "AUTH_LOGIN_SUCCESS",
-            resourceType: "AUTH_SESSION",
-            resourceId: user.id,
-            ...extractRequestMeta(req),
-            metadata: { channel: "CBT_LEGACY", studentId: user.studentProfile.id },
-        });
+        await Promise.all([
+            recordPortalActivity({
+                userId: user.id,
+                schoolId,
+                platform: "CBT_LEGACY",
+            }),
+            recordAuditLog({
+                schoolId,
+                actorUserId: user.id,
+                actorName: `${user.studentProfile.firstName} ${user.studentProfile.lastName}`,
+                actorEmail: email,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_SUCCESS",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: { channel: "CBT_LEGACY", studentId: user.studentProfile.id },
+            }),
+        ]);
 
         // Issue short-lived JWT for CBT app
         const token = jwt.sign(

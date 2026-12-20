@@ -58,7 +58,7 @@ export function isAllowedPortalOrigin(origin?: string | null): origin is string 
 export const PORTAL_CORS_BASE_HEADERS: Record<string, string> = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers":
-        "Content-Type, Authorization, Cache-Control, Pragma, X-Portal-Token, X-Portal-Campus-Id, X-Campus-Id, X-Active-Class-Id",
+        "Content-Type, Authorization, Cache-Control, Pragma, X-Portal-Token, X-Portal-Campus-Id, X-Campus-Id, X-Active-Class-Id, X-UniPort-Version, X-UniPort-Platform",
     "Access-Control-Max-Age": "86400",
 };
 

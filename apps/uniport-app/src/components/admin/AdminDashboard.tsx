@@ -36,6 +36,7 @@ import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
+import { InAppSubscriptionSection } from "../shared/InAppSubscriptionSection";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 import { SectionSkeleton } from "../shared/SectionSkeleton";
 import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
@@ -205,6 +206,18 @@ export function AdminDashboard({
     const billsCount = data?.bills?.length ?? 0;
     const announcementsCount = data?.announcements?.length ?? 0;
 
+    const adminPerms: string[] = Array.isArray(data?.adminProfile?.permissions)
+        ? data.adminProfile.permissions
+        : Array.isArray((session.user as any)?.adminPermissions)
+          ? (session.user as any).adminPermissions
+          : ["FULL_ADMIN"];
+    const canShowAdminBilling =
+        !campusOverride &&
+        !session.user.groupId &&
+        !data?.school?.groupId &&
+        (adminPerms.includes("FULL_ADMIN") || adminPerms.length === 0);
+    const adminBillingBadge = canShowAdminBilling ? data?.billingSummary?.badge || null : null;
+
     // Identical menu grouping and labels to Web Portal (`apps/web/components/sidebar.tsx` NAV_ITEMS.admin)
     const navItems: ShellNavItem[] = [
         { id: "overview", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -263,6 +276,9 @@ export function AdminDashboard({
                     badge: unreadNotifications || undefined,
                 },
                 { id: "settings", label: "Portal Settings" },
+                ...(canShowAdminBilling
+                    ? [{ id: "subscription", label: "Subscription & Invoices" }]
+                    : []),
             ],
         },
     ];
@@ -292,6 +308,8 @@ export function AdminDashboard({
             onExitCampusDrillDown={onExitCampusDrillDown}
             unreadNotificationsCount={unreadNotifications}
             onOpenNotifications={() => setActiveTab("notifications")}
+            billingBadge={adminBillingBadge}
+            onOpenBilling={canShowAdminBilling ? () => setActiveTab("subscription") : undefined}
             onProfileUpdated={(updated) => setProfileOverride(updated)}
             onSwitchAccount={onSwitchAccount}
             onSignOut={onSignOut}
@@ -1105,6 +1123,16 @@ export function AdminDashboard({
                             onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
                     </KeepAlivePanel>
+
+                    {canShowAdminBilling && (
+                        <KeepAlivePanel id="subscription" activeTab={activeTab} visitedIds={visitedIds}>
+                            <InAppSubscriptionSection
+                                session={session}
+                                initialBillingSummary={data?.billingSummary || null}
+                                onToast={showToast}
+                            />
+                        </KeepAlivePanel>
+                    )}
                 </div>
             )}
 

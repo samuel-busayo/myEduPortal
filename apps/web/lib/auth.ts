@@ -1,9 +1,11 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { recordPortalActivity } from "@/lib/activity-tracker";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
+import { enforceSingleTenantApprovalDeadline } from "@/lib/saas-billing-server";
 import { resolveTenant } from "@/lib/tenant";
 import { decryptTotpSecret, matchAndConsumeBackupCode, verifyTotpCode } from "@/lib/totp";
 
@@ -428,22 +430,41 @@ export const authOptions: NextAuthOptions = {
             ? user.adminProfile?.permissionScope || adminPermissions[0] || "FULL_ADMIN"
             : null;
 
-        await recordAuditLog({
+        // Enforce 72-hour SuperAdmin onboarding approval deadline lazily on login
+        const newlyExpired = await enforceSingleTenantApprovalDeadline({
           schoolId: user.schoolId ?? null,
           groupId: userGroupId,
-          actorUserId: user.id,
-          actorName: user.name,
-          actorEmail: user.email,
-          actorRole: user.role,
-          action: "AUTH_LOGIN_SUCCESS",
-          resourceType: "AUTH_SESSION",
-          resourceId: user.id,
-          ...reqMeta,
-          metadata: {
-            channel: controlRoomOnly ? "CONTROL_ROOM" : "WEB_PORTAL",
-            subdomain,
-          },
         });
+        if (newlyExpired) {
+          throw new Error(
+            "Onboarding verification window (72 hours) elapsed without approval. Free trial forfeited and portal suspended."
+          );
+        }
+
+        await Promise.all([
+          recordPortalActivity({
+            userId: user.id,
+            schoolId: user.schoolId ?? null,
+            groupId: userGroupId,
+            platform: controlRoomOnly ? "CONTROL_ROOM" : "WEB",
+          }),
+          recordAuditLog({
+            schoolId: user.schoolId ?? null,
+            groupId: userGroupId,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: "AUTH_LOGIN_SUCCESS",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...reqMeta,
+            metadata: {
+              channel: controlRoomOnly ? "CONTROL_ROOM" : "WEB_PORTAL",
+              subdomain,
+            },
+          }),
+        ]);
 
         return {
           id: user.id,

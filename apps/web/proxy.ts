@@ -96,6 +96,8 @@ export async function proxy(req: NextRequest) {
       path.startsWith("/health/") ||
       path === "/storage" ||
       path.startsWith("/storage/") ||
+      path === "/billing" ||
+      path.startsWith("/billing/") ||
       path === "/security" ||
       path.startsWith("/security/") ||
       path === "/profile" ||
