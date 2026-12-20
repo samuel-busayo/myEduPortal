@@ -2,6 +2,10 @@ import { supabase } from "./supabase";
 import path from "path";
 import { promises as fs } from "fs";
 import { randomUUID } from "crypto";
+import {
+  parseSupabaseStorageRef,
+  toPrivateStorageReference,
+} from "@/lib/private-asset-urls";
 
 const BUCKET = "e-notes";
 export const isProd = process.env.NODE_ENV === "production";
@@ -42,9 +46,8 @@ export async function uploadENote(
 
     if (error) throw new Error(`Supabase upload failed: ${error.message}`);
 
-    const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
     return {
-      fileUrl: data.publicUrl,
+      fileUrl: toPrivateStorageReference(BUCKET, storagePath),
       fileName: file.name,
       fileSize: file.size,
       mimeType: file.type || "application/octet-stream",
@@ -100,23 +103,32 @@ export async function createSignedENotePath(
 }
 
 /**
- * Get the public URL for a file at a known Supabase storage path.
+ * Returns a private internal storage reference (`storage://e-notes/...`) for an uploaded path.
+ * Downloads must always pass through authenticated portal endpoints.
  */
 export function getPublicUrlFromPath(storagePath: string): string {
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-  return data.publicUrl;
+  const clean = String(storagePath || "").trim();
+  if (!clean) return clean;
+  if (
+    clean.startsWith("storage://") ||
+    clean.startsWith("/api/") ||
+    clean.startsWith("/uploads/") ||
+    clean.startsWith("http://") ||
+    clean.startsWith("https://")
+  ) {
+    return clean;
+  }
+  return toPrivateStorageReference(BUCKET, clean);
 }
 
 /**
- * Delete a file from Supabase (prod) or local disk (dev) given its stored URL.
+ * Delete a file from Supabase (prod) or local disk (dev) given its stored reference or URL.
  */
 export async function deleteENote(fileUrl: string): Promise<void> {
   if (isProd) {
-    const marker = `/object/public/${BUCKET}/`;
-    const idx = fileUrl.indexOf(marker);
-    if (idx === -1) return;
-    const storagePath = fileUrl.slice(idx + marker.length);
-    await supabase.storage.from(BUCKET).remove([storagePath]);
+    const loc = parseSupabaseStorageRef(fileUrl, new Set([BUCKET]));
+    if (!loc) return;
+    await supabase.storage.from(BUCKET).remove([loc.storagePath]);
   } else {
     if (!fileUrl.startsWith("/uploads/")) return;
     const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");

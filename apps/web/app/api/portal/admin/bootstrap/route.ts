@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -341,6 +342,8 @@ export async function GET(req: Request) {
             }
             : null;
 
+        const hydratedStudents = await hydrateStudentsPassportPhotos(students, schoolId);
+
         return portalJson({
             school,
             sessions,
@@ -355,7 +358,7 @@ export async function GET(req: Request) {
             classes,
             allSubjects,
             teachers,
-            students,
+            students: hydratedStudents,
             gradingSystems,
             reportSettings,
             mockExams,

@@ -4,6 +4,10 @@ import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { isNoteRelevantToTeacher } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import {
+    hydrateCommentCategoriesSignatures,
+    hydrateStudentsPassportPhotos,
+} from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -378,18 +382,23 @@ export async function GET(req: Request) {
 
         const school = rawSchool
             ? {
-                  id: rawSchool.id,
-                  name: rawSchool.campusName
-                      ? `${rawSchool.group?.name || rawSchool.name} — ${rawSchool.campusName}`
-                      : rawSchool.name,
-                  campusName: rawSchool.campusName || null,
-                  groupId: rawSchool.groupId || null,
-                  subdomain: rawSchool.group?.subdomain || rawSchool.subdomain,
-                  logoUrl: rawSchool.logoUrl || rawSchool.group?.logoUrl || null,
-                  themePrimary: rawSchool.themePrimary || rawSchool.group?.themePrimary || null,
-                  themeSecondary: rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
-              }
+                id: rawSchool.id,
+                name: rawSchool.campusName
+                    ? `${rawSchool.group?.name || rawSchool.name} — ${rawSchool.campusName}`
+                    : rawSchool.name,
+                campusName: rawSchool.campusName || null,
+                groupId: rawSchool.groupId || null,
+                subdomain: rawSchool.group?.subdomain || rawSchool.subdomain,
+                logoUrl: rawSchool.logoUrl || rawSchool.group?.logoUrl || null,
+                themePrimary: rawSchool.themePrimary || rawSchool.group?.themePrimary || null,
+                themeSecondary: rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
+            }
             : null;
+
+        const [hydratedStudents, hydratedCommentCategories] = await Promise.all([
+            hydrateStudentsPassportPhotos(students, schoolId),
+            hydrateCommentCategoriesSignatures(commentCategories, schoolId),
+        ]);
 
         return portalJson({
             teacher: {
@@ -414,7 +423,7 @@ export async function GET(req: Request) {
             activeClassTeacher,
             classes,
             subjects: allClassSubjects,
-            students,
+            students: hydratedStudents,
             mockExams,
             scores,
             scoreSubmissions,
@@ -425,7 +434,7 @@ export async function GET(req: Request) {
             termlyReportSubmissions,
             gradingSystems,
             reportSettings,
-            commentCategories,
+            commentCategories: hydratedCommentCategories,
             lookups: {
                 clubs,
                 prefectPositions,

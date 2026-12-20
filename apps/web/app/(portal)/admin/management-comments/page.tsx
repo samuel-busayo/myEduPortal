@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma as db } from "@/lib/db";
 import { ManagementCommentsSection } from "./management-comments-section";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateCommentCategoriesSignatures } from "@/lib/private-asset-urls";
 
 export default async function ManagementCommentsPage() {
     const session = await getServerSession(authOptions);
@@ -58,6 +59,8 @@ export default async function ManagementCommentsPage() {
         )
     ).size;
     const principalCommentsEnabled = reportSettings?.principalComments !== false;
+
+    const hydratedCategories = await hydrateCommentCategoriesSignatures(categories, schoolId);
 
     return (
         <div className="min-h-screen bg-slate-50/70">
@@ -160,7 +163,7 @@ export default async function ManagementCommentsPage() {
                 </div>
 
                 <ManagementCommentsSection
-                    initialCategories={categories}
+                    initialCategories={hydratedCategories}
                     principalCommentsEnabled={principalCommentsEnabled}
                 />
             </div>

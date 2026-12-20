@@ -2,6 +2,7 @@ import { prisma as db } from "@/lib/db";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
+import { hydrateCommentCategoriesSignatures } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 import {
@@ -101,7 +102,9 @@ export async function GET(req: Request) {
                     },
                     orderBy: { createdAt: "asc" },
                 });
-                return portalJson({ categories });
+                return portalJson({
+                    categories: await hydrateCommentCategoriesSignatures(categories, schoolId),
+                });
             }
 
             case "expiry":

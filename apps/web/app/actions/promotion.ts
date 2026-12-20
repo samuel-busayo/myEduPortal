@@ -4,6 +4,7 @@ import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 async function authenticateAdmin() {
     const session = await getServerSession(authOptions);
@@ -64,7 +65,11 @@ export async function getPromotionData(sessionId: string) {
             belowThreshold: avg !== null ? avg < threshold : null,
         };
     });
-    return { students: enriched, allClasses, threshold };
+    return {
+        students: await hydrateStudentsPassportPhotos(enriched, schoolId),
+        allClasses,
+        threshold,
+    };
 }
 
 /** Process items in chunks to avoid overwhelming the DB connection pool */

@@ -67,13 +67,26 @@ export async function classTeacherUpdateStudent(studentProfileId: string, formDa
             return { error: "Required fields are missing" };
         }
 
-        // Server-side photo validation if provided
+        // Server-side photo validation if provided (store privately rather than raw DB base64)
+        let uploadedPhotoUrl: string | undefined;
         if (passportPhoto && passportPhoto.startsWith("data:image/")) {
             const base64Data = passportPhoto.split(",")[1] || "";
+            const header = passportPhoto.split(",")[0] || "";
+            const mimeType = header.split(":")[1]?.split(";")[0] || "image/png";
             const sizeInBytes = Math.ceil(base64Data.length * 0.75);
             if (sizeInBytes > 2 * 1024 * 1024) {
                 return { error: "Image file is too large (Max 2MB)." };
             }
+            const { storeFileAsset } = await import("@/lib/file-asset-storage");
+            const stored = await storeFileAsset({
+                buffer: Buffer.from(base64Data, "base64"),
+                fileName: `${studentProfileId}-${Date.now()}.${mimeType.split("/")[1] || "png"}`,
+                mimeType,
+                schoolFolder: classAssignment.class.schoolId,
+                subFolder: "passports",
+                schoolId: classAssignment.class.schoolId,
+            });
+            uploadedPhotoUrl = stored.fileUrl;
         }
 
         await (db as any).studentProfile.update({
@@ -89,7 +102,7 @@ export async function classTeacherUpdateStudent(studentProfileId: string, formDa
                 parentEmail: parentEmail || null,
                 parentAddress: parentAddress || null,
                 address: address || null,
-                ...(passportPhoto ? { passportPhoto } : {}),
+                ...(uploadedPhotoUrl ? { passportPhoto: uploadedPhotoUrl } : {}),
             },
         });
 
@@ -142,25 +155,37 @@ export async function classTeacherUpdateStudentPhoto(studentProfileId: string, b
         }
 
         const { supabase } = await import("@/lib/supabase");
-        const buffer = Buffer.from(base64Data, 'base64');
-        const fileName = `${studentProfileId}-${Date.now()}.${mimeType.split('/')[1] || 'png'}`;
+        const { storeFileAsset } = await import("@/lib/file-asset-storage");
+        const { toPrivateStorageReference } = await import("@/lib/private-asset-urls");
+        const buffer = Buffer.from(base64Data, "base64");
+        const ext = mimeType.split("/")[1]?.replace(/[^a-zA-Z0-9]/g, "") || "png";
+        const storagePath = `${classAssignment.class.schoolId}/${studentProfileId}/${studentProfileId}-${Date.now()}.${ext}`;
 
-        const { data, error } = await supabase.storage
-            .from('student-passports')
-            .upload(fileName, buffer, {
+        const { error } = await supabase.storage
+            .from("student-passports")
+            .upload(storagePath, buffer, {
                 contentType: mimeType,
-                upsert: true
+                upsert: true,
             });
 
-        if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-
-        const { data: { publicUrl } } = supabase.storage
-            .from('student-passports')
-            .getPublicUrl(fileName);
+        let nextPassportUrl: string;
+        if (error) {
+            const stored = await storeFileAsset({
+                buffer,
+                fileName: `${studentProfileId}-${Date.now()}.${ext}`,
+                mimeType,
+                schoolFolder: classAssignment.class.schoolId,
+                subFolder: "passports",
+                schoolId: classAssignment.class.schoolId,
+            });
+            nextPassportUrl = stored.fileUrl;
+        } else {
+            nextPassportUrl = toPrivateStorageReference("student-passports", storagePath);
+        }
 
         await (db as any).studentProfile.update({
             where: { id: studentProfileId },
-            data: { passportPhoto: publicUrl },
+            data: { passportPhoto: nextPassportUrl },
         });
 
         revalidatePath("/class/students");

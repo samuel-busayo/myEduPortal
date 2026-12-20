@@ -3,6 +3,12 @@ import { existsSync } from "fs";
 import path from "path";
 import { prisma as db } from "@/lib/db";
 import { isProd, uploadENote, deleteENote } from "@/lib/enotes-storage";
+import {
+    extractStoredAssetIdFromUrl,
+    isSafeAssetExternalUrl,
+    parseSupabaseStorageRef,
+} from "@/lib/private-asset-urls";
+import { supabase } from "@/lib/supabase";
 
 export const SERVER_DIRECT_UPLOAD_MAX_BYTES = 4 * 1024 * 1024; // Safe under Vercel 4.5MB serverless body limit
 
@@ -15,12 +21,18 @@ function resolveWebBaseDir(): string {
         : path.join(process.cwd(), "apps", "web");
 }
 
+function inferSchoolIdFromFolder(schoolFolder: string, explicitSchoolId?: string | null): string | null {
+    if (explicitSchoolId) return explicitSchoolId;
+    const clean = (schoolFolder || "").trim();
+    if (!clean || clean.startsWith("director-")) return null;
+    return /^[a-zA-Z0-9_-]{6,64}$/.test(clean) ? clean : null;
+}
+
 /**
- * Stores an uploaded document/attachment reliably:
+ * Stores an uploaded document/attachment reliably and privately:
  * - Development: local `public/uploads/...` via `uploadENote`
- * - Production: Vercel Blob (when `BLOB_READ_WRITE_TOKEN` is configured), otherwise
- *   PostgreSQL `StoredAsset` (`/api/assets/files/[id]`) so files remain previewable and
- *   downloadable even when third-party object storage egress quota is exceeded.
+ * - Production: private PostgreSQL `StoredAsset` (`/api/assets/files/[id]`) gated by auth/signed tokens,
+ *   keeping sensitive school files off unauthenticated public CDN stores.
  */
 export async function storeFileAsset(params: {
     buffer: Buffer;
@@ -28,6 +40,7 @@ export async function storeFileAsset(params: {
     mimeType: string;
     schoolFolder: string;
     subFolder: string;
+    schoolId?: string | null;
 }): Promise<{ fileUrl: string }> {
     const cleanName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, "_") || "document.bin";
     const mimeType = params.mimeType || "application/octet-stream";
@@ -38,25 +51,10 @@ export async function storeFileAsset(params: {
         return { fileUrl: uploaded.fileUrl };
     }
 
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-        try {
-            const { put } = await import("@vercel/blob");
-            const key = `portal-files/${params.schoolFolder}/${params.subFolder}/${Date.now()}-${cleanName}`;
-            const blob = await put(key, params.buffer, {
-                access: "public",
-                contentType: mimeType,
-                addRandomSuffix: true,
-            });
-            if (blob?.url) {
-                return { fileUrl: blob.url };
-            }
-        } catch (err) {
-            console.warn("[storeFileAsset] Vercel Blob upload failed, falling back to StoredAsset:", err);
-        }
-    }
-
     const asset = await db.storedAsset.create({
         data: {
+            schoolId: inferSchoolIdFromFolder(params.schoolFolder, params.schoolId),
+            assetScope: "PRIVATE",
             mimeType,
             data: new Uint8Array(params.buffer),
             size: params.buffer.byteLength,
@@ -73,11 +71,9 @@ export async function storeFileAsset(params: {
 export async function deleteStoredFileAsset(fileUrl: string | null | undefined): Promise<void> {
     if (!fileUrl) return;
 
-    if (fileUrl.startsWith("/api/assets/files/") || fileUrl.startsWith("/api/assets/logos/")) {
-        const id = fileUrl.split("/").pop()?.split("?")[0]?.trim();
-        if (id && /^[a-zA-Z0-9_-]{6,64}$/.test(id)) {
-            await db.storedAsset.delete({ where: { id } }).catch(() => {});
-        }
+    const storedRef = extractStoredAssetIdFromUrl(fileUrl);
+    if (storedRef) {
+        await db.storedAsset.delete({ where: { id: storedRef.id } }).catch(() => {});
         return;
     }
 
@@ -102,8 +98,8 @@ export type ResolvedFilePayload =
     | { ok: false; status: number; error: string };
 
 /**
- * Reads an attachment or E-Note directly from PostgreSQL (`StoredAsset`), local disk (`/uploads/...`),
- * or remote storage URL (`https://...`) without redundant loopback HTTP calls.
+ * Reads an attachment or E-Note directly from PostgreSQL (`StoredAsset`), private Supabase Storage,
+ * local disk (`/uploads/...`), or allowlisted remote storage URL (`https://...`).
  */
 export async function resolveStoredFilePayload(
     fileUrl: string,
@@ -114,13 +110,10 @@ export async function resolveStoredFilePayload(
         return { ok: false, status: 404, error: "File URL is missing" };
     }
 
-    if (fileUrl.startsWith("/api/assets/files/") || fileUrl.startsWith("/api/assets/logos/")) {
-        const cleanId = fileUrl.split("/").pop()?.split("?")[0]?.trim() || "";
-        if (!cleanId || !/^[a-zA-Z0-9_-]{6,64}$/.test(cleanId)) {
-            return { ok: false, status: 400, error: "Invalid stored asset identifier" };
-        }
+    const storedRef = extractStoredAssetIdFromUrl(fileUrl);
+    if (storedRef) {
         const asset = await db.storedAsset.findUnique({
-            where: { id: cleanId },
+            where: { id: storedRef.id },
             select: { data: true, mimeType: true, size: true },
         });
         if (!asset?.data) {
@@ -132,6 +125,42 @@ export async function resolveStoredFilePayload(
             data: bytes,
             contentType: asset.mimeType || fallbackMimeType || "application/octet-stream",
             size: asset.size || bytes.byteLength,
+        };
+    }
+
+    const storageLoc = parseSupabaseStorageRef(fileUrl);
+    if (
+        storageLoc &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL &&
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+        const { data, error } = await supabase.storage
+            .from(storageLoc.bucket)
+            .download(storageLoc.storagePath);
+        if (error || !data) {
+            const errMsg = String(error?.message || "");
+            if (errMsg.includes("exceed_egress_quota") || errMsg.includes("402")) {
+                return {
+                    ok: false,
+                    status: 502,
+                    error: "External file storage quota temporarily exceeded. Please ask your administrator to re-upload this document.",
+                };
+            }
+            return {
+                ok: false,
+                status: 502,
+                error: "Failed to fetch file from remote storage",
+            };
+        }
+        const bytes = new Uint8Array(await data.arrayBuffer());
+        return {
+            ok: true,
+            data: bytes,
+            contentType:
+                data.type && data.type !== "application/octet-stream"
+                    ? data.type
+                    : fallbackMimeType || "application/octet-stream",
+            size: bytes.byteLength,
         };
     }
 
@@ -166,8 +195,12 @@ export async function resolveStoredFilePayload(
 
     const fetchUrl =
         fileUrl.startsWith("/") && originFallbackUrl
-            ? `${originFallbackUrl}${fileUrl}`
+            ? `${originFallbackUrl.replace(/\/+$/, "")}${fileUrl}`
             : fileUrl;
+
+    if (!isSafeAssetExternalUrl(fetchUrl, originFallbackUrl)) {
+        return { ok: false, status: 400, error: "Disallowed or unsafe external asset URL" };
+    }
 
     try {
         const res = await fetch(fetchUrl, { cache: "no-store" });

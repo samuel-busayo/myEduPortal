@@ -327,6 +327,10 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/login",
   },
-  secret: process.env.NEXTAUTH_SECRET || "fallback_secret_for_local_dev_12345",
+  secret:
+    process.env.NEXTAUTH_SECRET?.trim() ||
+    (process.env.NODE_ENV !== "production"
+      ? "schmgt-dev-only-insecure-nextauth-secret-do-not-use-in-prod"
+      : undefined),
 };
 

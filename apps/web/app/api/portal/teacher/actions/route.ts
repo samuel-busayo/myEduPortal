@@ -4,6 +4,7 @@ import { storeFileAsset } from "@/lib/file-asset-storage";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -180,7 +181,13 @@ export async function POST(req: Request) {
                     },
                 });
 
-                return portalJson({ success: true, student: updated });
+                const signedPhoto = await resolveProtectedMediaUrl(updated.passportPhoto, {
+                    schoolId,
+                });
+                return portalJson({
+                    success: true,
+                    student: { ...updated, passportPhoto: signedPhoto },
+                });
             }
 
             case "IMPORT_SCORES_CSV": {

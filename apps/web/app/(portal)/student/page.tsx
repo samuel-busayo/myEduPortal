@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma as db } from "@/lib/db";
 import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 import { 
     GraduationCap, 
 } from "lucide-react";
@@ -152,10 +153,17 @@ export default async function StudentDashboardPage() {
         }).catch(() => []);
     }
 
+    const hydratedStudentProfile = {
+        ...studentProfile,
+        passportPhoto: await resolveProtectedMediaUrl(studentProfile.passportPhoto, {
+            schoolId: userSnapshot.schoolId,
+        }),
+    };
+
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
             <StudentDashboardClient 
-                student={studentProfile}
+                student={hydratedStudentProfile}
                 activeSession={activeSession}
                 activeTerm={activeTerm}
                 reports={publishedReports}

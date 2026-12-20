@@ -176,7 +176,10 @@ export function UnifiedShellLayout({
     };
 
     const showMustChangeBanner =
-        Boolean((session.user as any)?.mustChangePassword) && !clearedTempPw && !mustChangeDismissed;
+        String(session.user.role || "").toUpperCase() !== "STUDENT" &&
+        Boolean((session.user as any)?.mustChangePassword) &&
+        !clearedTempPw &&
+        !mustChangeDismissed;
 
     const failedCount = syncSnapshot?.failedCount ?? 0;
     const isAnySyncActive = Boolean(
@@ -442,10 +445,10 @@ export function UnifiedShellLayout({
                                 !isOnline
                                     ? "Offline mode active — click to view local queue & vault"
                                     : failedCount > 0
-                                      ? `${failedCount} sync conflict(s) need attention — click to inspect`
-                                      : pendingCount > 0
-                                        ? `${pendingCount} queued change(s) — click to inspect or sync`
-                                        : "All sections synced locally — click for sync activity"
+                                        ? `${failedCount} sync conflict(s) need attention — click to inspect`
+                                        : pendingCount > 0
+                                            ? `${pendingCount} queued change(s) — click to inspect or sync`
+                                            : "All sections synced locally — click for sync activity"
                             }
                             className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 ${!isOnline
                                 ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
@@ -471,14 +474,14 @@ export function UnifiedShellLayout({
                                         ? `Offline (${pendingCount})`
                                         : "Offline"
                                     : failedCount > 0
-                                      ? `${failedCount} Conflict${failedCount === 1 ? "" : "s"}`
-                                      : isAnySyncActive
-                                        ? bgSyncState?.isPrewarming
-                                            ? "Pre-warming..."
-                                            : "Syncing..."
-                                        : pendingCount > 0
-                                          ? `${pendingCount} Queued`
-                                          : "Synced"}
+                                        ? `${failedCount} Conflict${failedCount === 1 ? "" : "s"}`
+                                        : isAnySyncActive
+                                            ? bgSyncState?.isPrewarming
+                                                ? "Pre-warming..."
+                                                : "Syncing..."
+                                            : pendingCount > 0
+                                                ? `${pendingCount} Queued`
+                                                : "Synced"}
                             </span>
                         </button>
 

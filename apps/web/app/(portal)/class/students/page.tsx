@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ClassRosterClient, ClassRosterStudent } from "./roster-client";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,8 @@ export default async function ClassManagementPage() {
     const maleCount = students.filter((s: any) => (s.gender || "").toUpperCase() === "MALE").length;
     const femaleCount = students.filter((s: any) => (s.gender || "").toUpperCase() === "FEMALE").length;
 
-    const serializedStudents: ClassRosterStudent[] = students.map((s: any) => ({
+    const hydratedRoster = await hydrateStudentsPassportPhotos(students, user.schoolId);
+    const serializedStudents: ClassRosterStudent[] = hydratedRoster.map((s: any) => ({
         id: s.id,
         firstName: s.firstName,
         lastName: s.lastName,

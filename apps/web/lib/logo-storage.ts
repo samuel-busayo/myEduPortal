@@ -1,4 +1,10 @@
 import { prisma as db } from "@/lib/db";
+import {
+    extractStoredAssetIdFromUrl,
+    isSafeAssetExternalUrl,
+    parseSupabaseStorageRef,
+} from "@/lib/private-asset-urls";
+import { supabase } from "@/lib/supabase";
 
 const ALLOWED_IMAGE_MIME = new Map<string, string>([
     ["image/png", "image/png"],
@@ -35,7 +41,8 @@ function getFileExtension(filename: string): string {
  */
 export async function uploadBrandingLogoAsset(
     file: File,
-    keyPrefix = "logo"
+    keyPrefix = "logo",
+    schoolId?: string | null
 ): Promise<{ url?: string; error?: string }> {
     if (!file || typeof file.arrayBuffer !== "function") {
         return { error: "No logo file provided." };
@@ -75,6 +82,8 @@ export async function uploadBrandingLogoAsset(
 
     const asset = await db.storedAsset.create({
         data: {
+            schoolId: schoolId || null,
+            assetScope: "PUBLIC_LOGO",
             mimeType,
             data: buffer,
             size: buffer.byteLength,
@@ -87,7 +96,7 @@ export async function uploadBrandingLogoAsset(
 
 /**
  * Resolves any stored image URL into a safe base64 data URI for server-side PDF rendering,
- * returning null instead of crashing if an external URL (e.g. quota-restricted storage) fails.
+ * reading private DB assets and private Supabase objects directly while blocking SSRF vectors.
  */
 export async function resolveServerPdfImageSrc(
     rawUrl?: string | null,
@@ -98,11 +107,11 @@ export async function resolveServerPdfImageSrc(
     if (!trimmed) return null;
     if (trimmed.startsWith("data:image/")) return trimmed;
 
-    const logoAssetMatch = trimmed.match(/\/api\/assets\/logos\/([a-zA-Z0-9_-]+)/);
-    if (logoAssetMatch?.[1]) {
+    const storedRef = extractStoredAssetIdFromUrl(trimmed);
+    if (storedRef) {
         try {
             const asset = await db.storedAsset.findUnique({
-                where: { id: logoAssetMatch[1] },
+                where: { id: storedRef.id },
                 select: { data: true, mimeType: true },
             });
             if (asset?.data) {
@@ -115,6 +124,34 @@ export async function resolveServerPdfImageSrc(
         return null;
     }
 
+    const storageLoc = parseSupabaseStorageRef(trimmed);
+    if (
+        storageLoc &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL &&
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+        try {
+            const { data, error } = await supabase.storage
+                .from(storageLoc.bucket)
+                .download(storageLoc.storagePath);
+            if (!error && data) {
+                const arr = await data.arrayBuffer();
+                if (arr.byteLength > 0) {
+                    const mimeType =
+                        data.type && data.type.startsWith("image/")
+                            ? data.type
+                            : "image/png";
+                    return `data:${mimeType};base64,${Buffer.from(arr).toString("base64")}`;
+                }
+            }
+        } catch {
+            // Fall through carefully
+        }
+        if (trimmed.startsWith("storage://")) {
+            return null;
+        }
+    }
+
     let fetchUrl: string | null = null;
     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
         fetchUrl = trimmed;
@@ -122,7 +159,9 @@ export async function resolveServerPdfImageSrc(
         fetchUrl = `${originFallback.replace(/\/+$/, "")}${trimmed}`;
     }
 
-    if (!fetchUrl) return null;
+    if (!fetchUrl || !isSafeAssetExternalUrl(fetchUrl, originFallback)) {
+        return null;
+    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4500);

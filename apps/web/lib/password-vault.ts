@@ -1,13 +1,10 @@
 import crypto from "crypto";
+import { getPasswordVaultSecret } from "@/lib/env-secrets";
 
 const ALGORITHM = "aes-256-gcm";
 
 function getVaultKey(): Buffer {
-    const secret =
-        process.env.PASSWORD_VAULT_SECRET ||
-        process.env.NEXTAUTH_SECRET ||
-        "schmgt-director-password-vault-key-v2";
-    return crypto.createHash("sha256").update(secret).digest();
+    return crypto.createHash("sha256").update(getPasswordVaultSecret()).digest();
 }
 
 /**

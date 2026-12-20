@@ -1,5 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
+import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
+import { getCorsHeadersForOrigin, isAllowedPortalOrigin } from "@/lib/portal-cors";
 
 // All known root domains. The env var takes highest priority.
 const BASE_DOMAINS = [
@@ -13,28 +15,53 @@ const BASE_DOMAINS = [
 ].filter(Boolean) as string[];
 
 function extractSubdomain(hostname: string): string {
-  // Iterate through our known base domains
   for (const domain of BASE_DOMAINS) {
-    // e.g. hostname = "patriotic.schmgtportal.vercel.app", domain = "schmgtportal.vercel.app"
     if (
       hostname !== domain &&
       hostname !== `www.${domain}` &&
       hostname.endsWith(`.${domain}`)
     ) {
-      return hostname.slice(0, hostname.length - domain.length - 1); // strip ".domain"
+      return hostname.slice(0, hostname.length - domain.length - 1);
     }
   }
   return "";
 }
 
 function isRootHostname(hostname: string): boolean {
-  return BASE_DOMAINS.some(d => hostname === d || hostname === `www.${d}`);
+  return BASE_DOMAINS.some((d) => hostname === d || hostname === `www.${d}`);
 }
 
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const path = url.pathname;
   const hostname = req.headers.get("host") || "";
+
+  // Enforce strict CORS origin allowlisting uniformly across /api/* routes
+  if (path.startsWith("/api/")) {
+    const origin = req.headers.get("origin");
+    if (req.method === "OPTIONS") {
+      if (origin && !isAllowedPortalOrigin(origin)) {
+        return new NextResponse(null, { status: 403, headers: { Vary: "Origin" } });
+      }
+      return new NextResponse(null, {
+        status: 204,
+        headers: getCorsHeadersForOrigin(origin),
+      });
+    }
+
+    const res = NextResponse.next();
+    if (origin) {
+      if (isAllowedPortalOrigin(origin)) {
+        res.headers.set("Access-Control-Allow-Origin", origin);
+        res.headers.set("Access-Control-Allow-Credentials", "true");
+      } else {
+        res.headers.delete("Access-Control-Allow-Origin");
+        res.headers.delete("Access-Control-Allow-Credentials");
+      }
+      res.headers.set("Vary", "Origin");
+    }
+    return res;
+  }
 
   const subdomain = extractSubdomain(hostname);
   const onRootDomain = isRootHostname(hostname);
@@ -44,37 +71,35 @@ export async function proxy(req: NextRequest) {
   if (subdomain) {
     requestHeaders.set("x-subdomain", subdomain);
 
-    // Auto-redirect subdomain root "/" → "/login"
+    // Auto-redirect subdomain root "/" -> "/login"
     if (path === "/" || path === "") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
   }
 
+  // Retired mock /super/login UI redirects cleanly to real Control Room NextAuth gate
+  if (path === "/super/login" || path.startsWith("/super/login/")) {
+    return NextResponse.redirect(new URL("/control-room", req.url));
+  }
+
   // ── Root domain routing ──────────────────────────────────────────────────
-  // /control-room and /register only live on the root domain.
-  // Pass them through so Next.js can render them and apply auth checks below.
   if (onRootDomain) {
     // Block /login on root domain — login only exists on school subdomains
     if ((path === "/login" || path.startsWith("/login/")) && path !== "/login/callback") {
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    // Public root-domain pages — always allow
-    if (
-      path === "/" ||
-      path.startsWith("/super")
-    ) {
+    if (path === "/") {
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
-    // Protected root-domain pages — auth gate, then allow Next.js to render
-    if (path.startsWith("/control-room")) {
+    // Protected root-domain admin/super routes
+    if (path.startsWith("/control-room") || path.startsWith("/super")) {
       const token = await getToken({
         req,
-        secret: process.env.NEXTAUTH_SECRET || "fallback_secret_for_local_dev_12345",
+        secret: getRequiredNextAuthSecret(),
       });
 
-      // Already-authenticated SuperAdmin hitting /control-room skips login screen immediately
       if (path === "/control-room") {
         if (token?.role === "SUPERADMIN") {
           return NextResponse.redirect(new URL("/control-room/dashboard", req.url));
@@ -85,11 +110,9 @@ export async function proxy(req: NextRequest) {
       if (!token || token.role !== "SUPERADMIN") {
         return NextResponse.redirect(new URL("/control-room", req.url));
       }
-      // Authenticated superadmin — let it through
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
-    // All other root-domain paths (marketing pages, login, etc.) — pass through
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
@@ -98,16 +121,21 @@ export async function proxy(req: NextRequest) {
     path.startsWith("/director") ||
     path.startsWith("/admin") ||
     path.startsWith("/teacher") ||
+    path.startsWith("/class") ||
     path.startsWith("/student") ||
-    path.startsWith("/parent/dashboard");
+    path.startsWith("/parent/dashboard") ||
+    path.startsWith("/super");
 
   if (isProtectedPath) {
     const token = await getToken({
       req,
-      secret: process.env.NEXTAUTH_SECRET || "fallback_secret_for_local_dev_12345",
+      secret: getRequiredNextAuthSecret(),
     });
 
     if (!token) {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    if (path.startsWith("/super") && token.role !== "SUPERADMIN") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
     if (path.startsWith("/director") && token.role !== "DIRECTOR" && token.role !== "SUPERADMIN") {
@@ -117,6 +145,9 @@ export async function proxy(req: NextRequest) {
       return NextResponse.redirect(new URL("/login", req.url));
     }
     if (path.startsWith("/teacher") && token.role !== "TEACHER" && token.role !== "SUPERADMIN") {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    if (path.startsWith("/class") && token.role !== "TEACHER" && token.role !== "SUPERADMIN") {
       return NextResponse.redirect(new URL("/login", req.url));
     }
     if (path.startsWith("/student") && token.role !== "STUDENT" && token.role !== "SUPERADMIN") {
@@ -131,5 +162,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)" ],
+  matcher: ["/api/:path*", "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

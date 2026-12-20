@@ -1,23 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import {
+    authenticateCbtStudentRequest,
+    signLocalCbtUploadSignature,
+} from "@/lib/cbt-api-auth";
 import {
     createSignedCbtAttachmentUpload,
     MAX_CBT_ATTACHMENT_BYTES,
 } from "@/lib/cbt-storage";
 import { SERVER_DIRECT_UPLOAD_MAX_BYTES } from "@/lib/file-asset-storage";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import {
     presignBatchWithFailover,
     reportAndSanitizeStorageFailure,
 } from "@/lib/storage-alerts";
 
-const CORS_HEADERS = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-    return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(req: NextRequest) {
+    return portalOptionsResponse(req);
 }
 
 export async function POST(req: NextRequest) {
@@ -32,9 +31,10 @@ export async function POST(req: NextRequest) {
         const { examId, studentId, fileName, fileSize, supportsBlobFailover } = body || {};
 
         if (!examId || !studentId || !fileName) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "examId, studentId, and fileName are required." },
-                { status: 400, headers: CORS_HEADERS }
+                { status: 400 },
+                req
             );
         }
 
@@ -43,16 +43,22 @@ export async function POST(req: NextRequest) {
         fileNameStr = String(fileName);
         fileSizeNum = typeof fileSize === "number" ? fileSize : null;
 
+        const auth = await authenticateCbtStudentRequest(req, studentIdStr);
+        if (!auth.ok) {
+            return portalJson({ error: auth.error }, { status: auth.status }, req);
+        }
+
         if (fileSizeNum !== null && fileSizeNum > MAX_CBT_ATTACHMENT_BYTES) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "Attachment exceeds maximum allowed size." },
-                { status: 400, headers: CORS_HEADERS }
+                { status: 400 },
+                req
             );
         }
 
         const [student, exam] = await Promise.all([
             prisma.studentProfile.findUnique({
-                where: { id: studentIdStr },
+                where: { id: auth.studentId },
                 select: { id: true, schoolId: true, userId: true },
             }),
             prisma.exam.findUnique({
@@ -61,10 +67,11 @@ export async function POST(req: NextRequest) {
             }),
         ]);
 
-        if (!student || !exam || student.schoolId !== exam.schoolId) {
-            return NextResponse.json(
+        if (!student || !exam || student.schoolId !== exam.schoolId || student.schoolId !== auth.schoolId) {
+            return portalJson(
                 { error: "Invalid exam or student scope." },
-                { status: 403, headers: CORS_HEADERS }
+                { status: 403 },
+                req
             );
         }
 
@@ -76,17 +83,25 @@ export async function POST(req: NextRequest) {
 
         // Prefer direct server fallback for <= 4 MB files to avoid cloud storage egress
         if (fileSizeNum !== null && fileSizeNum > 0 && fileSizeNum <= SERVER_DIRECT_UPLOAD_MAX_BYTES) {
+            const exp = Date.now() + 15 * 60 * 1000;
+            const sig = signLocalCbtUploadSignature({
+                schoolId: student.schoolId,
+                examId: exam.id,
+                fileName: fileNameStr,
+                exp,
+            });
             const localPath = `/api/cbt/attachments/local-upload?schoolId=${encodeURIComponent(
                 student.schoolId
-            )}&examId=${encodeURIComponent(exam.id)}&fileName=${encodeURIComponent(fileNameStr)}`;
-            return NextResponse.json(
+            )}&examId=${encodeURIComponent(exam.id)}&fileName=${encodeURIComponent(fileNameStr)}&exp=${exp}&sig=${encodeURIComponent(sig)}`;
+            return portalJson(
                 {
                     provider: "local",
                     storagePath: "local",
                     signedUrl: toAbsolute(localPath),
                     publicUrl: "",
                 },
-                { status: 200, headers: CORS_HEADERS }
+                { status: 200 },
+                req
             );
         }
 
@@ -114,21 +129,23 @@ export async function POST(req: NextRequest) {
         });
 
         if (!result.ok) {
-            return NextResponse.json(
+            return portalJson(
                 { error: result.error },
-                { status: result.status, headers: CORS_HEADERS }
+                { status: result.status },
+                req
             );
         }
 
         const slot = result.urls[0]!;
-        return NextResponse.json(
+        return portalJson(
             {
                 ...slot,
                 provider: result.provider,
                 signedUrl: toAbsolute(slot.signedUrl),
                 publicUrl: slot.publicUrl ?? "",
             },
-            { status: 200, headers: CORS_HEADERS }
+            { status: 200 },
+            req
         );
     } catch (error: unknown) {
         const safeMessage = await reportAndSanitizeStorageFailure({
@@ -141,10 +158,10 @@ export async function POST(req: NextRequest) {
             fileName: fileNameStr || null,
             fileSizeBytes: fileSizeNum,
         });
-        return NextResponse.json(
+        return portalJson(
             { error: safeMessage },
-            { status: 503, headers: CORS_HEADERS }
+            { status: 503 },
+            req
         );
     }
 }
-

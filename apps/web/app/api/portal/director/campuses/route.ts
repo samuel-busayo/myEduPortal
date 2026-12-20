@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { sendAdminWelcomeEmail } from "@/lib/email";
-import { encryptPassword } from "@/lib/password-vault";
+import { createOneTimePasswordSetupLink } from "@/lib/password-reset";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -64,7 +64,6 @@ export async function POST(req: Request) {
         }
 
         const hashedPassword = await bcrypt.hash(adminPassword, 12);
-        const encryptedPassword = encryptPassword(adminPassword);
         const campusSlug = `${group.subdomain}-${campusName
             .toLowerCase()
             .replace(/[^a-z0-9]/g, "")}-${Date.now().toString(36)}`;
@@ -88,7 +87,8 @@ export async function POST(req: Request) {
                     name: adminName,
                     email: adminEmail,
                     hashedPassword,
-                    encryptedPassword,
+                    encryptedPassword: null,
+                    mustChangePassword: true,
                     role: "ADMIN",
                     schoolId: school.id,
                 },
@@ -107,6 +107,7 @@ export async function POST(req: Request) {
         });
 
         try {
+            const setupLink = await createOneTimePasswordSetupLink(adminEmail);
             await sendAdminWelcomeEmail({
                 adminName,
                 adminEmail,
@@ -114,7 +115,7 @@ export async function POST(req: Request) {
                 subdomain: group.subdomain,
                 onboarderName: auth.context.user.name || "School Director",
                 onboarderRole: "Executive Directorate",
-                tempPassword: adminPassword,
+                setupLink,
             });
         } catch (emailErr) {
             console.error("[portal/director/campuses POST] email error:", emailErr);

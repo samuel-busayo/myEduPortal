@@ -215,7 +215,7 @@ export default async function ProfilePage() {
                         <span className="inline-flex items-center text-xs font-bold px-3 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200">
                             {roleDisplay}
                         </span>
-                        {mustChangePassword && (
+                        {mustChangePassword && roleKey !== "STUDENT" && (
                             <span className="inline-flex items-center text-xs font-bold px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
                                 Password Update Required
                             </span>
@@ -224,7 +224,7 @@ export default async function ProfilePage() {
                 }
             />
 
-            {mustChangePassword && !isDemo && (
+            {mustChangePassword && !isDemo && roleKey !== "STUDENT" && (
                 <div className="bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-2xl p-5">
                     <p className="text-sm md:text-base font-bold text-amber-900">
                         First-time security action required
@@ -293,12 +293,12 @@ export default async function ProfilePage() {
                             <div className="flex items-center justify-between gap-2">
                                 <span className="font-semibold text-slate-600">Security State</span>
                                 <span
-                                    className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${mustChangePassword
+                                    className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${mustChangePassword && roleKey !== "STUDENT"
                                         ? "bg-amber-50 text-amber-800 border-amber-200"
                                         : "bg-emerald-50 text-emerald-800 border-emerald-200"
                                         }`}
                                 >
-                                    {mustChangePassword ? "Reset Required" : "Verified"}
+                                    {mustChangePassword && roleKey !== "STUDENT" ? "Reset Required" : "Verified"}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between gap-2">

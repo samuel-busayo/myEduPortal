@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendTeacherWelcomeEmail, sendAdminWelcomeEmail } from "@/lib/email";
 import { encryptPassword } from "@/lib/password-vault";
+import { createOneTimePasswordSetupLink } from "@/lib/password-reset";
 import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 
 /**
@@ -206,25 +207,32 @@ export async function updateStudent(studentProfileId: string, formData: FormData
             }
 
             const { supabase } = await import("@/lib/supabase");
-            const buffer = Buffer.from(base64Data, 'base64');
-            const fileName = `${studentProfileId}-${Date.now()}.${mimeType.split('/')[1] || 'png'}`;
+            const { storeFileAsset } = await import("@/lib/file-asset-storage");
+            const { toPrivateStorageReference } = await import("@/lib/private-asset-urls");
+            const buffer = Buffer.from(base64Data, "base64");
+            const ext = mimeType.split("/")[1]?.replace(/[^a-zA-Z0-9]/g, "") || "png";
+            const storagePath = `${schoolId}/${studentProfileId}/${studentProfileId}-${Date.now()}.${ext}`;
 
-            const { data, error: uploadError } = await supabase.storage
-                .from('student-passports')
-                .upload(fileName, buffer, {
+            const { error: uploadError } = await supabase.storage
+                .from("student-passports")
+                .upload(storagePath, buffer, {
                     contentType: mimeType,
-                    upsert: true
+                    upsert: true,
                 });
 
             if (uploadError) {
-                throw new Error(`Supabase upload failed: ${uploadError.message}`);
+                const stored = await storeFileAsset({
+                    buffer,
+                    fileName: `${studentProfileId}-${Date.now()}.${ext}`,
+                    mimeType,
+                    schoolFolder: schoolId,
+                    subFolder: "passports",
+                    schoolId,
+                });
+                uploadedPhotoUrl = stored.fileUrl;
+            } else {
+                uploadedPhotoUrl = toPrivateStorageReference("student-passports", storagePath);
             }
-
-            const { data: { publicUrl } } = supabase.storage
-                .from('student-passports')
-                .getPublicUrl(fileName);
-
-            uploadedPhotoUrl = publicUrl;
         }
 
         const school = await db.school.findUnique({ where: { id: schoolId } });
@@ -522,9 +530,9 @@ export async function addTeacher(formData: FormData) {
             return { error: "This email address is already registered." };
         }
 
-        // Auto-generate temporary strong password
+        // Auto-generate temporary strong password (one-time reset link sent via email; no plaintext password mailed)
         const tempPassword = generateTempPassword();
-        const hashedPassword = await bcrypt.hash(tempPassword, 10); const encryptedPassword = encryptPassword(tempPassword);
+        const hashedPassword = await bcrypt.hash(tempPassword, 12);
 
         const fullName = `${firstName} ${lastName}`;
 
@@ -534,7 +542,7 @@ export async function addTeacher(formData: FormData) {
                     name: fullName,
                     email,
                     hashedPassword,
-                    encryptedPassword,
+                    encryptedPassword: null,
                     role: "TEACHER",
                     schoolId,
                     mustChangePassword: true
@@ -559,22 +567,21 @@ export async function addTeacher(formData: FormData) {
 
         revalidatePath("/admin/teachers");
 
-        // Fire welcome email with temp password (blocking to ensure it sends on Vercel)
+        // Fire welcome email with one-time activation link (no plaintext password in email)
         if (school) {
-            const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
             const subdomain = school.subdomain;
+            const setupLink = await createOneTimePasswordSetupLink(email);
             await sendTeacherWelcomeEmail({
                 teacherName: `${firstName} ${lastName}`,
                 teacherEmail: email,
                 schoolName: school.name,
                 subdomain,
-                tempPassword,
+                setupLink,
             });
         }
 
         return {
             success: true,
-            tempPassword,
             teacherProfileId: result.teacherProfileId
         };
 
@@ -873,7 +880,7 @@ export async function createAdmin(formData: FormData) {
 
         const isMultiCampus = Boolean(school.groupId);
         const tempPassword = generateTempPassword();
-        const hashedPassword = await bcrypt.hash(tempPassword, 10); const encryptedPassword = encryptPassword(tempPassword);
+        const hashedPassword = await bcrypt.hash(tempPassword, 12);
 
         await db.$transaction(async (tx: any) => {
             const newUser = await tx.user.create({
@@ -881,7 +888,7 @@ export async function createAdmin(formData: FormData) {
                     name,
                     email,
                     hashedPassword,
-                    encryptedPassword,
+                    encryptedPassword: null,
                     role: "ADMIN",
                     schoolId,
                     mustChangePassword: true
@@ -898,7 +905,9 @@ export async function createAdmin(formData: FormData) {
             });
         });
 
-        // Fire admin welcome email
+        const setupLink = await createOneTimePasswordSetupLink(email);
+
+        // Fire admin welcome email with one-time activation link (no vault or emailed password)
         await sendAdminWelcomeEmail({
             adminName: name,
             adminEmail: email,
@@ -906,14 +915,13 @@ export async function createAdmin(formData: FormData) {
             subdomain: school.subdomain,
             onboarderName,
             onboarderRole,
-            tempPassword
+            setupLink
         });
 
         revalidatePath("/admin/administrators");
 
         return {
-            success: true,
-            tempPassword
+            success: true
         };
 
     } catch (e: any) {

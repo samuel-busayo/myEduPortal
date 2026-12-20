@@ -10,15 +10,6 @@ import { updateUserProfile } from "@/app/actions/user";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
-const ADMIN_ROLE_PRESETS = [
-    "Principal",
-    "Vice Principal",
-    "Registrar",
-    "Bursar",
-    "Exam Officer",
-    "Proprietor",
-];
-
 export function ProfileForm({
     initialData,
     isDemo = false,
@@ -42,7 +33,8 @@ export function ProfileForm({
         confirmPassword: "",
     });
 
-    const isStaff = initialData.role === "ADMIN" || initialData.role === "TEACHER";
+    const isStaff = initialData.role === "ADMIN" || initialData.role === "TEACHER" || initialData.role === "DIRECTOR" || initialData.role === "SUPERADMIN";
+    const isStudent = initialData.role === "STUDENT";
 
     const passwordChecks = useMemo(() => {
         const pwd = formData.password;
@@ -80,7 +72,7 @@ export function ProfileForm({
             return;
         }
 
-        if (formData.password) {
+        if (formData.password && !isStudent) {
             if (isDemo) {
                 setStatus({ type: "error", message: "Password changes are disabled in demo mode." });
                 return;
@@ -112,8 +104,7 @@ export function ProfileForm({
         const res = await updateUserProfile({
             name: formData.name,
             email: formData.email,
-            roleTitle: formData.roleTitle,
-            password: formData.password,
+            password: isStudent ? "" : formData.password,
         });
 
         if (res.error) {
@@ -189,39 +180,19 @@ export function ProfileForm({
                     </div>
 
                     {initialData.role === "ADMIN" && (
-                        <div className="space-y-2.5 pt-1">
+                        <div className="space-y-1.5 pt-1">
                             <Label className="text-sm font-bold text-slate-800">
                                 Administrative Designation
                             </Label>
                             <Input
-                                name="roleTitle"
-                                value={formData.roleTitle}
-                                onChange={handleChange}
-                                className="h-11 rounded-xl bg-white border-slate-300 text-sm font-bold text-slate-900 focus:border-primary"
-                                placeholder="e.g. Principal, Vice Principal, Registrar"
+                                value={formData.roleTitle || "Campus Administrator"}
+                                readOnly
+                                disabled
+                                className="h-11 rounded-xl bg-slate-100 border-slate-300 text-sm font-bold text-slate-700 cursor-not-allowed"
                             />
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <span className="text-xs font-bold text-slate-700 mr-1">
-                                    Quick select:
-                                </span>
-                                {ADMIN_ROLE_PRESETS.map((preset) => (
-                                    <button
-                                        key={preset}
-                                        type="button"
-                                        onClick={() =>
-                                            setFormData((prev) => ({ ...prev, roleTitle: preset }))
-                                        }
-                                        className={cn(
-                                            "text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors",
-                                            formData.roleTitle === preset
-                                                ? "bg-primary text-white border-primary shadow-sm"
-                                                : "bg-primary/[0.05] text-primary border-primary/20 hover:bg-primary/10"
-                                        )}
-                                    >
-                                        {preset}
-                                    </button>
-                                ))}
-                            </div>
+                            <p className="text-xs text-slate-500">
+                                Managed by your School Director / Institutional Administrator.
+                            </p>
                         </div>
                     )}
                 </div>
@@ -235,7 +206,9 @@ export function ProfileForm({
                             Password &amp; Security
                         </h2>
                         <p className="text-sm text-slate-700 font-medium mt-1">
-                            Leave password fields blank if you do not wish to change your current password.
+                            {isStudent
+                                ? "Student login credentials are managed centrally by your school administrator."
+                                : "Leave password fields blank if you do not wish to change your current password."}
                         </p>
                     </div>
                     {isStaff && !isDemo && (
@@ -246,7 +219,16 @@ export function ProfileForm({
                 </div>
 
                 <div className="p-6">
-                    {isDemo ? (
+                    {isStudent ? (
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+                            <p className="text-xs sm:text-sm font-bold uppercase tracking-wider">
+                                Student Password Changes Disabled
+                            </p>
+                            <p className="text-sm text-slate-600 font-medium mt-1">
+                                For your account protection, students cannot self-change their default login PIN. Contact your school administrator or ICT officer for assistance.
+                            </p>
+                        </div>
+                    ) : isDemo ? (
                         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
                             <p className="text-xs sm:text-sm font-bold uppercase tracking-wider">
                                 Demo Account — Password Locked

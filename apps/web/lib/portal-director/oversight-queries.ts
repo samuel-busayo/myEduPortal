@@ -51,12 +51,19 @@ export async function resolveStaffPassword(
     user: {
         id: string;
         name: string;
+        role?: string | null;
         hashedPassword?: string | null;
         encryptedPassword?: string | null;
     },
     firstNameHint?: string | null,
     lastNameHint?: string | null
 ): Promise<{ password: string | null; isLegacyPassword: boolean }> {
+    const roleUpper = String(user.role || "").toUpperCase();
+    // Policy: Admins, Directors, and SuperAdmins never retain vault-encrypted passwords
+    if (["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(roleUpper)) {
+        return { password: null, isLegacyPassword: false };
+    }
+
     const decrypted = decryptPassword(user.encryptedPassword);
     if (decrypted) {
         return { password: decrypted, isLegacyPassword: false };
@@ -348,15 +355,18 @@ export async function updateDirectorStaffPassword(data: {
         return { ok: false, error: "Password must be at least 6 characters long.", status: 400 };
     }
 
-    const hashedPassword = await bcrypt.hash(rawPassword, 10);
-    const encryptedPassword = encryptPassword(rawPassword);
+    const hashedPassword = await bcrypt.hash(rawPassword, 12);
+    const isAdminOrExec = ["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(
+        String(targetUser.role || "").toUpperCase()
+    );
+    const encryptedPassword = isAdminOrExec ? null : encryptPassword(rawPassword);
 
     await (db.user as any).update({
         where: { id: targetUser.id },
         data: {
             hashedPassword,
             encryptedPassword,
-            mustChangePassword: Boolean(data.requireChangeOnLogin),
+            mustChangePassword: isAdminOrExec ? true : Boolean(data.requireChangeOnLogin),
         },
     });
 

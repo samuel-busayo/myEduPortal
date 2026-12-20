@@ -3,21 +3,16 @@ import { createSignedENotePath, isProd } from "@/lib/enotes-storage";
 import { MAX_ANNOUNCEMENT_FILE_BYTES } from "@/lib/announcements";
 import { SERVER_DIRECT_UPLOAD_MAX_BYTES } from "@/lib/file-asset-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { requireCampusPortalAuth } from "@/lib/portal-token";
 import {
   presignBatchWithFailover,
 } from "@/lib/storage-alerts";
 
-export async function OPTIONS() {
-  return portalOptionsResponse();
+export async function OPTIONS(req: NextRequest) {
+  return portalOptionsResponse(req);
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await authenticatePortalApiRequest(req, ["ADMIN", "DIRECTOR", "SUPERADMIN"]);
-  if (!auth.ok) {
-    return portalJson({ error: auth.error }, { status: auth.status });
-  }
-
   let body: {
     fileName?: string;
     fileSize?: number;
@@ -27,13 +22,19 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return portalJson({ error: "Invalid JSON body" }, { status: 400 });
+    return portalJson({ error: "Invalid JSON body" }, { status: 400 }, req);
   }
 
-  const schoolId = body.campusId || auth.context.activeSchoolId || auth.context.user.schoolId;
-  if (!schoolId) {
-    return portalJson({ error: "Campus school context required" }, { status: 403 });
+  const auth = await requireCampusPortalAuth(
+    req,
+    ["ADMIN", "DIRECTOR", "SUPERADMIN"],
+    body.campusId || undefined
+  );
+  if (!auth.ok) {
+    return auth.response;
   }
+
+  const schoolId = auth.schoolId;
 
   const { fileName, fileSize, supportsBlobFailover } = body;
   if (!fileName) {

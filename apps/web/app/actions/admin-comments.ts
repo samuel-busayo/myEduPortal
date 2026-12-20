@@ -9,6 +9,10 @@ import {
     validateCommentContent,
 } from "@/lib/management-comments";
 import { deleteStoredFileAsset, storeFileAsset } from "@/lib/file-asset-storage";
+import {
+    hydrateCommentCategoriesSignatures,
+    resolveProtectedMediaUrl,
+} from "@/lib/private-asset-urls";
 
 async function authenticateAdmin() {
     const session = await getServerSession(authOptions);
@@ -40,7 +44,10 @@ export async function getCommentCategories() {
             },
             orderBy: { createdAt: "asc" },
         });
-        return { success: true, categories };
+        return {
+            success: true,
+            categories: await hydrateCommentCategoriesSignatures(categories, schoolId),
+        };
     } catch (e: any) {
         return { error: e.message };
     }
@@ -415,7 +422,9 @@ export async function uploadSignature(categoryId: string, file: File) {
         }
 
         revalidateCommentsPages();
-        return { success: true, url: stored.fileUrl };
+        const signedUrl =
+            (await resolveProtectedMediaUrl(stored.fileUrl, { schoolId })) || stored.fileUrl;
+        return { success: true, url: signedUrl };
     } catch (e: any) {
         return { error: e.message };
     }

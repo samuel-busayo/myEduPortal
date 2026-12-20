@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendAdminWelcomeEmail } from "@/lib/email";
-import { encryptPassword, decryptPassword } from "@/lib/password-vault";
+import { decryptPassword } from "@/lib/password-vault";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 
@@ -269,9 +269,8 @@ export async function createCampus(data: {
         }
 
         const hashedPassword = await bcrypt.hash(adminPassword, 12);
-        const encryptedPassword = encryptPassword(adminPassword);
 
-        // Transactionally create Campus School + Initial Campus Admin
+        // Transactionally create Campus School + Initial Campus Admin (never vault Admin passwords)
         const campusSlug = `${group.subdomain}-${campusName.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now().toString(36)}`;
 
         const newCampus = await db.$transaction(async (tx) => {
@@ -293,7 +292,7 @@ export async function createCampus(data: {
                     name: adminName,
                     email: adminEmail,
                     hashedPassword,
-                    encryptedPassword,
+                    encryptedPassword: null,
                     role: "ADMIN",
                     schoolId: school.id
                 }

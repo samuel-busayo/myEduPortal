@@ -230,8 +230,13 @@ export async function GET(req: Request) {
             return portalJson({ error: "Report record not found for student" }, { status: 404 });
         }
 
+        const [hydratedStudentCompiled] = await (
+            await import("@/lib/private-asset-urls")
+        ).hydrateCompiledReportsMedia([studentCompiled], schoolId);
+        const safeCompiled = hydratedStudentCompiled || studentCompiled;
+
         const compiledReport = {
-            ...studentCompiled,
+            ...safeCompiled,
             school: {
                 name: reportSettings?.reportSchoolName || school?.name || "",
                 logoUrl: school?.logoUrl || null,

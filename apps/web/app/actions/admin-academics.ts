@@ -38,6 +38,12 @@ export async function createSession(name: string, startDate: Date, endDate: Date
 export async function toggleSessionStatus(id: string, isActive: boolean) {
     try {
         const { schoolId } = await authenticateAdmin();
+        const target = await (db as any).academicSession.findFirst({
+            where: { id, schoolId },
+            select: { id: true }
+        });
+        if (!target) return { error: "Academic session not found in this school." };
+
         if (isActive) {
             // Strictly enforce ONE active session
             await (db as any).academicSession.updateMany({
@@ -56,8 +62,9 @@ export async function toggleSessionStatus(id: string, isActive: boolean) {
 
 export async function deleteSession(id: string) {
     try {
-        await authenticateAdmin();
-        await (db as any).academicSession.delete({ where: { id } });
+        const { schoolId } = await authenticateAdmin();
+        const res = await (db as any).academicSession.deleteMany({ where: { id, schoolId } });
+        if (!res.count) return { error: "Academic session not found in this school." };
         updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
@@ -96,6 +103,11 @@ export async function createTerm(
 ) {
     try {
         const { schoolId } = await authenticateAdmin();
+        const validSession = await (db as any).academicSession.findFirst({
+            where: { id: sessionId, schoolId },
+            select: { id: true }
+        });
+        if (!validSession) return { error: "Academic session not found in this school." };
 
         if (subType === "BOTH") {
             await (db as any).academicTerm.createMany({
@@ -121,16 +133,16 @@ export async function createTerm(
 
 export async function toggleTermStatus(id: string, isActive: boolean) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const term = await (db as any).academicTerm.findFirst({ where: { id, schoolId } });
+        if (!term) return { error: "Academic term not found in this school." };
+
         if (isActive) {
             // Enforce: only ONE active term/sub-term per session at a time
-            const term = await (db as any).academicTerm.findUnique({ where: { id } });
-            if (term) {
-                await (db as any).academicTerm.updateMany({
-                    where: { sessionId: term.sessionId },
-                    data: { isActive: false }
-                });
-            }
+            await (db as any).academicTerm.updateMany({
+                where: { sessionId: term.sessionId, schoolId },
+                data: { isActive: false }
+            });
         }
         await (db as any).academicTerm.update({ where: { id }, data: { isActive } });
         updateTag("school-expiry");
@@ -143,8 +155,9 @@ export async function toggleTermStatus(id: string, isActive: boolean) {
 
 export async function deleteTerm(id: string) {
     try {
-        await authenticateAdmin();
-        await (db as any).academicTerm.delete({ where: { id } });
+        const { schoolId } = await authenticateAdmin();
+        const res = await (db as any).academicTerm.deleteMany({ where: { id, schoolId } });
+        if (!res.count) return { error: "Academic term not found in this school." };
         updateTag("school-expiry");
         revalidatePath("/admin/academics");
         return { success: true };
@@ -227,7 +240,9 @@ export async function deleteClass(id: string) {
 
 export async function createClassArm(name: string, classId: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const cls = await db.class.findFirst({ where: { id: classId, schoolId }, select: { id: true } });
+        if (!cls) return { error: "Class not found in this school." };
         await (db as any).classArm.create({ data: { name, classId } });
         revalidatePath("/admin/academics");
         return { success: true };
@@ -238,7 +253,12 @@ export async function createClassArm(name: string, classId: string) {
 
 export async function deleteClassArm(id: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const arm = await (db as any).classArm.findFirst({
+            where: { id, class: { schoolId } },
+            select: { id: true }
+        });
+        if (!arm) return { error: "Class arm not found in this school." };
         await (db as any).classArm.delete({ where: { id } });
         revalidatePath("/admin/academics");
         return { success: true };
@@ -249,7 +269,12 @@ export async function deleteClassArm(id: string) {
 
 export async function updateClassArm(id: string, name: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const arm = await (db as any).classArm.findFirst({
+            where: { id, class: { schoolId } },
+            select: { id: true }
+        });
+        if (!arm) return { error: "Class arm not found in this school." };
         await (db as any).classArm.update({ where: { id }, data: { name } });
         revalidatePath("/admin/academics");
         return { success: true };
@@ -263,6 +288,8 @@ export async function updateClassArm(id: string, name: string) {
 export async function createSubject(name: string, classId: string) {
     try {
         const { schoolId } = await authenticateAdmin();
+        const cls = await db.class.findFirst({ where: { id: classId, schoolId }, select: { id: true } });
+        if (!cls) return { error: "Target class does not belong to this school." };
 
         // Enforce: no duplicate subject name within the target class
         const existing = await (db as any).subject.findFirst({
@@ -282,6 +309,14 @@ export async function createSubjects(subjects: { name: string, classId: string, 
     try {
         const { schoolId } = await authenticateAdmin();
         if (subjects.length === 0) return { success: true };
+
+        const distinctClassIds = Array.from(new Set(subjects.map((s) => s.classId)));
+        const validClassesCount = await db.class.count({
+            where: { id: { in: distinctClassIds }, schoolId }
+        });
+        if (validClassesCount !== distinctClassIds.length) {
+            return { error: "One or more target classes do not belong to your school." };
+        }
 
         // Check all incoming names against existing subjects in this school (case-insensitive)
         const conflicts = await (db as any).subject.findMany({
@@ -323,10 +358,22 @@ export async function updateSubject(id: string, data: { name: string, classId?: 
     try {
         const { schoolId } = await authenticateAdmin();
 
-        // Ensure no OTHER subject already has this name in THIS class
-        const currentParams = await db.subject.findUnique({ where: { id }, select: { classId: true, classArmId: true } });
-        const targetClassId = data.classId || currentParams?.classId;
-        const targetArmId = data.classArmId !== undefined ? data.classArmId : currentParams?.classArmId;
+        // Ensure subject belongs to this school and resolve target class
+        const currentParams = await db.subject.findFirst({
+            where: { id, class: { schoolId } },
+            select: { classId: true, classArmId: true }
+        });
+        if (!currentParams) return { error: "Subject not found in this school." };
+
+        const targetClassId = data.classId || currentParams.classId;
+        if (data.classId && data.classId !== currentParams.classId) {
+            const validClass = await db.class.findFirst({
+                where: { id: data.classId, schoolId },
+                select: { id: true }
+            });
+            if (!validClass) return { error: "Target class not found in this school." };
+        }
+        const targetArmId = data.classArmId !== undefined ? data.classArmId : currentParams.classArmId;
 
         const conflict = await (db as any).subject.findFirst({
             where: {
@@ -352,7 +399,12 @@ export async function updateSubject(id: string, data: { name: string, classId?: 
 
 export async function toggleSubjectStatus(id: string, status: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const existing = await db.subject.findFirst({
+            where: { id, class: { schoolId } },
+            select: { id: true }
+        });
+        if (!existing) return { error: "Subject not found in this school." };
         await db.subject.update({ where: { id }, data: { status } });
         revalidatePath("/admin/academics");
         return { success: true };
@@ -363,7 +415,12 @@ export async function toggleSubjectStatus(id: string, status: string) {
 
 export async function deleteSubject(id: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const existing = await db.subject.findFirst({
+            where: { id, class: { schoolId } },
+            select: { id: true }
+        });
+        if (!existing) return { error: "Subject not found in this school." };
         await db.subject.delete({ where: { id } });
         revalidatePath("/admin/academics");
         return { success: true };
@@ -374,8 +431,8 @@ export async function deleteSubject(id: string) {
 
 export async function deleteSubjectGroup(name: string) {
     try {
-        await authenticateAdmin();
-        await db.subject.deleteMany({ where: { name } });
+        const { schoolId } = await authenticateAdmin();
+        await db.subject.deleteMany({ where: { name, class: { schoolId } } });
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -385,8 +442,8 @@ export async function deleteSubjectGroup(name: string) {
 
 export async function toggleSubjectGroupStatus(name: string, status: string) {
     try {
-        await authenticateAdmin();
-        await db.subject.updateMany({ where: { name }, data: { status } });
+        const { schoolId } = await authenticateAdmin();
+        await db.subject.updateMany({ where: { name, class: { schoolId } }, data: { status } });
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -396,10 +453,20 @@ export async function toggleSubjectGroupStatus(name: string, status: string) {
 
 export async function syncSubjectGroup(oldName: string, newName: string, subjects: { classId: string, classArmId: string | null }[]) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+
+        if (subjects.length > 0) {
+            const distinctClassIds = Array.from(new Set(subjects.map((s) => s.classId)));
+            const validClassesCount = await db.class.count({
+                where: { id: { in: distinctClassIds }, schoolId }
+            });
+            if (validClassesCount !== distinctClassIds.length) {
+                return { error: "One or more classes do not belong to your school." };
+            }
+        }
 
         await db.$transaction(async (tx) => {
-            await tx.subject.deleteMany({ where: { name: oldName } });
+            await tx.subject.deleteMany({ where: { name: oldName, class: { schoolId } } });
 
             if (subjects.length > 0) {
                 const payload = subjects.map(s => ({
@@ -454,7 +521,9 @@ export async function createMock(termId: string, sessionId: string) {
 
 export async function toggleMockStatus(id: string, isActive: boolean) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const mock = await (db as any).mockExam.findFirst({ where: { id, schoolId }, select: { id: true } });
+        if (!mock) return { error: "Mock exam not found in this school." };
         // Mocks are independent --- multiple can be active at once
         await (db as any).mockExam.update({ where: { id }, data: { isActive } });
         revalidatePath("/admin/academics");
@@ -466,8 +535,9 @@ export async function toggleMockStatus(id: string, isActive: boolean) {
 
 export async function deleteMock(id: string) {
     try {
-        await authenticateAdmin();
-        await (db as any).mockExam.delete({ where: { id } });
+        const { schoolId } = await authenticateAdmin();
+        const res = await (db as any).mockExam.deleteMany({ where: { id, schoolId } });
+        if (!res.count) return { error: "Mock exam not found in this school." };
         revalidatePath("/admin/academics");
         return { success: true };
     } catch (e: any) {
@@ -477,7 +547,16 @@ export async function deleteMock(id: string) {
 
 export async function updateMockGradingSystem(id: string, gradingSystemId: string | null) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const mock = await (db as any).mockExam.findFirst({ where: { id, schoolId }, select: { id: true } });
+        if (!mock) return { error: "Mock exam not found in this school." };
+        if (gradingSystemId) {
+            const gs = await (db as any).gradingSystem.findFirst({
+                where: { id: gradingSystemId, schoolId },
+                select: { id: true }
+            });
+            if (!gs) return { error: "Grading system not found in this school." };
+        }
         await (db as any).mockExam.update({
             where: { id },
             data: { gradingSystemId: gradingSystemId || null }

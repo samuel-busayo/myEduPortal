@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
 import { isSubdomainAvailable } from "@/lib/tenant";
-import { encryptPassword } from "@/lib/password-vault";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 
 export async function OPTIONS() {
@@ -76,9 +75,8 @@ export async function POST(req: NextRequest) {
       return portalJson({ error: "Email already in use" }, { status: 400 });
     }
 
-    // 3. Hash password
+    // 3. Hash password (never vault Director or Admin passwords)
     const hashedPassword = await bcrypt.hash(password, 12);
-    const encryptedPassword = encryptPassword(password);
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
     const portalUrl =
       process.env.NODE_ENV === "development"
@@ -105,7 +103,7 @@ export async function POST(req: NextRequest) {
             name: adminName.trim(),
             email: cleanEmail,
             hashedPassword,
-            encryptedPassword,
+            encryptedPassword: null,
             role: "DIRECTOR",
             schoolId: null,
             mustChangePassword: false,
@@ -157,7 +155,7 @@ export async function POST(req: NextRequest) {
                 name: adminName.trim(),
                 email: cleanEmail,
                 hashedPassword,
-                encryptedPassword,
+                encryptedPassword: null,
                 role: "ADMIN",
               },
             },

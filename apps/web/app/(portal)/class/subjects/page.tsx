@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ClassSubjectClient } from "./client";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -71,21 +72,21 @@ export default async function ClassSubjectManagementPage() {
     const [exclusions, submissions] = await Promise.all([
         studentIds.length > 0
             ? (prisma as any).studentSubjectExclusion.findMany({
-                  where: { studentId: { in: studentIds } },
-                  select: { studentId: true, subjectId: true },
-              })
+                where: { studentId: { in: studentIds } },
+                select: { studentId: true, subjectId: true },
+            })
             : Promise.resolve([]),
         activeSession && activeTerm && subjectIds.length > 0
             ? (prisma as any).scoreSubmission.findMany({
-                  where: {
-                      subjectId: { in: subjectIds },
-                      classId,
-                      classArmId: classArmId ?? null,
-                      sessionId: activeSession.id,
-                      termId: activeTerm.id,
-                  },
-                  select: { subjectId: true, status: true },
-              })
+                where: {
+                    subjectId: { in: subjectIds },
+                    classId,
+                    classArmId: classArmId ?? null,
+                    sessionId: activeSession.id,
+                    termId: activeTerm.id,
+                },
+                select: { subjectId: true, status: true },
+            })
             : Promise.resolve([]),
     ]);
 
@@ -214,10 +215,10 @@ export default async function ClassSubjectManagementPage() {
                                 status === "APPROVED"
                                     ? { label: "Approved", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" }
                                     : status === "PENDING"
-                                      ? { label: "Pending Review", cls: "bg-amber-50 text-amber-800 border-amber-200" }
-                                      : status === "REJECTED"
-                                        ? { label: "Rejected", cls: "bg-rose-50 text-rose-800 border-rose-200" }
-                                        : { label: "Draft / Unsubmitted", cls: "bg-slate-100 text-slate-700 border-slate-200" };
+                                        ? { label: "Pending Review", cls: "bg-amber-50 text-amber-800 border-amber-200" }
+                                        : status === "REJECTED"
+                                            ? { label: "Rejected", cls: "bg-rose-50 text-rose-800 border-rose-200" }
+                                            : { label: "Draft / Unsubmitted", cls: "bg-slate-100 text-slate-700 border-slate-200" };
 
                             return (
                                 <Link
@@ -247,7 +248,7 @@ export default async function ClassSubjectManagementPage() {
 
             {/* Client component handles student search + responsive exemption manager + drawer */}
             <ClassSubjectClient
-                students={students}
+                students={await hydrateStudentsPassportPhotos(students, user.schoolId)}
                 subjects={subjects}
                 exclusions={exclusions}
                 className={assignedClass.name}

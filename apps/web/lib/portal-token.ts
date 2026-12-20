@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
+import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
 import { portalJson } from "@/lib/portal-cors";
 
 export type PortalUserRole =
@@ -47,16 +48,9 @@ export interface VerifiedPortalApiContext {
 export function getPortalAuthSecret(): string {
     const secret =
         process.env.PORTAL_APP_AUTH_SECRET?.trim() ||
-        process.env.NEXTAUTH_SECRET?.trim() ||
         process.env.INTERNAL_API_SECRET?.trim();
     if (secret) return secret;
-
-    if (process.env.NODE_ENV === "production") {
-        throw new Error(
-            "Security configuration error: PORTAL_APP_AUTH_SECRET or NEXTAUTH_SECRET must be set in production."
-        );
-    }
-    return "fallback_secret_for_local_dev_12345";
+    return getRequiredNextAuthSecret();
 }
 
 function toBase64Url(input: string | Buffer): string {

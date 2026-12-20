@@ -3,6 +3,10 @@ import { promises as fs } from "fs";
 import path from "path";
 import { supabase } from "./supabase";
 import { isProd } from "./enotes-storage";
+import {
+    parseSupabaseStorageRef,
+    toPrivateStorageReference,
+} from "./private-asset-urls";
 
 export const CBT_BUCKET = "cbt-attachments";
 export const QUESTION_ASSETS_BUCKET = "institutional-assets";
@@ -80,55 +84,13 @@ function ensureSafeFileName(fileName: string, mimeType: string): string {
 }
 
 function getCbtStorageReferenceUrl(storagePath: string, bucket = CBT_BUCKET): string {
-    const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath);
-    return data.publicUrl;
-}
-
-function safeDecodeStoragePath(rawPath: string): string {
-    try {
-        return rawPath
-            .split("/")
-            .map((seg) => decodeURIComponent(seg))
-            .join("/");
-    } catch {
-        return rawPath;
-    }
+    return toPrivateStorageReference(bucket, storagePath);
 }
 
 export function parseSupabaseStorageLocation(
     rawUrl: string | null | undefined
 ): { bucket: string; storagePath: string } | null {
-    if (!rawUrl || typeof rawUrl !== "string") return null;
-    const trimmed = rawUrl.trim();
-    if (!trimmed || trimmed.startsWith("data:")) return null;
-
-    if (trimmed.startsWith("storage://")) {
-        const withoutScheme = trimmed.slice("storage://".length);
-        const slashIdx = withoutScheme.indexOf("/");
-        if (slashIdx <= 0) return null;
-        const bucket = withoutScheme.slice(0, slashIdx);
-        const storagePath = safeDecodeStoragePath(withoutScheme.slice(slashIdx + 1));
-        if (!KNOWN_CBT_BUCKETS.has(bucket) || !storagePath) return null;
-        return { bucket, storagePath };
-    }
-
-    const objectMatch = trimmed.match(
-        /\/storage\/v1\/object\/(?:public|authenticated|sign)\/([^/?#]+)\/([^?#]+)/i
-    );
-    if (objectMatch) {
-        const [, bucket, rawPath] = objectMatch;
-        const storagePath = rawPath ? safeDecodeStoragePath(rawPath) : "";
-        if (bucket && KNOWN_CBT_BUCKETS.has(bucket) && storagePath) {
-            return { bucket, storagePath };
-        }
-    }
-
-    // Raw relative path generated for CBT bucket (`{schoolId}/cbt-{examId}/...`)
-    if (/^[a-zA-Z0-9_-]+\/cbt-[a-zA-Z0-9_-]+\/.+$/.test(trimmed)) {
-        return { bucket: CBT_BUCKET, storagePath: trimmed };
-    }
-
-    return null;
+    return parseSupabaseStorageRef(rawUrl, KNOWN_CBT_BUCKETS);
 }
 
 export async function downloadCbtStorageObject(

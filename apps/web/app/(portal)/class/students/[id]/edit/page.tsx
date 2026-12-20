@@ -7,6 +7,7 @@ import Link from "next/link";
 import { StudentEditForm } from "./edit-form";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { formatStudentFullName } from "@/lib/utils";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,10 @@ export default async function StudentEditPage({ params }: { params: Promise<{ id
     });
 
     if (!student) redirect("/class/students");
+
+    student.passportPhoto = await resolveProtectedMediaUrl(student.passportPhoto, {
+        schoolId: classTeacherRole.class.schoolId,
+    });
 
     const fullName = formatStudentFullName(
         student.lastName,

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { ScoresStudentsClient, StudentScoreProgressRow } from "./scores-students-client";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +108,8 @@ export default async function ClassScoresStudentsPage() {
         return "NO_SCORE";
     };
 
-    const rows: StudentScoreProgressRow[] = students.map((student: any) => {
+    const hydratedStudents = await hydrateStudentsPassportPhotos(students, user.schoolId);
+    const rows: StudentScoreProgressRow[] = hydratedStudents.map((student: any) => {
         const applicableSubjects = subjects.filter(
             (subject: any) => !student.subjectExclusions.some((excl: any) => excl.subjectId === subject.id)
         );

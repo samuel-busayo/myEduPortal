@@ -24,7 +24,23 @@ export async function assignBulkSubjectToTeacher(data: {
     placements: { classId: string; classArmIds: string[] }[];
 }) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+
+        const teacher = await db.teacherProfile.findFirst({
+            where: { id: data.teacherProfileId, user: { schoolId } },
+            select: { id: true }
+        });
+        if (!teacher) return { error: "Teacher not found in this school." };
+
+        const distinctClassIds = Array.from(new Set(data.placements.map((p) => p.classId)));
+        if (distinctClassIds.length > 0) {
+            const validClasses = await db.class.count({
+                where: { id: { in: distinctClassIds }, schoolId }
+            });
+            if (validClasses !== distinctClassIds.length) {
+                return { error: "One or more classes do not belong to this school." };
+            }
+        }
 
         const results = [];
         
@@ -80,7 +96,12 @@ export async function assignBulkSubjectToTeacher(data: {
 
 export async function removeSubjectAssignment(assignmentId: string, teacherProfileId: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const existing = await (db as any).teacherSubject.findFirst({
+            where: { id: assignmentId, teacher: { user: { schoolId } } },
+            select: { id: true }
+        });
+        if (!existing) return { error: "Subject assignment not found in this school." };
         await (db as any).teacherSubject.delete({ where: { id: assignmentId } });
         revalidatePath(`/admin/teachers/${teacherProfileId}/assignments`);
         return { success: true };
@@ -100,6 +121,12 @@ export async function assignClassTeacher(data: {
 }) {
     try {
         const { schoolId } = await authenticateAdmin();
+
+        const teacher = await db.teacherProfile.findFirst({
+            where: { id: data.teacherProfileId, user: { schoolId } },
+            select: { id: true }
+        });
+        if (!teacher) return { error: "Teacher not found in this school." };
 
         // Verify the class belongs to this school
         const cls = await db.class.findFirst({ where: { id: data.classId, schoolId } });
@@ -152,7 +179,21 @@ export async function replaceClassTeacher(existingAssignmentId: string, data: {
     classArmId?: string | null;
 }) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const [existingAssignment, teacher, cls] = await Promise.all([
+            (db as any).classTeacher.findFirst({
+                where: { id: existingAssignmentId, class: { schoolId } },
+                select: { id: true }
+            }),
+            db.teacherProfile.findFirst({
+                where: { id: data.teacherProfileId, user: { schoolId } },
+                select: { id: true }
+            }),
+            db.class.findFirst({ where: { id: data.classId, schoolId }, select: { id: true } })
+        ]);
+        if (!existingAssignment || !teacher || !cls) {
+            return { error: "Teacher or class assignment not found in this school." };
+        }
         // Delete old, create new
         await (db as any).classTeacher.delete({ where: { id: existingAssignmentId } });
         await (db as any).classTeacher.create({
@@ -171,7 +212,12 @@ export async function replaceClassTeacher(existingAssignmentId: string, data: {
 
 export async function removeClassTeacher(assignmentId: string, teacherProfileId: string) {
     try {
-        await authenticateAdmin();
+        const { schoolId } = await authenticateAdmin();
+        const existing = await (db as any).classTeacher.findFirst({
+            where: { id: assignmentId, class: { schoolId } },
+            select: { id: true }
+        });
+        if (!existing) return { error: "Class teacher assignment not found in this school." };
         await (db as any).classTeacher.delete({ where: { id: assignmentId } });
         revalidatePath(`/admin/teachers/${teacherProfileId}/assignments`);
         return { success: true };

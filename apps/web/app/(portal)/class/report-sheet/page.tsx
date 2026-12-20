@@ -7,6 +7,7 @@ import Link from "next/link";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { ReportSheetListClient, ReportSheetStudentRow } from "./report-sheet-list-client";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,8 @@ export default async function ReportSheetPage() {
         return [s1, s2, s3, s4, s5, s6];
     }
 
-    const rows: ReportSheetStudentRow[] = students.map((student: any) => {
+    const hydratedStudents = await hydrateStudentsPassportPhotos(students, user.schoolId);
+    const rows: ReportSheetStudentRow[] = hydratedStudents.map((student: any) => {
         const data = reportDataMap.get(student.id);
         const stageFlags = getStageFlags(data);
         const stagesComplete = stageFlags.filter(Boolean).length;

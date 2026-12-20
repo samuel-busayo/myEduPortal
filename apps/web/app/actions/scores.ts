@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { authorizeScoreMutation, authorizeScoreReviewMutation } from "@/lib/score-action-auth";
 
 /**
  * Saves or updates a single student's score for a specific subject/session/term.
@@ -17,6 +18,12 @@ export async function saveStudentScore(data: {
 }) {
     try {
         const { studentId, subjectId, sessionId, termId, caScore, examScore } = data;
+        await authorizeScoreMutation({
+            subjectId,
+            studentIds: [studentId],
+            sessionId,
+            termId,
+        });
 
         // Auto-calculate Total
         const totalScore = (caScore || 0) + (examScore || 0);
@@ -27,8 +34,8 @@ export async function saveStudentScore(data: {
                     studentId,
                     subjectId,
                     termId,
-                    sessionId
-                }
+                    sessionId,
+                },
             },
             update: {
                 caScore,
@@ -43,13 +50,13 @@ export async function saveStudentScore(data: {
                 caScore: caScore ?? 0,
                 examScore: examScore ?? 0,
                 totalScore,
-            }
+            },
         });
 
         return { success: true, score };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Save Score Error:", error);
-        return { success: false, error: "Failed to persist score to database." };
+        return { success: false, error: error?.message || "Failed to persist score to database." };
     }
 }
 
@@ -68,6 +75,12 @@ export async function bulkSaveStudentScores(data: {
 }) {
     try {
         const { subjectId, sessionId, termId, scores } = data;
+        await authorizeScoreMutation({
+            subjectId,
+            studentIds: scores.map((s) => s.studentId),
+            sessionId,
+            termId,
+        });
 
         await (prisma as any).$transaction(
             scores.map((scoreObj) => {
@@ -79,13 +92,13 @@ export async function bulkSaveStudentScores(data: {
                             studentId: scoreObj.studentId,
                             subjectId,
                             termId,
-                            sessionId
-                        }
+                            sessionId,
+                        },
                     },
                     update: {
                         caScore: scoreObj.caScore,
                         examScore: scoreObj.examScore,
-                        totalScore
+                        totalScore,
                     },
                     create: {
                         studentId: scoreObj.studentId,
@@ -94,16 +107,16 @@ export async function bulkSaveStudentScores(data: {
                         termId,
                         caScore: scoreObj.caScore ?? 0,
                         examScore: scoreObj.examScore ?? 0,
-                        totalScore
-                    }
+                        totalScore,
+                    },
                 });
             })
         );
 
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Bulk Save Score Error:", error);
-        return { success: false, error: "Failed to persist bulk scores to database." };
+        return { success: false, error: error?.message || "Failed to persist bulk scores to database." };
     }
 }
 
@@ -121,50 +134,68 @@ export async function submitScoresForReview(data: {
 }) {
     try {
         const { subjectId, classId, classArmId, termId, sessionId, teacherId, schoolId } = data;
+        const auth = await authorizeScoreMutation({
+            subjectId,
+            classId,
+            classArmId,
+            termId,
+            sessionId,
+            schoolId,
+        });
+        const verifiedTeacherId = auth.teacherProfileId ?? teacherId;
         const armId = classArmId ?? null;
 
         // Use findFirst instead of findUnique — Prisma rejects null in composite unique keys with upsert/findUnique
         const existing = await (prisma as any).scoreSubmission.findFirst({
-            where: { subjectId, classId, classArmId: armId, termId, sessionId, schoolId }
+            where: { subjectId, classId, classArmId: armId, termId, sessionId, schoolId: auth.schoolId },
         });
 
         let submission;
         if (existing) {
             submission = await (prisma as any).scoreSubmission.update({
                 where: { id: existing.id },
-                data: { status: "PENDING", submittedAt: new Date() }
+                data: { status: "PENDING", submittedAt: new Date() },
             });
         } else {
             submission = await (prisma as any).scoreSubmission.create({
-                data: { subjectId, classId, classArmId: armId, termId, sessionId, teacherId, schoolId, status: "PENDING" }
+                data: {
+                    subjectId,
+                    classId,
+                    classArmId: armId,
+                    termId,
+                    sessionId,
+                    teacherId: verifiedTeacherId,
+                    schoolId: auth.schoolId,
+                    status: "PENDING",
+                },
             });
         }
 
         revalidatePath("/teacher/scores");
         return { success: true, submission };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Submit Scores Error:", error);
-        return { success: false, error: "Failed to submit scores for review." };
+        return { success: false, error: error?.message || "Failed to submit scores for review." };
     }
 }
-
 
 /**
  * Administrative action to approve a set of student results.
  */
 export async function approveSubmission(submissionId: string) {
     try {
+        await authorizeScoreReviewMutation("SCORE", submissionId);
         await (prisma as any).scoreSubmission.update({
             where: { id: submissionId },
-            data: { status: "APPROVED" }
+            data: { status: "APPROVED" },
         });
         revalidatePath("/admin/submissions");
         revalidatePath("/admin/broadsheet");
         revalidatePath("/teacher/scores");
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Approve Submission Error:", error);
-        return { error: "Failed to approve submission." };
+        return { error: error?.message || "Failed to approve submission." };
     }
 }
 
@@ -173,17 +204,18 @@ export async function approveSubmission(submissionId: string) {
  */
 export async function reopenSubmission(submissionId: string) {
     try {
+        await authorizeScoreReviewMutation("SCORE", submissionId);
         await (prisma as any).scoreSubmission.update({
             where: { id: submissionId },
-            data: { status: "DRAFT" }
+            data: { status: "DRAFT" },
         });
         revalidatePath("/admin/submissions");
         revalidatePath("/admin/broadsheet");
         revalidatePath("/teacher/scores");
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Reopen Submission Error:", error);
-        return { success: false, error: "Failed to return submission to draft." };
+        return { success: false, error: error?.message || "Failed to return submission to draft." };
     }
 }
 
@@ -199,6 +231,14 @@ export async function getSubmissionStatus(params: {
     schoolId: string;
 }) {
     try {
+        const auth = await authorizeScoreMutation({
+            subjectId: params.subjectId,
+            classId: params.classId,
+            classArmId: params.classArmId,
+            termId: params.termId,
+            sessionId: params.sessionId,
+            schoolId: params.schoolId,
+        });
         const submission = await (prisma as any).scoreSubmission.findFirst({
             where: {
                 subjectId: params.subjectId,
@@ -206,11 +246,11 @@ export async function getSubmissionStatus(params: {
                 classArmId: params.classArmId ?? null,
                 termId: params.termId,
                 sessionId: params.sessionId,
-                schoolId: params.schoolId
-            }
+                schoolId: auth.schoolId,
+            },
         });
         return submission?.status || "DRAFT";
-    } catch (error) {
+    } catch {
         return "DRAFT";
     }
 }

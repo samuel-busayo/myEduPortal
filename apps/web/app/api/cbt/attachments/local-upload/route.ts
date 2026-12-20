@@ -1,19 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import {
+    authenticateCbtStudentRequest,
+    verifyLocalCbtUploadSignature,
+} from "@/lib/cbt-api-auth";
 import {
     MAX_CBT_ATTACHMENT_BYTES,
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
+import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { reportAndSanitizeStorageFailure } from "@/lib/storage-alerts";
 
-const CORS_HEADERS = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "PUT, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
-
-export async function OPTIONS() {
-    return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(req: NextRequest) {
+    return portalOptionsResponse(req);
 }
 
 export async function PUT(req: NextRequest) {
@@ -21,13 +20,36 @@ export async function PUT(req: NextRequest) {
     const schoolId = searchParams.get("schoolId");
     const examId = searchParams.get("examId");
     const fileName = searchParams.get("fileName");
+    const expRaw = searchParams.get("exp");
+    const sigRaw = searchParams.get("sig");
 
     try {
         if (!schoolId || !examId || !fileName) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "Missing parameters." },
-                { status: 400, headers: CORS_HEADERS }
+                { status: 400 },
+                req
             );
+        }
+
+        const hasValidUploadSig = verifyLocalCbtUploadSignature({
+            schoolId,
+            examId,
+            fileName,
+            expRaw,
+            sigRaw,
+        });
+
+        if (!hasValidUploadSig) {
+            const studentIdParam = searchParams.get("studentId");
+            const auth = await authenticateCbtStudentRequest(req, studentIdParam);
+            if (!auth.ok || auth.schoolId !== schoolId) {
+                return portalJson(
+                    { error: "Unauthorized or expired upload signature." },
+                    { status: 401 },
+                    req
+                );
+            }
         }
 
         const exam = await prisma.exam.findFirst({
@@ -35,17 +57,19 @@ export async function PUT(req: NextRequest) {
             select: { id: true },
         });
         if (!exam) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "Forbidden." },
-                { status: 403, headers: CORS_HEADERS }
+                { status: 403 },
+                req
             );
         }
 
         const arrayBuffer = await req.arrayBuffer();
         if (arrayBuffer.byteLength > MAX_CBT_ATTACHMENT_BYTES) {
-            return NextResponse.json(
+            return portalJson(
                 { error: "File exceeds maximum allowed size." },
-                { status: 400, headers: CORS_HEADERS }
+                { status: 400 },
+                req
             );
         }
 
@@ -68,9 +92,10 @@ export async function PUT(req: NextRequest) {
                 fileName,
                 fileSizeBytes: arrayBuffer.byteLength,
             });
-            return NextResponse.json(
+            return portalJson(
                 { error: safeMessage },
-                { status: 503, headers: CORS_HEADERS }
+                { status: 503 },
+                req
             );
         }
 
@@ -81,9 +106,10 @@ export async function PUT(req: NextRequest) {
             publicUrl = `${proto}://${host}${publicUrl}`;
         }
 
-        return NextResponse.json(
+        return portalJson(
             { publicUrl, storagePath: uploadedUrl },
-            { status: 200, headers: CORS_HEADERS }
+            { status: 200 },
+            req
         );
     } catch (error: unknown) {
         const safeMessage = await reportAndSanitizeStorageFailure({
@@ -94,10 +120,10 @@ export async function PUT(req: NextRequest) {
             schoolId,
             fileName,
         });
-        return NextResponse.json(
+        return portalJson(
             { error: safeMessage },
-            { status: 503, headers: CORS_HEADERS }
+            { status: 503 },
+            req
         );
     }
 }
-

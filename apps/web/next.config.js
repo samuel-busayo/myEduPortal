@@ -12,7 +12,7 @@ const nextConfig = {
     '**/*': ['./public/downloads/**/*', './public/videos/**/*', './public/cbt-app/**/*'],
   },
   turbopack: {
-    root: "../../",
+    root: path.resolve(__dirname, "../.."),
     resolveAlias: {
       "clsx": "../../node_modules/clsx",
       "tailwind-merge": "../../node_modules/tailwind-merge",
@@ -20,8 +20,7 @@ const nextConfig = {
       "@supabase/supabase-js": "../../node_modules/@supabase/supabase-js",
     },
   },
-  serverExternalPackages: ["@prisma/client", "mammoth", "@react-pdf/renderer"],
-  transpilePackages: ["jspdf", "fflate"],
+  serverExternalPackages: ["@prisma/client", "mammoth", "@react-pdf/renderer", "jspdf", "jspdf-autotable", "fflate"],
   experimental: {
     serverActions: {
       bodySizeLimit: '55mb',
@@ -71,17 +70,17 @@ const nextConfig = {
       },
       {
         source: "/downloads/schmgt-uniport-setup-x64-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.8.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x64-0.0.9.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-setup-x86-:version.exe",
-        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.8.exe?download=1`,
+        destination: `${blobBase}/schmgt-uniport-setup-x86-0.0.9.exe?download=1`,
         permanent: false,
       },
       {
         source: "/downloads/schmgt-uniport-android-:version.apk",
-        destination: `${blobBase}/schmgt-uniport-android-0.0.8.apk?download=1`,
+        destination: `${blobBase}/schmgt-uniport-android-0.0.9.apk?download=1`,
         permanent: false,
       },
     ];

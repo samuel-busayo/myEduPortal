@@ -3,14 +3,13 @@ import { prisma } from "@/lib/db";
 import jwt from "jsonwebtoken";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { sanitizeIncomingCbtAnswer } from "@/lib/cbt-storage";
-
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || "cbt-fallback-secret";
+import { getCbtJwtSecret } from "@/lib/env-secrets";
 
 function verifyToken(req: NextRequest) {
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) return null;
     try {
-        return jwt.verify(auth.slice(7), JWT_SECRET) as any;
+        return jwt.verify(auth.slice(7), getCbtJwtSecret()) as any;
     } catch {
         return null;
     }

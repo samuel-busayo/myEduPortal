@@ -6,6 +6,7 @@ import {
 } from "@/lib/announcements";
 import { isProd, getPublicUrlFromPath } from "@/lib/enotes-storage";
 import { deleteStoredFileAsset, storeFileAsset } from "@/lib/file-asset-storage";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 import {
     normalizePercentageRange,
     validateCommentContent,
@@ -440,7 +441,9 @@ export async function handleReportsBillsAdminAction(
             if (existing.signatureUrl && existing.signatureUrl !== stored.fileUrl) {
                 await deleteStoredFileAsset(existing.signatureUrl);
             }
-            return { payload: { success: true, url: stored.fileUrl } };
+            const signedUrl =
+                (await resolveProtectedMediaUrl(stored.fileUrl, { schoolId })) || stored.fileUrl;
+            return { payload: { success: true, url: signedUrl } };
         }
 
         case "REMOVE_SIGNATURE": {

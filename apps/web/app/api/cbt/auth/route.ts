@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.NEXTAUTH_SECRET || "cbt-fallback-secret";
+import { getCbtJwtSecret } from "@/lib/env-secrets";
 
 export async function POST(req: NextRequest) {
     try {
@@ -48,7 +47,7 @@ export async function POST(req: NextRequest) {
                 classArmId: user.studentProfile.classArmId,
                 name: `${user.studentProfile.firstName} ${user.studentProfile.lastName}`,
             },
-            JWT_SECRET,
+            getCbtJwtSecret(),
             { expiresIn: "4h" }
         );
 

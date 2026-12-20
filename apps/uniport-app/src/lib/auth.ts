@@ -627,6 +627,22 @@ export async function getStoredAuth(): Promise<{ student: Student; token: string
     return { student, token: active.token };
 }
 
+export async function getCbtAuthHeaders(): Promise<Record<string, string>> {
+    try {
+        const auth = await getStoredAuth();
+        if (auth?.token) {
+            return { Authorization: `Bearer ${auth.token}` };
+        }
+        const active = await getActivePortalSession();
+        if (active?.token) {
+            return { Authorization: `Bearer ${active.token}` };
+        }
+    } catch {
+        // Ignore storage lookup errors
+    }
+    return {};
+}
+
 export async function getRememberedCredentials(
     subdomain: string
 ): Promise<SavedLoginCredentials | null> {

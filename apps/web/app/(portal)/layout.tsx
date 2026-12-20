@@ -39,7 +39,7 @@ export default async function PortalLayout({
     ]);
 
     const { schoolName, schoolLogoUrl, isSuspended, suspensionReason, themePrimary, themeSecondary } = branding;
-    const mustChangePassword = Boolean(dbUser?.mustChangePassword);
+    const mustChangePassword = Boolean(dbUser?.mustChangePassword) && userRole !== "student";
 
     // Helper to inject native hex -> HSL override string natively.
     const getThemeStyles = () => {

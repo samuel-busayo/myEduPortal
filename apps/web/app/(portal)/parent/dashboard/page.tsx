@@ -9,6 +9,7 @@ import Link from "next/link";
 import { LinkChildSelfWidget } from "./link-child-widget";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export default async function ParentDashboardPage() {
     const session = await getServerSession(authOptions);
@@ -51,7 +52,7 @@ export default async function ParentDashboardPage() {
     ]);
 
     const schoolThemeColor = school?.themePrimary || "#0284c7";
-    const students = parent?.students || [];
+    const students = await hydrateStudentsPassportPhotos(parent?.students || []);
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500 pb-10">

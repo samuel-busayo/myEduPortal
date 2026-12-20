@@ -60,10 +60,16 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        const studentName = [student.firstName, student.middleName, student.lastName]
-            .filter(Boolean)
-            .join(" ");
-        const classLabel = [student.class?.name, student.classArm?.name]
+        const maskWord = (w?: string | null) => {
+            const s = String(w || "").trim();
+            if (!s) return "";
+            if (s.length <= 1) return `${s}*`;
+            return `${s[0]}${"*".repeat(Math.min(Math.max(s.length - 1, 2), 5))}`;
+        };
+        const studentName = [
+            maskWord(student.firstName),
+            maskWord(student.lastName),
+        ]
             .filter(Boolean)
             .join(" ");
 
@@ -72,9 +78,10 @@ export async function GET(req: NextRequest) {
             alreadyLinked: Boolean(student.parentId),
             studentId: student.id,
             admissionNumber: student.admissionNumber,
-            studentName,
-            classLabel: classLabel || "Enrolled Student",
+            studentName: studentName || "Verified Student",
+            classLabel: student.class?.name ? "Verified Student" : "Enrolled Student",
             campusName: student.school?.name || info.name,
+            masked: true,
         });
     } catch (error) {
         console.error("[register-parent GET] Ward lookup error:", error);

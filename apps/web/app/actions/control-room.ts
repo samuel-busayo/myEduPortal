@@ -11,7 +11,6 @@ import {
     sendNewsletterEmail,
     sendDirectorWelcomeEmail
 } from "@/lib/email";
-import { encryptPassword } from "@/lib/password-vault";
 
 async function checkSuperAdmin() {
     const session = await getCachedSession();
@@ -385,7 +384,6 @@ export async function upgradeSchoolToMultiCampus(data: {
 
         const subdomain = school.subdomain || school.name.toLowerCase().replace(/[^a-z0-9]/g, "");
         const hashedPassword = await bcrypt.hash(directorPassword.trim(), 12);
-        const encryptedPassword = encryptPassword(directorPassword.trim());
         const quota = maxCampuses && maxCampuses > 0 ? maxCampuses : 3;
         const initialCampusName = mainCampusName?.trim() || "Main Campus";
 
@@ -427,7 +425,7 @@ export async function upgradeSchoolToMultiCampus(data: {
                     name: directorName.trim(),
                     email: cleanEmail,
                     hashedPassword,
-                    encryptedPassword,
+                    encryptedPassword: null,
                     role: "DIRECTOR",
                     schoolId: null
                 }

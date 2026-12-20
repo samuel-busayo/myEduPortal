@@ -12,16 +12,6 @@ interface UserProfilePanelProps {
     onProfileUpdated?: (updated: { name: string; email: string; roleTitle?: string | null; mustChangePassword?: boolean }) => void;
 }
 
-const ADMIN_ROLE_PRESETS = [
-    "Principal",
-    "Vice Principal",
-    "Head of School",
-    "Proprietor / Proprietress",
-    "Bursar / Accounts",
-    "Registrar / Examinations Officer",
-    "Campus Administrator",
-];
-
 export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanelProps) {
     const [name, setName] = useState(session.user.name || "");
     const [email, setEmail] = useState(session.user.email || "");
@@ -40,6 +30,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
 
     const roleUpper = String(session.user.role || "").toUpperCase();
     const isStaff = ["ADMIN", "TEACHER", "DIRECTOR", "SUPERADMIN"].includes(roleUpper);
+    const isStudent = roleUpper === "STUDENT";
 
     const profileScope = `profile:${session.user.id}`;
 
@@ -85,17 +76,16 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
         setError(null);
         setSuccess(null);
 
-        if (password && password !== confirmPassword) {
+        if (password && !isStudent && password !== confirmPassword) {
             setError("New password and confirmation do not match.");
             return;
         }
 
         const cleanName = name.trim();
         const cleanEmail = email.trim();
-        const cleanRoleTitle = roleUpper === "ADMIN" && roleTitle.trim() ? roleTitle.trim() : undefined;
         const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
 
-        if (offlineNow && password) {
+        if (offlineNow && password && !isStudent) {
             setError("Changing your password requires an internet connection. You can still update your display name offline.");
             return;
         }
@@ -109,7 +99,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                         name: cleanName,
                         email: cleanEmail,
                         role: session.user.role,
-                        roleTitle: cleanRoleTitle ?? roleTitle,
+                        roleTitle: roleTitle || null,
                         mustChangePassword,
                         isDemoLocked,
                     },
@@ -119,7 +109,6 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                     user: {
                         ...session.user,
                         name: cleanName,
-                        ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
                     },
                 });
                 await uniportSyncEngine.enqueueAndMaybeSync({
@@ -130,7 +119,6 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                     label: `Update profile name to ${cleanName}`,
                     payload: {
                         name: cleanName,
-                        ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
                     },
                     token: session.token,
                     snapshotPatches: [{ scope: profileScope, key: "profile" }],
@@ -139,7 +127,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                 onProfileUpdated?.({
                     name: cleanName,
                     email: cleanEmail,
-                    roleTitle: cleanRoleTitle ?? (roleTitle || null),
+                    roleTitle: roleTitle || null,
                     mustChangePassword,
                 });
                 return;
@@ -151,8 +139,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                 body: JSON.stringify({
                     name: cleanName,
                     email: cleanEmail,
-                    ...(cleanRoleTitle ? { roleTitle: cleanRoleTitle } : {}),
-                    ...(password ? { password } : {}),
+                    ...(password && !isStudent ? { password } : {}),
                 }),
             });
 
@@ -218,7 +205,7 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                 subtitle={email || session.user.email}
             />
 
-            {mustChangePassword && (
+            {mustChangePassword && !isStudent && (
                 <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
                     <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                     <div>
@@ -280,28 +267,15 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                             <span className="font-bold text-slate-700 dark:text-slate-300 block">
                                 Administrative Role Title
                             </span>
-                            <div className="flex flex-wrap gap-1.5 mb-2">
-                                {ADMIN_ROLE_PRESETS.map((preset) => (
-                                    <button
-                                        key={preset}
-                                        type="button"
-                                        onClick={() => setRoleTitle(preset)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                                            roleTitle === preset
-                                                ? "bg-primary text-white border-primary"
-                                                : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                        }`}
-                                    >
-                                        {preset}
-                                    </button>
-                                ))}
-                            </div>
                             <input
-                                value={roleTitle}
-                                onChange={(e) => setRoleTitle(e.target.value)}
-                                placeholder="e.g. Principal, Vice Principal, Bursar..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                                value={roleTitle || "Campus Administrator"}
+                                readOnly
+                                disabled
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 cursor-not-allowed"
                             />
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                Managed centrally by your School Director or Admin Directory.
+                            </p>
                         </div>
                     )}
                 </div>
@@ -310,11 +284,15 @@ export function UserProfilePanel({ session, onProfileUpdated }: UserProfilePanel
                     <div className="flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-primary dark:text-primary-accent" />
                         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                            Change Password (Optional)
+                            {isStudent ? "Login Password" : "Change Password (Optional)"}
                         </h3>
                     </div>
 
-                    {isDemoLocked ? (
+                    {isStudent ? (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
+                            Student login PIN updates are managed by your school administrator. Contact your ICT officer or admin office if you need a reset.
+                        </p>
+                    ) : isDemoLocked ? (
                         <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
                             Password modification is locked on the public Demonstration institution.
                         </p>

@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
+import crypto from "crypto";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
 
@@ -8,8 +9,194 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Use a shared secret to protect the API
-const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-secret-auth";
+const DEV_ONLY_INSECURE_SECRET = "schmgt-dev-only-insecure-api-secret-do-not-use-in-prod";
+
+function getConfiguredApiSecrets(): string[] {
+    const candidates = [
+        process.env.PORTAL_APP_AUTH_SECRET,
+        process.env.NEXTAUTH_SECRET,
+        process.env.CBT_JWT_SECRET,
+        process.env.INTERNAL_API_SECRET,
+    ]
+        .map((v) => v?.trim())
+        .filter((v): v is string => Boolean(v));
+    if (candidates.length > 0) return Array.from(new Set(candidates));
+    if (process.env.NODE_ENV === "production") {
+        throw new Error(
+            "Security configuration error: PORTAL_APP_AUTH_SECRET, NEXTAUTH_SECRET, CBT_JWT_SECRET, or INTERNAL_API_SECRET must be configured in production."
+        );
+    }
+    return [DEV_ONLY_INSECURE_SECRET];
+}
+
+function toBase64Url(input: string | Buffer): string {
+    return Buffer.from(input)
+        .toString("base64")
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+}
+
+function fromBase64Url(input: string): Buffer {
+    const padLength = (4 - (input.length % 4)) % 4;
+    const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(padLength);
+    return Buffer.from(padded, "base64");
+}
+
+function signCbtBearerToken(claims: Record<string, any>, ttlSeconds = 4 * 60 * 60): string {
+    const secret = getConfiguredApiSecrets()[0]!;
+    const now = Math.floor(Date.now() / 1000);
+    const full = { ...claims, iat: now, exp: now + ttlSeconds };
+    const header = toBase64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = toBase64Url(JSON.stringify(full));
+    const sig = toBase64Url(crypto.createHmac("sha256", secret).update(`${header}.${payload}`).digest());
+    return `${header}.${payload}.${sig}`;
+}
+
+function verifyBearerJwt(req: Request): Record<string, any> | null {
+    const authHeader = String(req.headers.authorization || "").trim();
+    if (!authHeader.toLowerCase().startsWith("bearer ")) return null;
+    const raw = authHeader.slice(7).trim();
+    const parts = raw.split(".");
+    if (parts.length !== 3) return null;
+    const [h, p, s] = parts;
+    if (!h || !p || !s) return null;
+
+    let actualSig: Buffer;
+    try {
+        actualSig = fromBase64Url(s);
+    } catch {
+        return null;
+    }
+
+    const secrets = getConfiguredApiSecrets();
+    let verified = false;
+    for (const secret of secrets) {
+        const expected = crypto.createHmac("sha256", secret).update(`${h}.${p}`).digest();
+        if (actualSig.length === expected.length && crypto.timingSafeEqual(actualSig, expected)) {
+            verified = true;
+            break;
+        }
+    }
+    if (!verified) return null;
+
+    try {
+        const parsed = JSON.parse(fromBase64Url(p).toString("utf8"));
+        const now = Math.floor(Date.now() / 1000);
+        if (!parsed || typeof parsed !== "object" || (parsed.exp && parsed.exp < now)) {
+            return null;
+        }
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+async function authenticateStudentRequest(
+    req: Request,
+    expectedStudentId?: string | null
+): Promise<
+    | { ok: true; student: { id: string; schoolId: string; classId: string; classArmId: string | null } }
+    | { ok: false; status: number; error: string }
+> {
+    const claims = verifyBearerJwt(req);
+    if (!claims) {
+        return { ok: false, status: 401, error: "Unauthorized. Missing or invalid bearer token." };
+    }
+
+    const tokenRole = String(claims.role || (claims.studentId ? "STUDENT" : "")).toUpperCase();
+    const claimedUserId = typeof claims.sub === "string" ? claims.sub : typeof claims.userId === "string" ? claims.userId : null;
+    const claimedStudentId = typeof claims.studentId === "string" ? claims.studentId : null;
+
+    if (tokenRole === "STUDENT" || claimedStudentId) {
+        const student = claimedStudentId
+            ? await prisma.studentProfile.findUnique({
+                  where: { id: claimedStudentId },
+                  select: { id: true, schoolId: true, classId: true, classArmId: true },
+              })
+            : claimedUserId
+              ? await prisma.studentProfile.findUnique({
+                    where: { userId: claimedUserId },
+                    select: { id: true, schoolId: true, classId: true, classArmId: true },
+                })
+              : null;
+
+        if (!student) {
+            return { ok: false, status: 401, error: "Student account not found." };
+        }
+        if (expectedStudentId && expectedStudentId !== student.id) {
+            return { ok: false, status: 403, error: "Forbidden: student identity mismatch." };
+        }
+        return { ok: true, student };
+    }
+
+    if (["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(tokenRole) && expectedStudentId) {
+        const target = await prisma.studentProfile.findUnique({
+            where: { id: expectedStudentId },
+            select: {
+                id: true,
+                schoolId: true,
+                classId: true,
+                classArmId: true,
+                school: { select: { groupId: true } },
+            },
+        });
+        if (!target) {
+            return { ok: false, status: 404, error: "Student not found." };
+        }
+        const allowed =
+            tokenRole === "SUPERADMIN" ||
+            (tokenRole === "DIRECTOR" && claims.groupId && target.school?.groupId === claims.groupId) ||
+            (claims.schoolId && target.schoolId === claims.schoolId);
+        if (!allowed) {
+            return { ok: false, status: 403, error: "Forbidden: cross-tenant access denied." };
+        }
+        return {
+            ok: true,
+            student: {
+                id: target.id,
+                schoolId: target.schoolId,
+                classId: target.classId,
+                classArmId: target.classArmId,
+            },
+        };
+    }
+
+    return { ok: false, status: 403, error: "Forbidden." };
+}
+
+function isAllowedCorsOrigin(origin?: string): boolean {
+    if (!origin) return true; // Native Rust/Tauri HTTP clients omit Origin
+    const clean = origin.trim();
+    if (!clean || clean === "null") return false;
+    if (
+        clean === "tauri://localhost" ||
+        clean === "http://tauri.localhost" ||
+        clean === "https://tauri.localhost" ||
+        clean === "capacitor://localhost"
+    ) {
+        return true;
+    }
+    try {
+        const parsed = new URL(clean);
+        const host = parsed.hostname.toLowerCase();
+        const proto = parsed.protocol.toLowerCase();
+        if ((proto === "http:" || proto === "https:") && (host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost"))) {
+            return true;
+        }
+        if (proto !== "https:") return false;
+        if (
+            host === "schmgtportal.com" ||
+            host.endsWith(".schmgtportal.com") ||
+            /^schmgtportal(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(host)
+        ) {
+            return true;
+        }
+    } catch {
+        return false;
+    }
+    return false;
+}
 
 // ── Prisma Singleton ─────────────────────────────────────────────────────────
 // CRITICAL: Never call `new PrismaClient()` inside a request handler.
@@ -17,7 +204,18 @@ const API_SECRET = process.env.INTERNAL_API_SECRET || "genalpha-internal-shared-
 // @repo/db already exports a global singleton — use it directly.
 import { prisma } from "@repo/db";
 
-app.use(cors());
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (isAllowedCorsOrigin(origin)) {
+                callback(null, true);
+            } else {
+                callback(null, false);
+            }
+        },
+        credentials: true,
+    })
+);
 app.use(express.json({ limit: "50mb" }));
 
 const RAW_PORTAL_URL = process.env.PORTAL_BASE_URL || "https://schmgtportal.com";
@@ -86,16 +284,24 @@ async function uploadBufferViaPortalSignedUrl(params: {
     fileName: string;
     examId: string;
     studentId: string;
+    authHeader?: string;
 }): Promise<string | null> {
     try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (process.env.INTERNAL_API_SECRET?.trim()) {
+            headers["x-internal-api-secret"] = process.env.INTERNAL_API_SECRET.trim();
+        } else if (params.authHeader) {
+            headers["Authorization"] = params.authHeader;
+        }
         const presignRes = await fetch(`${PORTAL_BASE_URL}/api/cbt/attachments/presigned`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({
                 examId: params.examId,
                 studentId: params.studentId,
                 fileName: params.fileName,
                 fileSize: params.buffer.byteLength,
+                supportsBlobFailover: true,
             }),
         });
         if (!presignRes.ok) return null;
@@ -104,14 +310,17 @@ async function uploadBufferViaPortalSignedUrl(params: {
 
         const putRes = await fetch(presignData.signedUrl, {
             method: "PUT",
-            headers: { "Content-Type": params.mimeType || "application/octet-stream" },
+            headers: {
+                "Content-Type": params.mimeType || "application/octet-stream",
+                ...(presignData.signedHeaders || {}),
+            },
             body: new Uint8Array(params.buffer),
         });
         if (!putRes.ok) return null;
 
-        if (presignData.provider === "local") {
+        if (presignData.provider === "local" || presignData.provider === "vercel-blob") {
             const localJson: any = await putRes.json().catch(() => null);
-            return localJson?.publicUrl || null;
+            return localJson?.publicUrl || localJson?.storagePath || localJson?.url || null;
         }
         return presignData.publicUrl || null;
     } catch (err) {
@@ -122,7 +331,7 @@ async function uploadBufferViaPortalSignedUrl(params: {
 
 async function sanitizeAnswerForApi(
     ans: { openAnswer: string | null; fileUploadUrl: string | null; fileUploadName: string | null },
-    context: { examId: string; studentId: string }
+    context: { examId: string; studentId: string; authHeader?: string }
 ) {
     const initial = deduplicateOpenAnswerJson(ans.openAnswer);
     let finalFileUrl = ans.fileUploadUrl || initial.extractedDataUrl || null;
@@ -137,6 +346,7 @@ async function sanitizeAnswerForApi(
                 fileName: finalFileName || "practical-attachment",
                 examId: context.examId,
                 studentId: context.studentId,
+                authHeader: context.authHeader,
             });
             if (uploadedUrl) {
                 finalFileUrl = uploadedUrl;
@@ -167,6 +377,11 @@ app.get("/health", (req: Request, res: Response) => {
 app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
     try {
         const { submissionId, examId, studentId, answers, submittedAt, startedAt, submissionMethod } = req.body;
+        const auth = await authenticateStudentRequest(req, studentId ? String(studentId) : null);
+        if (!auth.ok) {
+            return res.status(auth.status).json({ error: auth.error });
+        }
+        const verifiedStudentId = auth.student.id;
 
         // 1. Deduplication Safety Check — by submissionId
         const existingById = await prisma.examSubmission.findUnique({
@@ -178,27 +393,19 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
 
         // Also check by the unique (examId, studentId) pair
         const existingByPair = await prisma.examSubmission.findUnique({
-            where: { examId_studentId: { examId, studentId } }
+            where: { examId_studentId: { examId, studentId: verifiedStudentId } }
         });
         if (existingByPair && (existingByPair.status === "SUBMITTED" || existingByPair.status === "GRADED")) {
-            console.log(`[cbt-submit] Student ${studentId} already submitted exam ${examId}. Returning existing.`);
+            console.log(`[cbt-submit] Student ${verifiedStudentId} already submitted exam ${examId}. Returning existing.`);
             return res.status(409).json({ message: "Student already submitted this exam.", id: existingByPair.id });
         }
 
-        // 2. Resolve schoolId from student profile
-        const student = await prisma.studentProfile.findUnique({
-            where: { id: studentId },
-            select: { schoolId: true }
-        });
-
-        if (!student) {
-            return res.status(404).json({ error: "Student not found." });
-        }
+        const student = auth.student;
 
         // 3. Batch fetch exam metadata + only winning options for grading OUTSIDE the transaction
         const [exam, questions] = await Promise.all([
-            prisma.exam.findUnique({
-                where: { id: examId },
+            prisma.exam.findFirst({
+                where: { id: examId, schoolId: student.schoolId },
                 select: { totalScore: true, assessmentType: true, allowFileUpload: true }
             }),
             prisma.question.findMany({
@@ -269,10 +476,11 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
         }
 
         // Deduplicate & offload Base64 attachments OUTSIDE the Prisma transaction
+        const authHeader = req.headers.authorization;
         const mappedAnswers = await Promise.all(
             rawMappedAnswers.map(async (ans) => {
                 if (!ans.openAnswer && !ans.fileUploadUrl) return ans;
-                const sanitized = await sanitizeAnswerForApi(ans, { examId, studentId });
+                const sanitized = await sanitizeAnswerForApi(ans, { examId, studentId: verifiedStudentId, authHeader });
                 return {
                     ...ans,
                     openAnswer: sanitized.openAnswer,
@@ -282,6 +490,12 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             })
         );
 
+        const cbtTotal = questions
+            .filter(q => (q.questionType || "MCQ").toUpperCase() !== "PRACTICAL")
+            .reduce((acc, q) => acc + (q.scoreValue || 0), 0);
+        const cbtMaxScore = cbtTotal > 0 ? cbtTotal : (isCbe ? Math.round((exam.totalScore || 100) / 2) : (exam.totalScore || 100));
+        const practicalMaxScore = isCbe ? Math.max(0, (exam.totalScore || 100) - cbtMaxScore) : 0;
+        const cbtPercentage = cbtMaxScore > 0 ? Math.round((totalScore / cbtMaxScore) * 100) : 0;
         const percentage = hasPractical ? null : (exam.totalScore > 0 ? Math.round((totalScore / exam.totalScore) * 100) : 0);
         function calculateGrade(pct: number): string {
             if (pct >= 75) return "A";
@@ -298,7 +512,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
         // 4. Fast, atomic database transaction with explicit timeout
         await prisma.$transaction(async (tx: any) => {
             const submission = await tx.examSubmission.upsert({
-                where: { examId_studentId: { examId, studentId } },
+                where: { examId_studentId: { examId, studentId: verifiedStudentId } },
                 update: {
                     startedAt: startedAt ? new Date(startedAt) : (submittedAt ? new Date(submittedAt) : new Date()),
                     submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
@@ -315,7 +529,7 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
                 create: {
                     id: submissionId,
                     examId,
-                    studentId,
+                    studentId: verifiedStudentId,
                     schoolId: student.schoolId,
                     startedAt: startedAt ? new Date(startedAt) : (submittedAt ? new Date(submittedAt) : new Date()),
                     submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
@@ -350,7 +564,18 @@ app.post("/api/cbt/submissions", async (req: Request, res: Response) => {
             score: finalScore,
             percentage,
             grade,
-            status: submissionStatus
+            status: submissionStatus,
+            grading: isCbp ? undefined : {
+                score: finalScore,
+                maxScore: exam.totalScore || 100,
+                percentage,
+                cbtScore: totalScore,
+                cbtMaxScore,
+                cbtPercentage,
+                practicalMaxScore,
+                totalMaxScore: exam.totalScore || 100,
+                isCbe,
+            },
         });
     } catch (error: any) {
         console.error("[cbt-submit] Failed to process submission:", error);
@@ -502,6 +727,7 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             include: {
                 user: {
                     select: {
+                        id: true,
                         name: true,
                         schoolId: true,
                         hashedPassword: true,           // needed for bcrypt verification
@@ -532,8 +758,18 @@ app.post("/api/cbt/auth", async (req: Request, res: Response) => {
             ? `${student.class?.name || ""} ${student.classArm.name}`
             : student.class?.name || "Unassigned";
 
+        const token = signCbtBearerToken({
+            sub: student.userId,
+            userId: student.userId,
+            studentId: student.id,
+            schoolId: user.schoolId || "",
+            classId: student.classId,
+            classArmId: student.classArmId ?? null,
+            role: "STUDENT",
+        });
+
         return res.json({
-            token: "cbt_session_" + Date.now(),
+            token,
             student: {
                 id: student.id,
                 name: user.name,
@@ -591,7 +827,6 @@ async function getCachedExamQuestions(examId: string, updatedAtMs: number): Prom
                     questionId: true,
                     body: true,
                     imageUrl: true,
-                    isCorrect: true,
                     label: true,
                 },
                 orderBy: { label: "asc" },
@@ -610,9 +845,16 @@ async function getCachedExamQuestions(examId: string, updatedAtMs: number): Prom
 
 app.get("/api/cbt/exams", async (req: Request, res: Response) => {
     try {
-        const { studentId, excludeExamIds: rawExclude } = req.query;
+        const requestedStudentId = req.query.studentId ? String(req.query.studentId) : null;
+        const auth = await authenticateStudentRequest(req, requestedStudentId);
+        if (!auth.ok) {
+            return res.status(auth.status).json({ error: auth.error });
+        }
+
+        const student = auth.student;
+        const studentId = student.id;
+        const rawExclude = req.query.excludeExamIds;
         console.log(`[CBT] Fetching exams for student ID: ${studentId}`);
-        if (!studentId) return res.status(400).json({ error: "Student ID required." });
 
         const excludedExamIdSet = new Set(
             typeof rawExclude === "string"
@@ -620,26 +862,15 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
                 : []
         );
 
-        // Find the student and their class
-        const student = await prisma.studentProfile.findUnique({
-            where: { id: studentId as string },
-            select: { classId: true, schoolId: true, classArmId: true }
-        });
-
-        if (!student) {
-            console.error(`[CBT] Student with ID ${studentId} not found.`);
-            return res.status(404).json({ error: "Student not found." });
-        }
-
         // Parallelize opt-out subject exclusions & completed exam IDs
         const [exclusions, submittedRecords] = await Promise.all([
             prisma.studentSubjectExclusion.findMany({
-                where: { studentId: studentId as string },
+                where: { studentId },
                 select: { subjectId: true }
             }),
             prisma.examSubmission.findMany({
                 where: {
-                    studentId: studentId as string,
+                    studentId,
                     OR: [
                         { status: { in: ["SUBMITTED", "GRADED"] } },
                         { submittedAt: { not: null } }
@@ -739,10 +970,39 @@ app.get("/api/cbt/exams", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
     try {
+        const auth = await authenticateStudentRequest(req);
+        if (!auth.ok) {
+            return res.status(auth.status).json({ error: auth.error });
+        }
+        const student = auth.student;
         const { id } = req.params;
+        const now = new Date();
 
-        const exam = await prisma.exam.findUnique({
-            where: { id: id as string },
+        const armFilter = student.classArmId
+            ? {
+                  OR: [
+                      { classArmId: student.classArmId },
+                      { targetArmIds: { has: student.classArmId } },
+                      { classArmId: null, targetArmIds: { isEmpty: true } },
+                      { classArmId: null, targetArmIds: { equals: [] } },
+                  ],
+              }
+            : {
+                  OR: [
+                      { classArmId: null, targetArmIds: { isEmpty: true } },
+                      { classArmId: null, targetArmIds: { equals: [] } },
+                  ],
+              };
+
+        const exam = await prisma.exam.findFirst({
+            where: {
+                id: id as string,
+                schoolId: student.schoolId,
+                classId: student.classId,
+                ...armFilter,
+                status: { in: ["PUBLISHED", "ACTIVE"] },
+                endAt: { gte: now },
+            },
             select: {
                 id: true,
                 schoolId: true,
@@ -767,6 +1027,12 @@ app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
         });
 
         if (!exam) return res.status(404).json({ error: "Exam not found." });
+
+        const excluded = await prisma.studentSubjectExclusion.findFirst({
+            where: { studentId: student.id, subjectId: exam.subjectId },
+            select: { id: true },
+        });
+        if (excluded) return res.status(403).json({ error: "Forbidden." });
 
         const etag = `W/"${exam.id}-${exam.updatedAt.getTime()}"`;
         if (req.headers["if-none-match"] === etag) {
@@ -795,7 +1061,12 @@ app.get("/api/cbt/exams/:id/full", async (req: Request, res: Response) => {
  */
 app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
     try {
-        const studentId = String(req.params.studentId);
+        const requestedStudentId = String(req.params.studentId);
+        const auth = await authenticateStudentRequest(req, requestedStudentId);
+        if (!auth.ok) {
+            return res.status(auth.status).json({ error: auth.error });
+        }
+        const studentId = auth.student.id;
         const rawIds = req.body?.submittedExamIds;
         const submittedExamIds: string[] = Array.isArray(rawIds)
             ? rawIds.filter((id: unknown) => typeof id === "string") as string[]
@@ -868,7 +1139,12 @@ app.post("/api/cbt/resets/:studentId", async (req: Request, res: Response) => {
  */
 app.get("/api/cbt/students/:studentId/history", async (req: Request, res: Response) => {
     try {
-        const studentId = req.params.studentId as string;
+        const requestedStudentId = req.params.studentId as string;
+        const auth = await authenticateStudentRequest(req, requestedStudentId);
+        if (!auth.ok) {
+            return res.status(auth.status).json({ error: auth.error });
+        }
+        const studentId = auth.student.id;
         const submissions = await prisma.examSubmission.findMany({
             where: {
                 studentId,

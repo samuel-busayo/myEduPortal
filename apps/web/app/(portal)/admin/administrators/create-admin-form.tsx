@@ -30,9 +30,7 @@ export function CreateAdminForm({
         type: null,
         message: "",
     });
-    const [tempPassword, setTempPassword] = useState<string | null>(null);
     const [createdEmail, setCreatedEmail] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
 
     const [formData, setFormData] = useState({
         name: "",
@@ -42,17 +40,6 @@ export function CreateAdminForm({
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
-    const handleCopyCredentials = async () => {
-        if (!tempPassword) return;
-        const text = createdEmail
-            ? `Email: ${createdEmail}\nTemporary Password: ${tempPassword}`
-            : tempPassword;
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        toast.success("Temporary credentials copied to clipboard.");
-        setTimeout(() => setCopied(false), 2000);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -65,8 +52,7 @@ export function CreateAdminForm({
 
         setLoading(true);
         setStatus({ type: null, message: "" });
-        setTempPassword(null);
-        setCopied(false);
+        setCreatedEmail(null);
 
         const submittedEmail = formData.email.trim();
         const res = await createAdmin(new FormData(e.target as HTMLFormElement));
@@ -80,9 +66,9 @@ export function CreateAdminForm({
                     ? "Administrator created and queued for School Director approval."
                     : "Administrator created successfully.",
             });
-            setTempPassword(res.tempPassword || null);
             setCreatedEmail(submittedEmail);
             setFormData({ name: "", email: "", roleTitle: "" });
+            toast.success("Welcome link emailed to administrator.");
         }
 
         setLoading(false);
@@ -101,29 +87,15 @@ export function CreateAdminForm({
                 >
                     <p className="font-bold">{status.message}</p>
 
-                    {tempPassword && (
-                        <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <div>
-                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                        Temporary Password
-                                    </span>
-                                    <code className="text-base font-mono font-black text-primary">
-                                        {tempPassword}
-                                    </code>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleCopyCredentials}
-                                    className="h-9 px-3.5 rounded-xl bg-white hover:bg-primary/5 text-primary border border-primary/25 hover:border-primary/50 text-xs sm:text-sm font-bold"
-                                >
-                                    {copied ? "Copied" : "Copy"}
-                                </Button>
-                            </div>
+                    {createdEmail && (
+                        <div className="bg-white p-4 rounded-xl border border-emerald-200 space-y-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+                                One-Time Password Setup Sent
+                            </span>
                             <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
-                                Share this securely with the administrator. A welcome email has also been dispatched, and they will be prompted to set a personal password on first sign-in.
+                                A secure one-time activation link has been dispatched to{" "}
+                                <span className="font-mono font-bold text-primary">{createdEmail}</span>{" "}
+                                so they can set their own private password (expires in 72 hours).
                             </p>
                         </div>
                     )}

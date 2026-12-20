@@ -17,10 +17,10 @@ export async function GET(
 
         const asset = await db.storedAsset.findUnique({
             where: { id: cleanId },
-            select: { data: true, mimeType: true },
+            select: { data: true, mimeType: true, assetScope: true },
         });
 
-        if (!asset?.data) {
+        if (!asset?.data || asset.assetScope !== "PUBLIC_LOGO") {
             return NextResponse.json({ error: "Asset not found" }, { status: 404 });
         }
 

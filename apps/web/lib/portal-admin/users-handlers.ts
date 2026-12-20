@@ -4,7 +4,9 @@ import { prisma as db } from "@/lib/db";
 import { sendAdminWelcomeEmail, sendTeacherWelcomeEmail } from "@/lib/email";
 import { storeFileAsset } from "@/lib/file-asset-storage";
 import { encryptPassword } from "@/lib/password-vault";
+import { createOneTimePasswordSetupLink } from "@/lib/password-reset";
 import { resolveGroupCampusIdsForSchool } from "@/lib/parent-workspace";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 const ALLOWED_STUDENT_STATUSES = new Set(["ACTIVE", "INACTIVE", "GRADUATED", "EXPELLED"]);
 
@@ -404,11 +406,14 @@ export async function handleUsersAdminAction(
                 });
             });
 
+            const signedPhoto = await resolveProtectedMediaUrl(student.passportPhoto, {
+                schoolId,
+            });
             return {
                 status: 201,
                 payload: {
                     success: true,
-                    student,
+                    student: { ...student, passportPhoto: signedPhoto },
                     studentId: student.id,
                     admissionNumber,
                     tempPassword: rawPassword,
@@ -510,7 +515,15 @@ export async function handleUsersAdminAction(
                 });
             });
 
-            return { payload: { success: true, student: updated } };
+            const signedPhoto = await resolveProtectedMediaUrl(updated.passportPhoto, {
+                schoolId,
+            });
+            return {
+                payload: {
+                    success: true,
+                    student: { ...updated, passportPhoto: signedPhoto },
+                },
+            };
         }
 
         case "BULK_IMPORT_STUDENTS": {
@@ -804,7 +817,7 @@ export async function handleUsersAdminAction(
                         name: `${firstName} ${lastName}`.trim(),
                         email,
                         hashedPassword,
-                        encryptedPassword: encryptPassword(tempPassword),
+                        encryptedPassword: null,
                         role: "TEACHER",
                         schoolId,
                         mustChangePassword: true,
@@ -829,16 +842,17 @@ export async function handleUsersAdminAction(
             });
 
             if (school) {
+                const setupLink = await createOneTimePasswordSetupLink(email).catch(() => undefined);
                 await sendTeacherWelcomeEmail({
                     teacherName: `${firstName} ${lastName}`.trim(),
                     teacherEmail: email,
                     schoolName: school.name,
                     subdomain: school.subdomain,
-                    tempPassword,
+                    setupLink,
                 }).catch(() => { });
             }
 
-            return { status: 201, payload: { success: true, teacher, tempPassword } };
+            return { status: 201, payload: { success: true, teacher } };
         }
 
         case "UPDATE_TEACHER": {
@@ -1328,7 +1342,7 @@ export async function handleUsersAdminAction(
                         name,
                         email,
                         hashedPassword,
-                        encryptedPassword: encryptPassword(password),
+                        encryptedPassword: null,
                         role: "ADMIN",
                         schoolId,
                         mustChangePassword: true,
@@ -1345,6 +1359,7 @@ export async function handleUsersAdminAction(
             });
 
             if (school) {
+                const setupLink = await createOneTimePasswordSetupLink(email).catch(() => undefined);
                 void sendAdminWelcomeEmail({
                     adminName: name,
                     adminEmail: email,
@@ -1352,11 +1367,11 @@ export async function handleUsersAdminAction(
                     subdomain: school.subdomain,
                     onboarderName: ctx.userName,
                     onboarderRole: ctx.role,
-                    tempPassword: password,
+                    setupLink,
                 }).catch(() => { });
             }
 
-            return { status: 201, payload: { success: true, isApproved, tempPassword: password } };
+            return { status: 201, payload: { success: true, isApproved } };
         }
 
         case "DELETE_ADMIN": {

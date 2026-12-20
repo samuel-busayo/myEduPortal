@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { StudentProfileForm } from "./profile-form";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export default async function StudentProfilePage({
     params,
@@ -66,6 +67,13 @@ export default async function StudentProfilePage({
     if (!student) {
         notFound();
     }
+
+    const hydratedStudent = {
+        ...student,
+        passportPhoto: await resolveProtectedMediaUrl(student.passportPhoto, {
+            schoolId: user.schoolId,
+        }),
+    };
 
     const schoolThemeColor = school?.themePrimary || "#1d4ed8";
     const classes = rawClasses.map((c) => ({ id: c.id, name: c.name }));
@@ -156,7 +164,7 @@ export default async function StudentProfilePage({
 
             {/* Profile Form & Sidebar */}
             <StudentProfileForm
-                student={student}
+                student={hydratedStudent}
                 classes={classes}
                 allArms={allArms}
                 themePrimary={schoolThemeColor}

@@ -1,6 +1,5 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { encryptPassword } from "@/lib/password-vault";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 
@@ -77,7 +76,6 @@ export async function PATCH(req: Request) {
         const body = await req.json();
         const name = String(body?.name || "").trim();
         const email = body?.email !== undefined ? String(body.email).trim().toLowerCase() : undefined;
-        const roleTitle = typeof body?.roleTitle === "string" ? body.roleTitle.trim() : undefined;
         const password = typeof body?.password === "string" ? body.password.trim() : "";
 
         if (!name || name.length < 2) {
@@ -89,7 +87,7 @@ export async function PATCH(req: Request) {
             include: {
                 school: { select: { subdomain: true } },
                 directorProfile: { include: { group: { select: { subdomain: true } } } },
-                adminProfile: { select: { id: true } },
+                adminProfile: { select: { id: true, roleTitle: true } },
             },
         });
 
@@ -119,6 +117,15 @@ export async function PATCH(req: Request) {
         }
 
         if (password) {
+            if (currentUser.role === "STUDENT") {
+                return portalJson(
+                    {
+                        error: "Student self-service password changes are disabled. Contact your school administrator for PIN help.",
+                    },
+                    { status: 403 }
+                );
+            }
+
             const isDemo =
                 currentUser.school?.subdomain === "demo" ||
                 currentUser.directorProfile?.group?.subdomain === "demo";
@@ -152,7 +159,8 @@ export async function PATCH(req: Request) {
             }
 
             updateData.hashedPassword = await bcrypt.hash(password, 12);
-            updateData.encryptedPassword = encryptPassword(password);
+            // Wipe AES vault copy once user sets a personal password
+            updateData.encryptedPassword = null;
             updateData.mustChangePassword = false;
         }
 
@@ -168,15 +176,8 @@ export async function PATCH(req: Request) {
             },
         });
 
-        let updatedRoleTitle: string | null = null;
-        if (currentUser.role === "ADMIN" && currentUser.adminProfile && roleTitle) {
-            const adminProf = await prisma.adminProfile.update({
-                where: { id: currentUser.adminProfile.id },
-                data: { roleTitle },
-                select: { roleTitle: true },
-            });
-            updatedRoleTitle = adminProf.roleTitle;
-        }
+        // Security: AdminProfile.roleTitle cannot be self-modified by the account holder
+        const updatedRoleTitle: string | null = currentUser.adminProfile?.roleTitle || null;
 
         return portalJson({
             success: true,

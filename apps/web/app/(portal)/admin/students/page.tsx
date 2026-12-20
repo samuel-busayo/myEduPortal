@@ -13,6 +13,7 @@ import { BulkRemoveButton } from "./bulk-remove";
 import { StudentDirectoryFilters } from "./directory-filters";
 import { StudentExportPdf } from "./student-export-pdf";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 const PAGE_SIZE = 30;
 
@@ -355,7 +356,7 @@ export default async function StudentsDirectoryPage({
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                students.map((student: any) => {
+                                (await hydrateStudentsPassportPhotos(students, user.schoolId)).map((student: any) => {
                                     const listName = formatStudentListName(
                                         student.lastName,
                                         student.firstName,

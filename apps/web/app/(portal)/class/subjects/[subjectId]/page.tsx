@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { cn, formatStudentFullName, formatStudentListName } from "@/lib/utils";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -104,7 +105,10 @@ export default async function SubjectScoresPage({
     const isApproved = status === "APPROVED";
 
     const excludedStudentIds = new Set(exclusions.map((e: any) => e.studentId));
-    const students = allStudents.filter((s: any) => !excludedStudentIds.has(s.id));
+    const students = await hydrateStudentsPassportPhotos(
+        allStudents.filter((s: any) => !excludedStudentIds.has(s.id)),
+        user.schoolId
+    );
 
     const scoreMap: Record<string, any> = {};
     scores.forEach((sc: any) => {

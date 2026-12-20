@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { compileReportSheets } from "@/lib/report-sheet-compiler";
+import { hydrateCompiledReportsMedia } from "@/lib/private-asset-urls";
 
 export interface LoadCampusReportSheetsParams {
     schoolId: string;
@@ -165,8 +166,10 @@ export async function loadCampusCompiledReportSheets(params: LoadCampusReportShe
         publishStatuses,
     });
 
+    const hydratedCompiled = await hydrateCompiledReportsMedia(compiled, schoolId);
+
     return {
-        students: compiled,
+        students: hydratedCompiled,
         school: {
             name: reportSettings?.reportSchoolName || school?.name || "",
             logoUrl: school?.logoUrl || null,

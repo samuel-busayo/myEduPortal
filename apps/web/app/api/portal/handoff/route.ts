@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
 import { prisma } from "@/lib/db";
+import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
 import { ACTIVE_CLASS_COOKIE } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import {
@@ -35,10 +36,7 @@ function sanitizeNextPath(rawPath: unknown, role: string): string {
 }
 
 function getNextAuthSecret(): string {
-    return (
-        process.env.NEXTAUTH_SECRET?.trim() ||
-        "fallback_secret_for_local_dev_12345"
-    );
+    return getRequiredNextAuthSecret();
 }
 
 function getRootDomain(): string {

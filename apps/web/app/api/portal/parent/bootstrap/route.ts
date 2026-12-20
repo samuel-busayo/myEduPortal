@@ -6,6 +6,7 @@ import {
 } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -196,6 +197,8 @@ export async function GET(req: Request) {
             }
             : null;
 
+        const hydratedChildren = await hydrateStudentsPassportPhotos(children);
+
         return portalJson({
             parent: {
                 id: parentProfile.id,
@@ -210,7 +213,7 @@ export async function GET(req: Request) {
             activeTerm: activeTerm
                 ? { id: activeTerm.id, name: activeTerm.name }
                 : null,
-            children,
+            children: hydratedChildren,
             messages,
             unreadCount,
         });

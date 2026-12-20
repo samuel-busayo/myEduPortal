@@ -4,6 +4,7 @@ import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 import { getAssessmentWindowState } from "@/lib/cbt-category";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -248,9 +249,15 @@ export async function GET(req: Request) {
               }
             : null;
 
+        const signedPassportPhoto = await resolveProtectedMediaUrl(
+            student.passportPhoto,
+            { schoolId: student.schoolId }
+        );
+
         return portalJson({
             student: {
                 ...student,
+                passportPhoto: signedPassportPhoto,
                 school: resolvedSchool,
             },
             school: resolvedSchool,

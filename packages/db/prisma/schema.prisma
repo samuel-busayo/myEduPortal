@@ -986,12 +986,21 @@ model DirectorAnnouncement {
   @@index([groupId, createdAt])
 }
 
+enum AssetScope {
+  PUBLIC_LOGO
+  PRIVATE
+}
+
 model StoredAsset {
-  id        String   @id @default(cuid())
-  mimeType  String
-  data      Bytes
-  size      Int
-  createdAt DateTime @default(now())
+  id         String     @id @default(cuid())
+  mimeType   String
+  data       Bytes
+  size       Int
+  schoolId   String?
+  assetScope AssetScope @default(PRIVATE)
+  createdAt  DateTime   @default(now())
+
+  @@index([schoolId])
 }
 
 /// Idempotency ledger for offline UniPort sync batch mutations

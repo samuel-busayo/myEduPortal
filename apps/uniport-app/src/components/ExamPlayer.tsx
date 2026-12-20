@@ -474,6 +474,7 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
   const [appState, setAppState] = useState<AppState>("playing");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [pendingCloudGrading, setPendingCloudGrading] = useState(false);
   const [result, setResult] = useState<{
     score: number;
     maxScore: number;
@@ -826,31 +827,34 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
       });
 
       const isCbp = examCat === "CBP";
-      let graded: any = undefined;
 
-      if (!isCbp) {
-        graded = await cbtDb.gradeExam(exam.id, answers);
-        setResult({
-          score: graded.score,
-          maxScore: graded.maxScore,
-          percentage: graded.percentage,
-          cbtScore: graded.cbtScore,
-          cbtMaxScore: graded.cbtMaxScore,
-          cbtPercentage: graded.cbtPercentage,
-          practicalMaxScore: graded.practicalMaxScore,
-          totalMaxScore: graded.totalMaxScore,
-          isCbe: graded.isCbe,
-        });
-      } else {
-        // CBP: Manual grading by teacher — do NOT auto-grade
-        setResult(null);
-      }
-
-      await SyncQueue.submitExam(
-        exam.id, student.id, answerPayload, startedAt.current, graded,
+      // Authoritative answer keys remain strictly server-side (zero isCorrect sent to student devices).
+      const syncOutcome = await SyncQueue.submitExam(
+        exam.id, student.id, answerPayload, startedAt.current, undefined,
         isAppExit ? "APP_EXIT" : isTimeout ? "TIMEOUT" : "NORMAL",
         assessmentType
       );
+
+      if (isCbp) {
+        setPendingCloudGrading(false);
+        setResult(null);
+      } else if (syncOutcome.synced && syncOutcome.grading && syncOutcome.grading.score !== null) {
+        setPendingCloudGrading(false);
+        setResult({
+          score: syncOutcome.grading.score,
+          maxScore: syncOutcome.grading.maxScore ?? exam.totalScore ?? 100,
+          percentage: syncOutcome.grading.percentage,
+          cbtScore: syncOutcome.grading.cbtScore,
+          cbtMaxScore: syncOutcome.grading.cbtMaxScore,
+          cbtPercentage: syncOutcome.grading.cbtPercentage,
+          practicalMaxScore: syncOutcome.grading.practicalMaxScore,
+          totalMaxScore: syncOutcome.grading.totalMaxScore,
+          isCbe: syncOutcome.grading.isCbe,
+        });
+      } else {
+        setPendingCloudGrading(true);
+        setResult(null);
+      }
 
       try {
         if (typeof window !== "undefined") {
@@ -861,7 +865,8 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     } catch (e) {
       console.error("[ExamPlayer] Submission error:", e);
-      setResult({ score: 0, maxScore: exam.totalScore ?? 100, percentage: 0 });
+      setPendingCloudGrading(true);
+      setResult(null);
       if (forceClose) { getCurrentWindow().close().catch(console.error); return; }
     }
     setAppState("result");
@@ -1012,8 +1017,23 @@ function ExamPlayerInner({ exam, questions, student, onFinish, onAntiCheatChange
               </div>
             )}
 
+            {/* ── CASE 2.5: Offline Pending Server Grading ───────────── */}
+            {!isPracticalOnly && pendingCloudGrading && (
+              <div className="w-full rounded-2xl border-2 py-6 px-4 bg-amber-50 border-amber-200 text-center space-y-3">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full border border-amber-200 flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5" /> Saved Offline • Awaiting Server Sync
+                  </span>
+                </div>
+                <h3 className="text-base font-black text-amber-950 mt-1">Submission Queued</h3>
+                <p className="text-xs text-amber-800 leading-relaxed max-w-xs mx-auto">
+                  Your assessment answers are securely stored offline and will be graded automatically by the portal as soon as internet connectivity resumes.
+                </p>
+              </div>
+            )}
+
             {/* ── CASE 3: Pure CBT ──────────────────────────────────── */}
-            {!isPracticalOnly && !isCbe && result && grade && (
+            {!isPracticalOnly && !isCbe && !pendingCloudGrading && result && grade && (
               <div className={`w-full rounded-2xl border-2 py-6 px-4 ${grade.bg}`}>
                 <p className={`text-4xl font-black ${grade.color}`}>{result.score} / {result.maxScore}</p>
                 <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Score Obtained / Score Obtainable</p>

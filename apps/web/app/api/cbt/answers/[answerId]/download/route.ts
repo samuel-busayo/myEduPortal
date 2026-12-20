@@ -2,8 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
 import { prisma } from "@/lib/db";
-import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import {
+    getCorsHeadersForOrigin,
+    portalJson,
+    portalOptionsResponse,
+} from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { resolveStoredFilePayload } from "@/lib/file-asset-storage";
+import {
+    extractStoredAssetIdFromUrl,
+    isSafeAssetExternalUrl,
+} from "@/lib/private-asset-urls";
 import {
     deduplicateOpenAnswerAttachment,
     downloadCbtStorageObject,
@@ -14,8 +23,8 @@ import {
     uploadCbtAttachmentBuffer,
 } from "@/lib/cbt-storage";
 
-export async function OPTIONS() {
-    return portalOptionsResponse();
+export async function OPTIONS(req: NextRequest) {
+    return portalOptionsResponse(req);
 }
 
 export async function GET(
@@ -142,7 +151,7 @@ export async function GET(
         return new NextResponse(new Uint8Array(parsed.buffer), {
             status: 200,
             headers: {
-                ...PORTAL_CORS_HEADERS,
+                ...getCorsHeadersForOrigin(req.headers.get("origin")),
                 "Content-Type": parsed.mimeType || "application/octet-stream",
                 "Content-Length": String(parsed.buffer.byteLength),
                 "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -165,7 +174,7 @@ export async function GET(
         return new NextResponse(new Uint8Array(downloaded.buffer), {
             status: 200,
             headers: {
-                ...PORTAL_CORS_HEADERS,
+                ...getCorsHeadersForOrigin(req.headers.get("origin")),
                 "Content-Type": downloaded.mimeType,
                 "Content-Length": String(downloaded.buffer.byteLength),
                 "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -189,7 +198,7 @@ export async function GET(
             return new NextResponse(new Uint8Array(buffer), {
                 status: 200,
                 headers: {
-                    ...PORTAL_CORS_HEADERS,
+                    ...getCorsHeadersForOrigin(req.headers.get("origin")),
                     "Content-Type": inferMimeTypeFromFileName(fileName),
                     "Content-Length": String(buffer.byteLength),
                     "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
@@ -201,19 +210,50 @@ export async function GET(
         }
     }
 
-    // 4. External HTTP fallback
+    // 3b. StoredAsset (`/api/assets/files/...`) read directly via DB (no unauthenticated self-fetch)
+    if (extractStoredAssetIdFromUrl(rawUrl)) {
+        const resolvedAsset = await resolveStoredFilePayload(
+            rawUrl,
+            inferMimeTypeFromFileName(fileName)
+        );
+        if (!resolvedAsset.ok) {
+            return portalJson(
+                { error: resolvedAsset.error },
+                { status: resolvedAsset.status },
+                req
+            );
+        }
+        return new NextResponse(new Uint8Array(resolvedAsset.data), {
+            status: 200,
+            headers: {
+                ...getCorsHeadersForOrigin(req.headers.get("origin")),
+                "Content-Type": resolvedAsset.contentType,
+                "Content-Length": String(resolvedAsset.size),
+                "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
+                "Cache-Control": "private, no-store, max-age=0",
+            },
+        });
+    }
+
+    // 4. External HTTP fallback (SSRF-guarded)
     let fetchUrl = rawUrl;
-    if (fetchUrl.startsWith("/")) {
-        const host = req.headers.get("host") || "localhost:3000";
-        const proto = req.headers.get("x-forwarded-proto") || "http";
-        fetchUrl = `${proto}://${host}${fetchUrl}`;
+    const host = req.headers.get("host");
+    const proto = req.headers.get("x-forwarded-proto") || "https";
+    const originFallback = host ? `${proto}://${host}` : undefined;
+    if (fetchUrl.startsWith("/") && originFallback) {
+        fetchUrl = `${originFallback}${fetchUrl}`;
+    }
+
+    if (!isSafeAssetExternalUrl(fetchUrl, originFallback)) {
+        return portalJson({ error: "Disallowed attachment URL" }, { status: 400 }, req);
     }
 
     const upstream = await fetch(fetchUrl);
     if (!upstream.ok) {
         return portalJson(
             { error: "Failed to retrieve attachment from storage" },
-            { status: 502 }
+            { status: 502 },
+            req
         );
     }
 
@@ -223,10 +263,10 @@ export async function GET(
     return new NextResponse(upstream.body, {
         status: 200,
         headers: {
-            ...PORTAL_CORS_HEADERS,
+            ...getCorsHeadersForOrigin(req.headers.get("origin")),
             "Content-Type": contentType,
             "Content-Disposition": `${dispositionType}; filename="${fileName.replace(/"/g, "")}"; filename*=UTF-8''${safeFileName}`,
-            "Cache-Control": "private, max-age=3600",
+            "Cache-Control": "private, no-store, max-age=0",
         },
     });
 }

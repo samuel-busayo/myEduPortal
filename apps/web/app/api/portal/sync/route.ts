@@ -9,6 +9,7 @@ import {
 import { handleUsersAdminAction } from "@/lib/portal-admin/users-handlers";
 import { handleAcademicsAdminAction } from "@/lib/portal-admin/academics-handlers";
 import { handleReportsBillsAdminAction } from "@/lib/portal-admin/reports-bills-handlers";
+import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -444,7 +445,12 @@ async function applyMutationInTx(
                 },
                 select: { id: true, firstName: true, lastName: true, passportPhoto: true },
             });
-            return updated;
+            return {
+                ...updated,
+                passportPhoto: await resolveProtectedMediaUrl(updated.passportPhoto, {
+                    schoolId,
+                }),
+            };
         }
 
         case "SUBJECT_EXCLUSION_TOGGLE": {

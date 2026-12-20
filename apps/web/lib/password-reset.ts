@@ -2,7 +2,6 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import { sendPasswordResetEmail } from "@/lib/email";
-import { encryptPassword } from "@/lib/password-vault";
 
 const ROOT_DOMAIN = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com")
     .replace(/^https?:\/\//i, "")
@@ -74,6 +73,26 @@ export async function requestPasswordResetByEmail(rawEmail: string): Promise<{
     }
 }
 
+/**
+ * Generates a single-use password setup / reset URL backed by `PasswordResetToken`
+ * so newly onboarded staff never receive plaintext passwords in email.
+ */
+export async function createOneTimePasswordSetupLink(
+    rawEmail: string,
+    ttlHours = 72
+): Promise<string> {
+    const cleanEmail = String(rawEmail || "").trim().toLowerCase();
+    await prisma.passwordResetToken.deleteMany({
+        where: { email: cleanEmail },
+    });
+    const token = crypto.randomBytes(32).toString("hex");
+    const expires = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+    await prisma.passwordResetToken.create({
+        data: { email: cleanEmail, token, expires },
+    });
+    return `${APP_URL}/reset-password?token=${token}`;
+}
+
 export async function validatePasswordResetToken(rawToken: string): Promise<{
     valid: boolean;
     email?: string;
@@ -139,7 +158,7 @@ export async function completePasswordResetWithToken(
             where: { id: user.id },
             data: {
                 hashedPassword,
-                encryptedPassword: encryptPassword(newPassword),
+                encryptedPassword: null,
                 mustChangePassword: false,
             },
         });

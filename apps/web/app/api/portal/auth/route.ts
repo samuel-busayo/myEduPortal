@@ -2,6 +2,10 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { signPortalSessionToken } from "@/lib/portal-token";
+import {
+    hydrateStudentsPassportPhotos,
+    resolveProtectedMediaUrl,
+} from "@/lib/private-asset-urls";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -459,7 +463,7 @@ export async function POST(req: Request) {
             classArmName: r.classArm?.name || null,
         }));
 
-        const mappedParentChildren = (user.parentProfile?.students || []).map((s: any) => ({
+        const rawParentChildren = (user.parentProfile?.students || []).map((s: any) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`.trim(),
             firstName: s.firstName,
@@ -473,7 +477,14 @@ export async function POST(req: Request) {
                 ? `${s.class?.name || ""} ${s.classArm.name}`
                 : s.class?.name || "",
             classArmName: s.classArm?.name || null,
+            passportPhoto: s.passportPhoto ?? null,
         }));
+        const [signedStudentPhoto, mappedParentChildren] = await Promise.all([
+            resolveProtectedMediaUrl(user.studentProfile?.passportPhoto, {
+                schoolId: targetSchool.id,
+            }),
+            hydrateStudentsPassportPhotos(rawParentChildren),
+        ]);
 
         const resolvedSubdomain =
             group?.subdomain ||
@@ -546,7 +557,7 @@ export async function POST(req: Request) {
                 classArmId: user.studentProfile?.classArmId ?? null,
                 className: user.studentProfile?.class?.name || null,
                 classArmName: user.studentProfile?.classArm?.name || null,
-                passportPhoto: user.studentProfile?.passportPhoto || null,
+                passportPhoto: signedStudentPhoto,
                 hasClassTeacherRole: mappedClassTeacherRoles.length > 0,
                 classTeacherRoles: mappedClassTeacherRoles,
                 classTeacherAssignments: mappedClassTeacherRoles,
@@ -561,7 +572,7 @@ export async function POST(req: Request) {
                         classId: user.studentProfile.classId,
                         classArmId: user.studentProfile.classArmId ?? null,
                         class: studentClassName || "Unassigned",
-                        passportPhoto: user.studentProfile.passportPhoto || null,
+                        passportPhoto: signedStudentPhoto,
                     }
                     : null,
                 parentChildren: mappedParentChildren,
