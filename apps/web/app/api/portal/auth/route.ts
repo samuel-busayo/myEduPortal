@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { signPortalSessionToken } from "@/lib/portal-token";
@@ -316,6 +317,16 @@ export async function POST(req: Request) {
         }
 
         if (!user) {
+            await recordAuditLog({
+                schoolId: targetSchool?.id ?? null,
+                groupId: group?.id ?? null,
+                actorEmail: cleanIdentifier,
+                actorRole: "UNKNOWN",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                ...extractRequestMeta(req),
+                metadata: { channel: "UNIPORT", subdomain: cleanSubdomain, reason: "ACCOUNT_NOT_FOUND" },
+            });
             return portalJson(
                 { error: "No matching account found for that Email / Admission No. and school." },
                 { status: 401 }
@@ -349,6 +360,19 @@ export async function POST(req: Request) {
         }
 
         if (!user.hashedPassword || !(await bcrypt.compare(cleanPassword, user.hashedPassword))) {
+            await recordAuditLog({
+                schoolId: targetSchool?.id ?? user.schoolId ?? null,
+                groupId: group?.id ?? user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+                actorUserId: user.id,
+                actorName: user.name,
+                actorEmail: user.email,
+                actorRole: roleUpper,
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: { channel: "UNIPORT", subdomain: cleanSubdomain, reason: "INVALID_PASSWORD" },
+            });
             return portalJson(
                 { error: "Incorrect password. Please try again." },
                 { status: 401 }
@@ -399,6 +423,23 @@ export async function POST(req: Request) {
                 themePrimary: c.themePrimary || directorGroup?.themePrimary || null,
                 themeSecondary: c.themeSecondary || directorGroup?.themeSecondary || null,
             }));
+
+            await recordAuditLog({
+                schoolId: null,
+                groupId: directorGroup?.id || user.directorProfile?.groupId || null,
+                actorUserId: user.id,
+                actorName: user.name,
+                actorEmail: user.email,
+                actorRole: "DIRECTOR",
+                action: "AUTH_LOGIN_SUCCESS",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "UNIPORT",
+                    subdomain: directorGroup?.subdomain || cleanSubdomain,
+                },
+            });
 
             return portalJson({
                 token,
@@ -507,6 +548,20 @@ export async function POST(req: Request) {
                 targetSchool.group?.themeSecondary ||
                 null,
         }));
+
+        await recordAuditLog({
+            schoolId: targetSchool.id,
+            groupId: group?.id || targetSchool.group?.id || null,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: roleUpper,
+            action: "AUTH_LOGIN_SUCCESS",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...extractRequestMeta(req),
+            metadata: { channel: "UNIPORT", subdomain: resolvedSubdomain },
+        });
 
         return portalJson({
             token,

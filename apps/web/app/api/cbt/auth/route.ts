@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { getCbtJwtSecret } from "@/lib/env-secrets";
 
 export async function POST(req: NextRequest) {
@@ -29,13 +30,47 @@ export async function POST(req: NextRequest) {
         });
 
         if (!user || !user.studentProfile) {
+            await recordAuditLog({
+                schoolId,
+                actorEmail: email,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                ...extractRequestMeta(req),
+                metadata: { channel: "CBT_LEGACY", reason: "STUDENT_NOT_FOUND" },
+            });
             return NextResponse.json({ error: "Student not found." }, { status: 401 });
         }
 
         const valid = await bcrypt.compare(password, user.hashedPassword);
         if (!valid) {
+            await recordAuditLog({
+                schoolId,
+                actorUserId: user.id,
+                actorName: `${user.studentProfile.firstName} ${user.studentProfile.lastName}`,
+                actorEmail: email,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: { channel: "CBT_LEGACY", reason: "INVALID_PASSWORD" },
+            });
             return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
         }
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId: user.id,
+            actorName: `${user.studentProfile.firstName} ${user.studentProfile.lastName}`,
+            actorEmail: email,
+            actorRole: "STUDENT",
+            action: "AUTH_LOGIN_SUCCESS",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...extractRequestMeta(req),
+            metadata: { channel: "CBT_LEGACY", studentId: user.studentProfile.id },
+        });
 
         // Issue short-lived JWT for CBT app
         const token = jwt.sign(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import JSZip from "jszip";
 
@@ -144,6 +145,25 @@ export async function GET(
 
     const dateTag = exportedAt.slice(0, 10); // YYYY-MM-DD
     const filename = `${school.subdomain}-export-${dateTag}.zip`;
+
+    const actor = session.user as any;
+    await recordAuditLog({
+        schoolId,
+        actorUserId: actor.id || null,
+        actorName: actor.name || "SuperAdmin",
+        actorEmail: actor.email || null,
+        actorRole: "SUPERADMIN",
+        action: "EXPORT_CONTROL_ROOM_ZIP",
+        resourceType: "SCHOOL",
+        resourceId: schoolId,
+        ...extractRequestMeta(req),
+        metadata: {
+            schoolName: school.name,
+            subdomain: school.subdomain,
+            filename,
+            recordCounts: manifest.recordCounts,
+        },
+    });
 
     return new NextResponse(zipUint8, {
         status: 200,

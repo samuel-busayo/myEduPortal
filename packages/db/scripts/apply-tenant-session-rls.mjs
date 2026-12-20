@@ -61,6 +61,14 @@ const SPECIAL_POLICIES = {
         using: `EXISTS (SELECT 1 FROM "School" s WHERE s."groupId" = "DirectorAnnouncement"."groupId" AND s.id = public.app_current_school_id())`,
         withCheck: `false`,
     },
+    SystemAlert: {
+        using: `"schoolId" = public.app_current_school_id()`,
+        withCheck: `"schoolId" = public.app_current_school_id()`,
+    },
+    AuditLog: {
+        using: `"schoolId" = public.app_current_school_id()`,
+        withCheck: `"schoolId" = public.app_current_school_id()`,
+    },
 };
 
 async function main() {
@@ -109,6 +117,9 @@ async function main() {
         await prisma.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO ${TENANT_ROLE};`);
         await prisma.$executeRawUnsafe(
             `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${TENANT_ROLE};`
+        );
+        await prisma.$executeRawUnsafe(
+            `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public."AuditLog" FROM ${TENANT_ROLE};`
         );
         await prisma.$executeRawUnsafe(
             `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${TENANT_ROLE};`

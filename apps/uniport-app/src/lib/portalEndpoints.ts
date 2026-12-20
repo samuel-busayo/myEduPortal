@@ -35,6 +35,8 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/portal/parent/link-child${qs({ admissionNumber })}`,
     PARENT_PERFORMANCE: (studentId: string) =>
         `${PORTAL_ORIGIN}/api/portal/parent/performance${qs({ studentId })}`,
+    PARENT_CONSENTS: (studentId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/parent/consents${qs({ studentId })}`,
     STUDENT_ASSESSMENTS: (submissionId?: string) =>
         `${PORTAL_ORIGIN}/api/portal/student/assessments${qs({ submissionId })}`,
     TEACHER_ACTIONS: (params?: Record<string, string | undefined | null>) =>

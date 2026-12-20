@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GraduationCap, BarChart3, BookOpenText, FileText, HeartPulse, UserCheck, UserCog } from "lucide-react";
+import { GraduationCap, BarChart3, BookOpenText, FileText, HeartPulse, ShieldCheck, UserCheck, UserCog } from "lucide-react";
 import Link from "next/link";
 import { LinkChildSelfWidget } from "./link-child-widget";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
@@ -181,6 +181,11 @@ export default async function ParentDashboardPage() {
                                             <Button asChild variant="outline" className="rounded-xl h-10 border-rose-200 text-rose-700 font-bold hover:bg-rose-50 active:scale-95 text-xs">
                                                 <Link href={`/parent/dashboard/welfare?studentId=${student.id}`}>
                                                     <HeartPulse className="h-4 w-4 mr-1.5 shrink-0" /> Health &amp; Conduct
+                                                </Link>
+                                            </Button>
+                                            <Button asChild variant="outline" className="col-span-2 rounded-xl h-10 border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-50 active:scale-95 text-xs">
+                                                <Link href={`/parent/dashboard/consents?studentId=${student.id}`}>
+                                                    <ShieldCheck className="h-4 w-4 mr-1.5 shrink-0" /> Privacy &amp; NDPA Consents
                                                 </Link>
                                             </Button>
                                         </div>

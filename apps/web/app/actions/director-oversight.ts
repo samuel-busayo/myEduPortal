@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma as db } from "@/lib/db";
+import { recordAuditLog } from "@/lib/audit-log";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -87,7 +88,7 @@ export async function directorSetStaffPassword(data: {
     requireChangeOnLogin?: boolean;
 }) {
     try {
-        const { group } = await authenticateDirector();
+        const { userId: actorUserId, group } = await authenticateDirector();
         const result = await updateDirectorStaffPassword({
             groupId: group.id,
             userId: data.userId,
@@ -98,6 +99,19 @@ export async function directorSetStaffPassword(data: {
         if (!result.ok) {
             return { success: false as const, error: result.error };
         }
+
+        await recordAuditLog({
+            groupId: group.id,
+            actorUserId,
+            actorRole: "DIRECTOR",
+            action: "STAFF_PASSWORD_RESET",
+            resourceType: "USER",
+            resourceId: data.userId,
+            metadata: {
+                channel: "WEB_DIRECTOR",
+                requireChangeOnLogin: Boolean(data.requireChangeOnLogin),
+            },
+        });
 
         revalidatePath("/director/administrators");
         revalidatePath("/director/teachers");

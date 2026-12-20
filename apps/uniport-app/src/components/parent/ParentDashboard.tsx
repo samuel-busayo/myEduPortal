@@ -6,8 +6,10 @@ import {
     Bell,
     BookOpenText,
     Building2,
+    Camera,
     CheckCircle2,
     Clock,
+    Cpu,
     CreditCard,
     Download,
     Eye,
@@ -19,7 +21,9 @@ import {
     Lock,
     Plus,
     Receipt,
+    Save,
     Search,
+    ShieldCheck,
     Sparkles,
     TrendingUp,
     UserCheck,
@@ -110,6 +114,22 @@ export function ParentDashboard({
     const [viewerFetchFn, setViewerFetchFn] = useState<(() => Promise<Blob>) | undefined>(
         undefined
     );
+
+    // NDPA Section 31 Parental Consent state
+    const [consentWards, setConsentWards] = useState<any[]>([]);
+    const [consentLoading, setConsentLoading] = useState(false);
+    const [consentSaving, setConsentSaving] = useState(false);
+    const [consentDraft, setConsentDraft] = useState<{
+        consentCoreProcessing: boolean;
+        consentAcademicAnalytics: boolean;
+        consentMediaPublicity: boolean;
+        consentThirdPartyEdtech: boolean;
+    }>({
+        consentCoreProcessing: true,
+        consentAcademicAnalytics: true,
+        consentMediaPublicity: false,
+        consentThirdPartyEdtech: false,
+    });
 
     const scope = `parent:${session.user.id}`;
 
@@ -251,6 +271,108 @@ export function ParentDashboard({
             if (entry?.data) setPerfData(entry.data);
         });
     }, [activeChild?.id, scope]);
+
+    const loadConsents = useCallback(async () => {
+        setConsentLoading(true);
+        try {
+            const { data: resData } = await portalFetchWithVault<any>(
+                scope,
+                "parent-consents",
+                PORTAL_ENDPOINTS.PARENT_CONSENTS(),
+                { token: session.token },
+                (fresh) => {
+                    setConsentWards(fresh?.wards || []);
+                }
+            );
+            setConsentWards(resData?.wards || []);
+        } catch (err: any) {
+            showToast(err?.message || "Failed to load parental privacy preferences.");
+        } finally {
+            setConsentLoading(false);
+        }
+    }, [scope, session.token]);
+
+    useEffect(() => {
+        if (activeTab === "consents") {
+            void loadConsents();
+        }
+    }, [activeTab, loadConsents]);
+
+    useEffect(() => {
+        return subscribeVaultKey<any>(scope, "parent-consents", (entry) => {
+            if (entry?.data?.wards) setConsentWards(entry.data.wards);
+        });
+    }, [scope]);
+
+    const activeConsentWard = useMemo(
+        () =>
+            consentWards.find((w: any) => w.studentId === activeChild?.id) ||
+            consentWards[0] ||
+            null,
+        [activeChild?.id, consentWards]
+    );
+
+    useEffect(() => {
+        if (!activeConsentWard) return;
+        setConsentDraft({
+            consentCoreProcessing: Boolean(activeConsentWard.consentCoreProcessing),
+            consentAcademicAnalytics: Boolean(activeConsentWard.consentAcademicAnalytics),
+            consentMediaPublicity: Boolean(activeConsentWard.consentMediaPublicity),
+            consentThirdPartyEdtech: Boolean(activeConsentWard.consentThirdPartyEdtech),
+        });
+    }, [
+        activeConsentWard?.studentId,
+        activeConsentWard?.consentUpdatedAt,
+        activeConsentWard?.consentCoreProcessing,
+        activeConsentWard?.consentAcademicAnalytics,
+        activeConsentWard?.consentMediaPublicity,
+        activeConsentWard?.consentThirdPartyEdtech,
+    ]);
+
+    const handleSaveConsents = async () => {
+        if (!activeConsentWard) return;
+        if (!isOnline) {
+            showToast("Connect to the internet to record NDPA Section 31 consent updates.");
+            return;
+        }
+        setConsentSaving(true);
+        try {
+            const res = await portalFetch<any>(PORTAL_ENDPOINTS.PARENT_CONSENTS(), {
+                method: "POST",
+                token: session.token,
+                campusId: activeConsentWard.schoolId,
+                body: JSON.stringify({
+                    studentId: activeConsentWard.studentId,
+                    campusId: activeConsentWard.schoolId,
+                    ...consentDraft,
+                }),
+            });
+            setConsentWards((prev) => {
+                const updated = prev.map((w: any) =>
+                    w.studentId === activeConsentWard.studentId
+                        ? {
+                              ...w,
+                              consentCoreProcessing: res.consent.consentCoreProcessing,
+                              consentAcademicAnalytics: res.consent.consentAcademicAnalytics,
+                              consentMediaPublicity: res.consent.consentMediaPublicity,
+                              consentThirdPartyEdtech: res.consent.consentThirdPartyEdtech,
+                              consentUpdatedAt:
+                                  res.consent.consentUpdatedAt || new Date().toISOString(),
+                              consentMethod: res.consent.consentMethod || "PARENT_PORTAL",
+                              history: [res.event, ...(w.history || [])].slice(0, 15),
+                          }
+                        : w
+                );
+                void persistPortalSnapshot(scope, "parent-consents", { wards: updated });
+                return updated;
+            });
+            showToast(`NDPA Section 31 preferences saved for ${activeConsentWard.fullName}.`);
+        } catch (err: any) {
+            showToast(err?.message || "Failed to update privacy preferences.");
+        } finally {
+            setConsentSaving(false);
+        }
+    };
 
     const handleMarkRead = async (messageId?: string) => {
         setData((prev: any) => {
@@ -414,6 +536,11 @@ export function ParentDashboard({
             label: "Notifications",
             icon: <Bell className="w-4 h-4" />,
             badge: notifUnread || data?.unreadCount || 0,
+        },
+        {
+            id: "consents",
+            label: "Privacy & Consents",
+            icon: <ShieldCheck className="w-4 h-4" />,
         },
     ];
 
@@ -657,6 +784,17 @@ export function ParentDashboard({
                                                                 className="py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold inline-flex items-center justify-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                                                             >
                                                                 <CreditCard className="w-3.5 h-3.5" /> Bills
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setSelectedChildId(child.id);
+                                                                    setActiveTab("consents");
+                                                                }}
+                                                                className="col-span-2 sm:col-span-4 py-2 px-3 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200"
+                                                            >
+                                                                <ShieldCheck className="w-3.5 h-3.5" /> Privacy &amp; NDPA Consents
                                                             </button>
                                                         </div>
                                                     </div>
@@ -1370,6 +1508,175 @@ export function ParentDashboard({
                             }}
                             onNavigateTarget={(tab) => setActiveTab(tab)}
                         />
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="consents" activeTab={activeTab} visitedIds={visitedIds}>
+                        <div className="space-y-5">
+                            <PortalHeroHeader
+                                badge="NDPA Section 31 Child Privacy"
+                                badgeIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+                                title="Parental Privacy & Consent Controls"
+                                subtitle="Review and manage how your child's academic analytics, publicity photography, and external EdTech data is processed across linked campuses."
+                                actions={
+                                    <button
+                                        type="button"
+                                        onClick={() => void loadConsents()}
+                                        disabled={consentLoading}
+                                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                                    >
+                                        {consentLoading && (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        )}
+                                        Refresh Preferences
+                                    </button>
+                                }
+                            />
+
+                            {consentLoading && consentWards.length === 0 ? (
+                                <SectionSkeleton variant="overview" label="Loading Privacy Consents" />
+                            ) : !activeConsentWard ? (
+                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-8 text-center text-xs text-slate-500">
+                                    No linked wards found for consent management.
+                                </div>
+                            ) : (
+                                <div className="grid gap-5 lg:grid-cols-3">
+                                    <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                                            <div>
+                                                <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
+                                                    {activeConsentWard.fullName}
+                                                </h3>
+                                                <p className="text-[11px] text-slate-500">
+                                                    {activeConsentWard.admissionNumber} • {activeConsentWard.className} • {activeConsentWard.campusName}
+                                                </p>
+                                            </div>
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-200">
+                                                <CheckCircle2 className="w-3 h-3" /> NDPA Verified
+                                            </span>
+                                        </div>
+
+                                        {[
+                                            {
+                                                key: "consentCoreProcessing" as const,
+                                                icon: GraduationCap,
+                                                title: "Core Educational & Statutory Records",
+                                                desc: "Required for enrollment, class attendance, CBT exams, report sheets, and safeguarding.",
+                                                checked: consentDraft.consentCoreProcessing,
+                                            },
+                                            {
+                                                key: "consentAcademicAnalytics" as const,
+                                                icon: BarChart3,
+                                                title: "Academic Diagnostics & Progress Insights",
+                                                desc: "Subject trend breakdowns and performance intelligence charts.",
+                                                checked: consentDraft.consentAcademicAnalytics,
+                                            },
+                                            {
+                                                key: "consentMediaPublicity" as const,
+                                                icon: Camera,
+                                                title: "School Media, Newsletter & Publicity",
+                                                desc: "Optional photos or achievements in newsletters, yearbooks, and honours galleries.",
+                                                checked: consentDraft.consentMediaPublicity,
+                                            },
+                                            {
+                                                key: "consentThirdPartyEdtech" as const,
+                                                icon: Cpu,
+                                                title: "Approved Third-Party EdTech Tools",
+                                                desc: "Sharing limited roster identifiers with vetted partner learning tools.",
+                                                checked: consentDraft.consentThirdPartyEdtech,
+                                            },
+                                        ].map((item) => {
+                                            const Icon = item.icon;
+                                            return (
+                                                <label
+                                                    key={item.key}
+                                                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 cursor-pointer"
+                                                >
+                                                    <div className="flex items-start gap-2.5">
+                                                        <div className="h-8 w-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                                                            <Icon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-xs font-black text-slate-900 dark:text-slate-100">
+                                                                {item.title}
+                                                            </p>
+                                                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                                {item.desc}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={item.checked}
+                                                        onChange={(e) =>
+                                                            setConsentDraft((prev) => ({
+                                                                ...prev,
+                                                                [item.key]: e.target.checked,
+                                                            }))
+                                                        }
+                                                        className="mt-1 h-4 w-4 rounded border-slate-300 text-primary shrink-0"
+                                                    />
+                                                </label>
+                                            );
+                                        })}
+
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                                            <p className="text-[11px] text-slate-500">
+                                                Last verified:{" "}
+                                                <strong className="text-slate-700 dark:text-slate-300">
+                                                    {activeConsentWard.consentUpdatedAt
+                                                        ? new Date(activeConsentWard.consentUpdatedAt).toLocaleString()
+                                                        : "On enrollment"}
+                                                </strong>
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => void handleSaveConsents()}
+                                                disabled={consentSaving || !isOnline}
+                                                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-black text-white shadow-sm hover:opacity-90 disabled:opacity-50"
+                                            >
+                                                {consentSaving ? (
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                ) : (
+                                                    <Save className="w-3.5 h-3.5" />
+                                                )}
+                                                {isOnline ? "Save Consent Preferences" : "Online Required to Save"}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-3">
+                                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                                            <Clock className="w-3.5 h-3.5" /> Consent History
+                                        </h4>
+                                        {(!activeConsentWard.history || activeConsentWard.history.length === 0) ? (
+                                            <p className="text-[11px] text-slate-500">
+                                                Initial consent attested on admission. Future updates appear here with timestamps.
+                                            </p>
+                                        ) : (
+                                            <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                                                {activeConsentWard.history.map((ev: any) => (
+                                                    <div
+                                                        key={ev.id}
+                                                        className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-2.5 text-[11px] space-y-1"
+                                                    >
+                                                        <div className="flex justify-between font-bold text-slate-800 dark:text-slate-200">
+                                                            <span>{ev.actorName}</span>
+                                                            <span className="text-[9px] uppercase text-slate-500">{ev.method}</span>
+                                                        </div>
+                                                        <p className="text-[10px] text-slate-500">
+                                                            {new Date(ev.createdAt).toLocaleString()}
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                                                            Core: {ev.consentCoreProcessing ? "Y" : "N"} • Analytics: {ev.consentAcademicAnalytics ? "Y" : "N"} • Media: {ev.consentMediaPublicity ? "Y" : "N"} • EdTech: {ev.consentThirdPartyEdtech ? "Y" : "N"}
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </KeepAlivePanel>
                 </div>
             )}

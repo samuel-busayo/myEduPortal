@@ -22,6 +22,7 @@ import {
     Building2,
     Megaphone,
     Bell,
+    ShieldCheck,
 } from "lucide-react";
 
 interface SubMenuItem {
@@ -76,6 +77,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             name: "Institution",
             icon: Settings,
             children: [
+                { name: "Audit Logs", href: "/director/audit-logs" },
                 { name: "Platform Settings", href: "/director/settings" },
             ]
         },
@@ -118,6 +120,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: Settings,
             children: [
                 { name: "School Bills", href: "/admin/bills" },
+                { name: "Audit Logs", href: "/admin/audit-logs" },
                 { name: "Notifications", href: "/admin/notifications" },
                 { name: "Portal Settings", href: "/admin/settings" },
             ]
@@ -187,6 +190,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
         },
         { name: "School Bills", href: "/parent/dashboard/bills", icon: Receipt },
         { name: "Notifications", href: "/parent/dashboard/notifications", icon: Bell },
+        { name: "Privacy & Consents", href: "/parent/dashboard/consents", icon: ShieldCheck },
     ],
     super: [
         { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },

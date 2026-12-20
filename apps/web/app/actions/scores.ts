@@ -1,5 +1,6 @@
 "use server";
 
+import { recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { authorizeScoreMutation, authorizeScoreReviewMutation } from "@/lib/score-action-auth";
@@ -52,6 +53,16 @@ export async function saveStudentScore(data: {
                 examScore: examScore ?? 0,
                 totalScore,
             },
+        });
+
+        await recordAuditLog({
+            schoolId: auth.schoolId,
+            actorUserId: auth.userId,
+            actorRole: auth.role,
+            action: "SCORE_UPSERT",
+            resourceType: "SCORE",
+            resourceId: score.id,
+            metadata: { studentId, subjectId, sessionId, termId, caScore, examScore, totalScore },
         });
 
         return { success: true, score };
@@ -114,6 +125,16 @@ export async function bulkSaveStudentScores(data: {
                 });
             })
         );
+
+        await recordAuditLog({
+            schoolId: auth.schoolId,
+            actorUserId: auth.userId,
+            actorRole: auth.role,
+            action: "SCORE_BULK_SAVE",
+            resourceType: "SCORE_BATCH",
+            resourceId: subjectId,
+            metadata: { subjectId, sessionId, termId, count: scores.length },
+        });
 
         return { success: true };
     } catch (error: any) {
@@ -186,10 +207,18 @@ export async function submitScoresForReview(data: {
  */
 export async function approveSubmission(submissionId: string) {
     try {
-        await authorizeScoreReviewMutation("SCORE", submissionId);
+        const auth = await authorizeScoreReviewMutation("SCORE", submissionId);
         await (prisma as any).scoreSubmission.update({
             where: { id: submissionId },
             data: { status: "APPROVED" },
+        });
+        await recordAuditLog({
+            schoolId: auth.schoolId,
+            actorUserId: auth.userId,
+            actorRole: auth.role,
+            action: "SCORE_SUBMISSION_APPROVE",
+            resourceType: "SCORE_SUBMISSION",
+            resourceId: submissionId,
         });
         revalidatePath("/admin/submissions");
         revalidatePath("/admin/broadsheet");
@@ -206,10 +235,18 @@ export async function approveSubmission(submissionId: string) {
  */
 export async function reopenSubmission(submissionId: string) {
     try {
-        await authorizeScoreReviewMutation("SCORE", submissionId);
+        const auth = await authorizeScoreReviewMutation("SCORE", submissionId);
         await (prisma as any).scoreSubmission.update({
             where: { id: submissionId },
             data: { status: "DRAFT" },
+        });
+        await recordAuditLog({
+            schoolId: auth.schoolId,
+            actorUserId: auth.userId,
+            actorRole: auth.role,
+            action: "SCORE_SUBMISSION_REOPEN",
+            resourceType: "SCORE_SUBMISSION",
+            resourceId: submissionId,
         });
         revalidatePath("/admin/submissions");
         revalidatePath("/admin/broadsheet");

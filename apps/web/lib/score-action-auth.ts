@@ -95,7 +95,7 @@ export async function authorizeScoreMutation(params: {
     classId?: string;
     classArmId?: string | null;
     schoolId?: string;
-}): Promise<{ schoolId: string; teacherProfileId: string | null }> {
+}): Promise<{ schoolId: string; teacherProfileId: string | null; userId: string; role: string }> {
     const caller = await resolveCaller();
 
     const subject = await prisma.subject.findUnique({
@@ -155,7 +155,7 @@ export async function authorizeScoreMutation(params: {
     }
 
     if (caller.role !== "TEACHER") {
-        return { schoolId, teacherProfileId: null };
+        return { schoolId, teacherProfileId: null, userId: caller.userId, role: caller.role };
     }
 
     const teacher = await prisma.teacherProfile.findFirst({
@@ -177,7 +177,7 @@ export async function authorizeScoreMutation(params: {
         select: { id: true },
     });
     if (subjectAssignment) {
-        return { schoolId, teacherProfileId: teacher.id };
+        return { schoolId, teacherProfileId: teacher.id, userId: caller.userId, role: caller.role };
     }
 
     const classTeacher = await prisma.classTeacher.findFirst({
@@ -190,7 +190,7 @@ export async function authorizeScoreMutation(params: {
             !subject.classArmId ||
             classTeacher.classArmId === subject.classArmId)
     ) {
-        return { schoolId, teacherProfileId: teacher.id };
+        return { schoolId, teacherProfileId: teacher.id, userId: caller.userId, role: caller.role };
     }
 
     throw new Error("Forbidden: you are not assigned to teach this subject or class");
@@ -199,7 +199,7 @@ export async function authorizeScoreMutation(params: {
 export async function authorizeScoreReviewMutation(
     kind: "SCORE" | "MOCK",
     submissionId: string
-): Promise<{ schoolId: string }> {
+): Promise<{ schoolId: string; userId: string; role: string }> {
     const caller = await resolveCaller();
     if (caller.role === "TEACHER") {
         throw new Error("Forbidden: only administrators or directors can review score submissions");
@@ -221,6 +221,6 @@ export async function authorizeScoreReviewMutation(
     }
 
     assertSchoolAllowed(caller.allowedSchoolIds, submission.schoolId);
-    return { schoolId: submission.schoolId };
+    return { schoolId: submission.schoolId, userId: caller.userId, role: caller.role };
 }
 

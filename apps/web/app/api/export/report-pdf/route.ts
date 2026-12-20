@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import React from "react";
 import { checkApiAdminScope } from "@/lib/admin-server-auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import type { ReportSheetProps } from "@/components/pdf/ReportSheetPDF";
 import { resolveServerPdfImageSrc } from "@/lib/logo-storage";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -37,11 +38,11 @@ async function sanitizeReportsForPdf(
 
             const safeComments = report.managementComments
                 ? await Promise.all(
-                      report.managementComments.map(async (c) => ({
-                          ...c,
-                          signatureUrl: await resolveCached(c.signatureUrl),
-                      }))
-                  )
+                    report.managementComments.map(async (c) => ({
+                        ...c,
+                        signatureUrl: await resolveCached(c.signatureUrl),
+                    }))
+                )
                 : report.managementComments;
 
             return {
@@ -98,6 +99,22 @@ export async function POST(req: NextRequest) {
         // Render the PDF document to a buffer
         const element = React.createElement(ReportSheetPDF, { reports }) as React.ReactElement<any>;
         const pdfBuffer = await renderToBuffer(element);
+
+        await recordAuditLog({
+            schoolId: auth.context.activeSchoolId || auth.context.user.schoolId,
+            groupId: auth.context.user.groupId,
+            actorUserId: auth.context.user.id,
+            actorName: auth.context.user.name,
+            actorEmail: auth.context.user.email,
+            actorRole: auth.context.user.role,
+            action: "EXPORT_REPORT_SHEET_PDF",
+            resourceType: "REPORT_SHEET",
+            ...extractRequestMeta(req),
+            metadata: {
+                reportCount: reports.length,
+                filename,
+            },
+        });
 
         return new NextResponse(new Uint8Array(pdfBuffer), {
             status: 200,

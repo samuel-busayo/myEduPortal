@@ -1,6 +1,7 @@
 import React from "react";
 import { NextResponse } from "next/server";
 import { checkApiAdminScope } from "@/lib/admin-server-auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { compileClassBroadsheet } from "@/lib/portal-broadsheet";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -55,6 +56,25 @@ export async function POST(req: Request) {
             React.createElement(BroadsheetPdfDoc, { data: compiled }) as any
         );
         const safeName = `Broadsheet_${compiled.className.replace(/\s+/g, "_")}.pdf`;
+
+        await recordAuditLog({
+            schoolId: auth.schoolId,
+            groupId: auth.context.user.groupId,
+            actorUserId: auth.context.user.id,
+            actorName: auth.context.user.name,
+            actorEmail: auth.context.user.email,
+            actorRole: auth.context.user.role,
+            action: "EXPORT_BROADSHEET_PDF",
+            resourceType: "BROADSHEET",
+            resourceId: String(classId),
+            ...extractRequestMeta(req),
+            metadata: {
+                className: compiled.className,
+                sessionId: sessionId || null,
+                termId: termId || null,
+                filename: safeName,
+            },
+        });
 
         return new NextResponse(new Uint8Array(buffer), {
             status: 200,

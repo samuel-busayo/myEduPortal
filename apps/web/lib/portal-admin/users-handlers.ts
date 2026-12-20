@@ -5,7 +5,9 @@ import {
     normalizeAdminPermissions,
     resolvePrimaryAdminScope,
 } from "@/lib/admin-rbac";
+import { recordAuditLog } from "@/lib/audit-log";
 import { prisma as db } from "@/lib/db";
+import { normalizeConsentFlagsInput } from "@/lib/parental-consent";
 import { sendAdminWelcomeEmail, sendTeacherWelcomeEmail } from "@/lib/email";
 import { storeFileAsset } from "@/lib/file-asset-storage";
 import { encryptPassword } from "@/lib/password-vault";
@@ -319,6 +321,29 @@ export async function handleUsersAdminAction(
             const dateOfBirth = body?.dateOfBirth ? new Date(body.dateOfBirth) : null;
             const enrollmentDate = body?.enrollmentDate ? new Date(body.enrollmentDate) : new Date();
             const customPassword = String(body?.password || "").trim();
+            const consentFlags = normalizeConsentFlagsInput({
+                consentCoreProcessing:
+                    body?.consentCoreProcessing === undefined ? true : body.consentCoreProcessing,
+                consentAcademicAnalytics:
+                    body?.consentAcademicAnalytics === undefined
+                        ? true
+                        : body.consentAcademicAnalytics,
+                consentMediaPublicity:
+                    body?.consentMediaPublicity === undefined ? false : body.consentMediaPublicity,
+                consentThirdPartyEdtech:
+                    body?.consentThirdPartyEdtech === undefined
+                        ? false
+                        : body.consentThirdPartyEdtech,
+            });
+
+            if (!consentFlags.consentCoreProcessing) {
+                return {
+                    status: 400,
+                    payload: {
+                        error: "Parental consent attestation for core educational processing (NDPA Section 31) is required.",
+                    },
+                };
+            }
 
             if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
                 return {
@@ -393,7 +418,7 @@ export async function handleUsersAdminAction(
                         mustChangePassword: Boolean(customPassword),
                     },
                 });
-                return tx.studentProfile.create({
+                const createdStudent = await tx.studentProfile.create({
                     data: {
                         userId: u.id,
                         schoolId,
@@ -417,13 +442,40 @@ export async function handleUsersAdminAction(
                         address,
                         passportPhoto: photoRes.url,
                         status: "ACTIVE",
+                        ...consentFlags,
+                        consentUpdatedAt: new Date(),
+                        consentMethod: "ENROLLMENT_ATTESTATION",
                     },
                     select: FULL_STUDENT_PROFILE_SELECT,
                 });
+
+                await tx.parentalConsentEvent.create({
+                    data: {
+                        studentId: createdStudent.id,
+                        schoolId,
+                        actorUserId: ctx.userId,
+                        actorName: ctx.userName,
+                        actorRole: ctx.role,
+                        ...consentFlags,
+                        method: "ENROLLMENT_ATTESTATION",
+                    },
+                });
+
+                return createdStudent;
             });
 
             const signedPhoto = await resolveProtectedMediaUrl(student.passportPhoto, {
                 schoolId,
+            });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STUDENT_ENROLL_WITH_CONSENT",
+                resourceType: "STUDENT_PROFILE",
+                resourceId: student.id,
+                metadata: { admissionNumber, classId, ...consentFlags },
             });
             return {
                 status: 201,
@@ -533,6 +585,16 @@ export async function handleUsersAdminAction(
 
             const signedPhoto = await resolveProtectedMediaUrl(updated.passportPhoto, {
                 schoolId,
+            });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STUDENT_UPDATE",
+                resourceType: "STUDENT_PROFILE",
+                resourceId: updated.id,
+                metadata: { admissionNumber: updated.admissionNumber, classId, status },
             });
             return {
                 payload: {
@@ -737,6 +799,20 @@ export async function handleUsersAdminAction(
                     mustChangePassword: Boolean(customPassword),
                 },
             });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STUDENT_PASSWORD_RESET",
+                resourceType: "USER",
+                resourceId: student.userId,
+                metadata: {
+                    studentId: student.id,
+                    admissionNumber: student.admissionNumber,
+                    customPasswordUsed: Boolean(customPassword),
+                },
+            });
             return {
                 payload: {
                     success: true,
@@ -787,6 +863,19 @@ export async function handleUsersAdminAction(
             if (userIds.length > 0) {
                 await db.user.deleteMany({ where: { id: { in: userIds } } });
             }
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STUDENT_BULK_REMOVE",
+                resourceType: "STUDENT_PROFILE",
+                metadata: {
+                    removedCount: targets.length,
+                    classId: classId || null,
+                    classArmId: classArmId || null,
+                },
+            });
             return {
                 payload: { success: true, count: targets.length, removedCount: targets.length },
             };
@@ -796,10 +885,20 @@ export async function handleUsersAdminAction(
             const studentId = String(body?.studentId || "").trim();
             const st = await db.studentProfile.findFirst({
                 where: { id: studentId, schoolId },
-                select: { userId: true },
+                select: { userId: true, admissionNumber: true },
             });
             if (!st) return { status: 404, payload: { error: "Student not found" } };
             await db.user.delete({ where: { id: st.userId } });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STUDENT_DELETE",
+                resourceType: "STUDENT_PROFILE",
+                resourceId: studentId,
+                metadata: { admissionNumber: st.admissionNumber, deletedUserId: st.userId },
+            });
             return { payload: { success: true } };
         }
 
@@ -1030,6 +1129,16 @@ export async function handleUsersAdminAction(
                     mustChangePassword: true,
                 },
             });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "STAFF_PASSWORD_RESET",
+                resourceType: "USER",
+                resourceId: tp.userId,
+                metadata: { teacherProfileId, targetRole: "TEACHER" },
+            });
             return { payload: { success: true, tempPassword: nextPwd } };
         }
 
@@ -1041,6 +1150,16 @@ export async function handleUsersAdminAction(
             });
             if (!tp) return { status: 404, payload: { error: "Teacher not found" } };
             await db.user.delete({ where: { id: tp.userId } });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "TEACHER_DELETE",
+                resourceType: "TEACHER_PROFILE",
+                resourceId: teacherProfileId,
+                metadata: { deletedUserId: tp.userId },
+            });
             return { payload: { success: true } };
         }
 
@@ -1343,8 +1462,8 @@ export async function handleUsersAdminAction(
                 explicitPerms && explicitPerms.length > 0
                     ? normalizeAdminPermissions(explicitPerms, body?.permissionScope)
                     : body?.permissionScope
-                      ? normalizeAdminPermissions(undefined, body.permissionScope)
-                      : inferDefaultAdminPermissions(roleTitle);
+                        ? normalizeAdminPermissions(undefined, body.permissionScope)
+                        : inferDefaultAdminPermissions(roleTitle);
             const primaryScope = resolvePrimaryAdminScope(resolvedPermissions);
 
             if (!name || !email) {
@@ -1441,6 +1560,21 @@ export async function handleUsersAdminAction(
                     permissions: true,
                 },
             });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "ADMIN_PERMISSIONS_UPDATE",
+                resourceType: "ADMIN_PROFILE",
+                resourceId: updated.id,
+                metadata: {
+                    targetUserId,
+                    permissionScope: nextScope,
+                    permissions: nextPermissions,
+                    roleTitle: updated.roleTitle,
+                },
+            });
             return { payload: { success: true, adminProfile: updated } };
         }
 
@@ -1451,10 +1585,20 @@ export async function handleUsersAdminAction(
             }
             const target = await db.user.findFirst({
                 where: { id: targetUserId, schoolId, role: "ADMIN" },
-                select: { id: true },
+                select: { id: true, email: true },
             });
             if (!target) return { status: 404, payload: { error: "Administrator not found" } };
             await db.user.delete({ where: { id: target.id } });
+            await recordAuditLog({
+                schoolId,
+                actorUserId: ctx.userId,
+                actorName: ctx.userName,
+                actorRole: ctx.role,
+                action: "ADMIN_DELETE",
+                resourceType: "USER",
+                resourceId: target.id,
+                metadata: { deletedEmail: target.email },
+            });
             return { payload: { success: true } };
         }
 

@@ -1,5 +1,6 @@
 import { prisma, withTenantRls } from "@/lib/db";
 import { hasAnyAdminScope, normalizeAdminPermissions } from "@/lib/admin-rbac";
+import { recordAuditLog } from "@/lib/audit-log";
 import { decryptWelfareText, encryptWelfareText } from "@/lib/welfare-crypto";
 
 export interface WelfareActor {
@@ -11,6 +12,8 @@ export interface WelfareActor {
     parentProfileId?: string | null;
     adminPermissionScope?: string | null;
     adminPermissions?: string[] | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
 }
 
 export interface SerializedHealthRecord {
@@ -308,6 +311,24 @@ export async function getAuthorizedStudentWelfare(
         createdAt: n.createdAt.toISOString(),
     }));
 
+    await recordAuditLog({
+        schoolId: student.schoolId,
+        groupId: actor.groupId ?? null,
+        actorUserId: actor.userId,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "WELFARE_RECORD_VIEW",
+        resourceType: "STUDENT_WELFARE",
+        resourceId: student.id,
+        ipAddress: actor.ipAddress ?? null,
+        userAgent: actor.userAgent ?? null,
+        metadata: {
+            audience,
+            hasHealthRecord: Boolean(serializedHealth),
+            noteCount: serializedNotes.length,
+        },
+    });
+
     return {
         ok: true,
         data: {
@@ -385,6 +406,24 @@ export async function upsertStudentHealthRecord(
             },
             update: data,
         });
+    });
+
+    await recordAuditLog({
+        schoolId: student.schoolId,
+        groupId: actor.groupId ?? null,
+        actorUserId: actor.userId,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "WELFARE_HEALTH_UPSERT",
+        resourceType: "STUDENT_HEALTH_RECORD",
+        resourceId: saved.id,
+        ipAddress: actor.ipAddress ?? null,
+        userAgent: actor.userAgent ?? null,
+        metadata: {
+            studentId: student.id,
+            hasAllergyFlag: saved.hasAllergyFlag,
+            shareAllergyBannerWithClassTeacher: saved.shareAllergyBannerWithClassTeacher,
+        },
     });
 
     return {
@@ -469,6 +508,26 @@ export async function createStudentDisciplinaryNote(
         });
     });
 
+    await recordAuditLog({
+        schoolId: student.schoolId,
+        groupId: actor.groupId ?? null,
+        actorUserId: actor.userId,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "WELFARE_NOTE_CREATE",
+        resourceType: "STUDENT_DISCIPLINARY_NOTE",
+        resourceId: created.id,
+        ipAddress: actor.ipAddress ?? null,
+        userAgent: actor.userAgent ?? null,
+        metadata: {
+            studentId: student.id,
+            category: created.category,
+            severity: created.severity,
+            visibleToParent: created.visibleToParent,
+            visibleToClassTeacher: created.visibleToClassTeacher,
+        },
+    });
+
     return {
         ok: true,
         data: {
@@ -513,6 +572,20 @@ export async function deleteStudentDisciplinaryNote(
 
     await withTenantRls(note.schoolId, async (tx) => {
         await tx.studentDisciplinaryNote.delete({ where: { id: note.id } });
+    });
+
+    await recordAuditLog({
+        schoolId: note.schoolId,
+        groupId: actor.groupId ?? null,
+        actorUserId: actor.userId,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: "WELFARE_NOTE_DELETE",
+        resourceType: "STUDENT_DISCIPLINARY_NOTE",
+        resourceId: note.id,
+        ipAddress: actor.ipAddress ?? null,
+        userAgent: actor.userAgent ?? null,
+        metadata: { studentId: note.studentId },
     });
 
     return { ok: true, data: { id: note.id } };

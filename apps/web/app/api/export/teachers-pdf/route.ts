@@ -1,6 +1,7 @@
 import React from "react";
 import { NextResponse } from "next/server";
 import { checkApiAdminScope } from "@/lib/admin-server-auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { decryptPassword } from "@/lib/password-vault";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
@@ -159,6 +160,22 @@ export async function POST(req: Request) {
 
         const dateStr = new Date().toLocaleDateString().replace(/\//g, "-");
         const safeName = `${schoolName.replace(/[^a-zA-Z0-9._-]/g, "_")}_Staff_Roster_${dateStr}.pdf`;
+
+        await recordAuditLog({
+            schoolId,
+            groupId: auth.context.user.groupId,
+            actorUserId: auth.context.user.id,
+            actorName: auth.context.user.name,
+            actorEmail: auth.context.user.email,
+            actorRole: auth.context.user.role,
+            action: "EXPORT_TEACHERS_PDF",
+            resourceType: "TEACHER_ROSTER",
+            ...extractRequestMeta(req),
+            metadata: {
+                count: rows.length,
+                filename: safeName,
+            },
+        });
 
         return new NextResponse(new Uint8Array(buffer), {
             status: 200,

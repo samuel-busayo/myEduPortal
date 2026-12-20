@@ -2,7 +2,9 @@
 
 import { prisma as db } from "@/lib/db";
 import { AdminPermissionScope, inferDefaultAdminPermissions, normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
+import { recordAuditLog } from "@/lib/audit-log";
 import { requireServerAdminScope } from "@/lib/admin-server-auth";
+import { normalizeConsentFlagsInput } from "@/lib/parental-consent";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -18,7 +20,7 @@ import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
  */
 async function authenticateAdmin(allowedScopes: AdminPermissionScope[] = ["USERS_MANAGE"]) {
     const ctx = await requireServerAdminScope(allowedScopes);
-    return { schoolId: ctx.schoolId, userId: ctx.userId };
+    return { schoolId: ctx.schoolId, userId: ctx.userId, role: ctx.role, userName: ctx.userName };
 }
 
 /**
@@ -26,7 +28,7 @@ async function authenticateAdmin(allowedScopes: AdminPermissionScope[] = ["USERS
  */
 export async function addStudent(formData: FormData) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin();
 
         // Basic Info
         const firstName = formData.get("firstName") as string;
@@ -47,6 +49,27 @@ export async function addStudent(formData: FormData) {
         const parentEmail = formData.get("parentEmail") as string || "";
         const parentAddress = formData.get("parentAddress") as string || "";
         const address = formData.get("address") as string || "";
+
+        const consentSubmitted = formData.get("consentFormSubmitted") === "1";
+        const consentFlags = consentSubmitted
+            ? normalizeConsentFlagsInput({
+                consentCoreProcessing: formData.get("consentCoreProcessing") === "true",
+                consentAcademicAnalytics: formData.get("consentAcademicAnalytics") === "true",
+                consentMediaPublicity: formData.get("consentMediaPublicity") === "true",
+                consentThirdPartyEdtech: formData.get("consentThirdPartyEdtech") === "true",
+            })
+            : normalizeConsentFlagsInput({
+                consentCoreProcessing: formData.get("consentCoreProcessing") ?? true,
+                consentAcademicAnalytics: formData.get("consentAcademicAnalytics") ?? true,
+                consentMediaPublicity: formData.get("consentMediaPublicity") ?? false,
+                consentThirdPartyEdtech: formData.get("consentThirdPartyEdtech") ?? false,
+            });
+
+        if (!consentFlags.consentCoreProcessing) {
+            return {
+                error: "Parental consent attestation for core educational processing (NDPA Section 31) is required to enroll a student.",
+            };
+        }
 
         if (!firstName || !lastName || !gender || !classId || !parentName || !parentPhone) {
             return { error: "Required core fields are missing" };
@@ -116,6 +139,7 @@ export async function addStudent(formData: FormData) {
                 }
             });
 
+            const now = new Date();
             const profile = await tx.studentProfile.create({
                 data: {
                     userId: newUser.id,
@@ -129,16 +153,42 @@ export async function addStudent(formData: FormData) {
                     middleName: middleName || null,
                     gender,
                     dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-                    enrollmentDate: enrollmentDate ? new Date(enrollmentDate) : new Date(),
+                    enrollmentDate: enrollmentDate ? new Date(enrollmentDate) : now,
                     parentName,
                     parentPhone,
                     parentEmail: parentEmail || null,
                     parentAddress: parentAddress || null,
                     address: address || null,
+                    ...consentFlags,
+                    consentUpdatedAt: now,
+                    consentMethod: "ENROLLMENT_ATTESTATION",
                 }
             });
 
+            await tx.parentalConsentEvent.create({
+                data: {
+                    studentId: profile.id,
+                    schoolId,
+                    actorUserId,
+                    actorName,
+                    actorRole,
+                    ...consentFlags,
+                    method: "ENROLLMENT_ATTESTATION",
+                },
+            });
+
             return profile;
+        });
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "STUDENT_ENROLL_WITH_CONSENT",
+            resourceType: "STUDENT_PROFILE",
+            resourceId: result.id,
+            metadata: { admissionNumber, classId, ...consentFlags },
         });
 
         revalidatePath("/admin/students");
@@ -155,7 +205,7 @@ export async function addStudent(formData: FormData) {
  */
 export async function updateStudent(studentProfileId: string, formData: FormData) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin();
 
         const firstName = formData.get("firstName") as string;
         const lastName = formData.get("lastName") as string;
@@ -262,6 +312,17 @@ export async function updateStudent(studentProfileId: string, formData: FormData
             });
         });
 
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "STUDENT_UPDATE",
+            resourceType: "STUDENT_PROFILE",
+            resourceId: studentProfileId,
+            metadata: { classId, status },
+        });
+
         revalidatePath("/admin/students");
         revalidatePath(`/admin/students/profile/${studentProfileId}`);
         return { success: true };
@@ -276,7 +337,7 @@ export async function updateStudent(studentProfileId: string, formData: FormData
  */
 export async function resetStudentPassword(studentProfileId: string) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin();
 
         const student = await db.studentProfile.findFirst({
             where: { id: studentProfileId, schoolId }
@@ -291,6 +352,17 @@ export async function resetStudentPassword(studentProfileId: string) {
         await db.user.update({
             where: { id: student.userId },
             data: { hashedPassword, encryptedPassword }
+        });
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "STUDENT_PASSWORD_RESET",
+            resourceType: "USER",
+            resourceId: student.userId,
+            metadata: { studentId: student.id, admissionNumber: student.admissionNumber },
         });
 
         return { success: true, newPassword: defaultPassword };
@@ -459,7 +531,7 @@ export async function bulkEnrollStudents(studentsData: any[]) {
  */
 export async function bulkRemoveStudents(classId: string, classArmId?: string | null) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin();
 
         if (!classId) {
             return { error: "A class filter is required for bulk removal." };
@@ -487,6 +559,16 @@ export async function bulkRemoveStudents(classId: string, classArmId?: string | 
         if (userIds.length > 0) {
             await db.user.deleteMany({ where: { id: { in: userIds } } });
         }
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "STUDENT_BULK_REMOVE",
+            resourceType: "STUDENT_PROFILE",
+            metadata: { removedCount: profiles.length, classId, classArmId: classArmId || null },
+        });
 
         revalidatePath("/admin/students");
         return { success: true, count: profiles.length };
@@ -608,7 +690,7 @@ function generateTempPassword() {
  */
 export async function deleteStudent(studentProfileId: string) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin();
 
         // Verify the student belongs to this school
         const profile = await db.studentProfile.findFirst({
@@ -622,6 +704,17 @@ export async function deleteStudent(studentProfileId: string) {
 
         // Delete the user — cascades to studentProfile via DB relation
         await db.user.delete({ where: { id: profile.user.id } });
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "STUDENT_DELETE",
+            resourceType: "STUDENT_PROFILE",
+            resourceId: studentProfileId,
+            metadata: { admissionNumber: profile.admissionNumber, deletedUserId: profile.user.id },
+        });
 
         revalidatePath("/admin/students");
         revalidatePath("/admin");
@@ -830,7 +923,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
  */
 export async function createAdmin(formData: FormData) {
     try {
-        const { schoolId } = await authenticateAdmin(["FULL_ADMIN"]);
+        const { schoolId, userId: actorUserId, role: actorRole, userName: actorName } = await authenticateAdmin(["FULL_ADMIN"]);
 
         const name = formData.get("name") as string;
         const email = formData.get("email") as string;
@@ -906,6 +999,16 @@ export async function createAdmin(formData: FormData) {
         });
 
         const setupLink = await createOneTimePasswordSetupLink(email);
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId,
+            actorName,
+            actorRole,
+            action: "ADMIN_CREATE",
+            resourceType: "ADMIN_PROFILE",
+            metadata: { email, roleTitle, permissions: resolvedPermissions, isMultiCampus },
+        });
 
         // Fire admin welcome email with one-time activation link (no vault or emailed password)
         await sendAdminWelcomeEmail({
@@ -1001,7 +1104,7 @@ export async function updateSingleSchoolAdminPermissions(data: {
     roleTitle?: string;
 }) {
     try {
-        const { schoolId, userId } = await authenticateAdmin(["FULL_ADMIN"]);
+        const { schoolId, userId, role: actorRole, userName: actorName } = await authenticateAdmin(["FULL_ADMIN"]);
         const cleanTargetId = String(data.targetUserId || "").trim();
         if (!cleanTargetId) {
             return { error: "Administrator ID is required." };
@@ -1028,6 +1131,22 @@ export async function updateSingleSchoolAdminPermissions(data: {
                 permissionScope: primaryScope,
                 permissions: cleanPerms,
                 ...(cleanTitle ? { roleTitle: cleanTitle } : {}),
+            },
+        });
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId: userId,
+            actorName,
+            actorRole,
+            action: "ADMIN_PERMISSIONS_UPDATE",
+            resourceType: "ADMIN_PROFILE",
+            resourceId: profile.id,
+            metadata: {
+                targetUserId: cleanTargetId,
+                permissionScope: primaryScope,
+                permissions: cleanPerms,
+                roleTitle: cleanTitle ?? null,
             },
         });
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { getCachedSession } from "@/lib/server-session";
 import { revalidatePath, updateTag } from "next/cache";
@@ -17,6 +18,12 @@ async function checkSuperAdmin() {
     if (!session || !session.user || (session.user as any).role !== "SUPERADMIN") {
         throw new Error("Unauthorized");
     }
+    const user = session.user as any;
+    return {
+        userId: String(user.id || ""),
+        name: user.name ? String(user.name) : "SuperAdmin",
+        email: user.email ? String(user.email) : null,
+    };
 }
 
 async function collectSchoolNotificationRecipients(school: {
@@ -215,7 +222,7 @@ export async function unsuspendSchool(schoolId: string) {
 
 export async function softDeleteSchool(schoolId: string) {
     try {
-        await checkSuperAdmin();
+        const actor = await checkSuperAdmin();
 
         await prisma.school.update({
             where: { id: schoolId },
@@ -223,6 +230,17 @@ export async function softDeleteSchool(schoolId: string) {
                 status: "DELETED",
                 deletedAt: new Date(),
             }
+        });
+
+        await recordAuditLog({
+            schoolId,
+            actorUserId: actor.userId || null,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            actorRole: "SUPERADMIN",
+            action: "SCHOOL_SOFT_DELETE",
+            resourceType: "SCHOOL",
+            resourceId: schoolId,
         });
 
         const { updateTag } = await import("next/cache");
@@ -246,7 +264,7 @@ export async function softDeleteSchool(schoolId: string) {
  */
 export async function purgeSchool(schoolId: string) {
     try {
-        await checkSuperAdmin();
+        const actor = await checkSuperAdmin();
 
         // Safety: confirm the school actually exists before attempting delete
         const school = await prisma.school.findUnique({
@@ -271,6 +289,21 @@ export async function purgeSchool(schoolId: string) {
         });
 
         await prisma.school.delete({ where: { id: schoolId } });
+
+        await recordAuditLog({
+            schoolId: null,
+            actorUserId: actor.userId || null,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            actorRole: "SUPERADMIN",
+            action: "SCHOOL_PURGE_HARD_DELETE",
+            resourceType: "SCHOOL",
+            resourceId: schoolId,
+            metadata: {
+                purgedSchoolName: school.name,
+                subdomain: school.subdomain,
+            },
+        });
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
 

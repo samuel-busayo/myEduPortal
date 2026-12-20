@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import {
     cleanCbtSubdomainParam,
@@ -79,6 +80,19 @@ export async function POST(req: Request) {
         });
 
         if (!studentProfile?.user || studentProfile.user.role !== "STUDENT") {
+            await recordAuditLog({
+                schoolId: targetSchoolId,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "WEB_CBT",
+                    subdomain: cleanSubdomain,
+                    admissionNumber: cleanAdmission,
+                    reason: "STUDENT_NOT_FOUND",
+                },
+            });
             return NextResponse.json(
                 { error: "Invalid admission number or exam PIN." },
                 { status: 401 }
@@ -86,6 +100,20 @@ export async function POST(req: Request) {
         }
 
         if (studentProfile.status === "INACTIVE") {
+            await recordAuditLog({
+                schoolId: targetSchoolId,
+                actorUserId: studentProfile.user.id,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                resourceId: studentProfile.user.id,
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "WEB_CBT",
+                    subdomain: cleanSubdomain,
+                    reason: "INACTIVE_STUDENT",
+                },
+            });
             return NextResponse.json(
                 { error: "Your student account is currently inactive." },
                 { status: 403 }
@@ -97,6 +125,20 @@ export async function POST(req: Request) {
             studentProfile.user.hashedPassword
         );
         if (!validPassword) {
+            await recordAuditLog({
+                schoolId: targetSchoolId,
+                actorUserId: studentProfile.user.id,
+                actorRole: "STUDENT",
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                resourceId: studentProfile.user.id,
+                ...extractRequestMeta(req),
+                metadata: {
+                    channel: "WEB_CBT",
+                    subdomain: cleanSubdomain,
+                    reason: "INVALID_PIN",
+                },
+            });
             return NextResponse.json(
                 { error: "Invalid admission number or exam PIN." },
                 { status: 401 }
@@ -114,6 +156,22 @@ export async function POST(req: Request) {
         const token = issueWebCbtToken({
             userId: studentProfile.user.id,
             schoolId: context.student.schoolId,
+        });
+
+        await recordAuditLog({
+            schoolId: context.student.schoolId,
+            actorUserId: studentProfile.user.id,
+            actorName: context.student.name,
+            actorRole: "STUDENT",
+            action: "AUTH_LOGIN_SUCCESS",
+            resourceType: "AUTH_SESSION",
+            resourceId: studentProfile.user.id,
+            ...extractRequestMeta(req),
+            metadata: {
+                channel: "WEB_CBT",
+                subdomain: cleanSubdomain,
+                admissionNumber: cleanAdmission,
+            },
         });
 
         return NextResponse.json(

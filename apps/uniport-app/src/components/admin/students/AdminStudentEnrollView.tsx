@@ -59,6 +59,10 @@ export function AdminStudentEnrollView({
     const [address, setAddress] = useState("");
     const [passportPhoto, setPassportPhoto] = useState<string | null>(null);
     const [photoError, setPhotoError] = useState<string | null>(null);
+    const [consentCoreProcessing, setConsentCoreProcessing] = useState(true);
+    const [consentAcademicAnalytics, setConsentAcademicAnalytics] = useState(true);
+    const [consentMediaPublicity, setConsentMediaPublicity] = useState(false);
+    const [consentThirdPartyEdtech, setConsentThirdPartyEdtech] = useState(false);
 
     const selectedClass = classes.find((c) => c.id === selectedClassId);
     const filteredArms = selectedClass?.arms || [];
@@ -77,6 +81,12 @@ export function AdminStudentEnrollView({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!consentCoreProcessing) {
+            setError(
+                "Parental consent attestation for core educational processing (NDPA Section 31) is required to enroll a student."
+            );
+            return;
+        }
         setLoading(true);
         setError(null);
 
@@ -97,6 +107,10 @@ export function AdminStudentEnrollView({
                 parentEmail: parentEmail || null,
                 address: address || null,
                 passportPhoto: passportPhoto || undefined,
+                consentCoreProcessing,
+                consentAcademicAnalytics,
+                consentMediaPublicity,
+                consentThirdPartyEdtech,
             });
             setSuccessData({
                 studentId: res?.studentId || res?.student?.id || "",
@@ -129,6 +143,10 @@ export function AdminStudentEnrollView({
         setAddress("");
         setPassportPhoto(null);
         setPhotoError(null);
+        setConsentCoreProcessing(true);
+        setConsentAcademicAnalytics(true);
+        setConsentMediaPublicity(false);
+        setConsentThirdPartyEdtech(false);
         // Remember last Class & Arm selection cleanly just like Web student-form.tsx
     };
 
@@ -527,6 +545,84 @@ export function AdminStudentEnrollView({
                                 )}
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {/* Section F: NDPA Section 31 Parental Consent Attestation */}
+                <div className="bg-emerald-50/40 dark:bg-emerald-950/20 rounded-3xl border border-emerald-200 dark:border-emerald-900/60 p-6 space-y-4">
+                    <div className="flex items-center gap-3 border-b border-emerald-200/70 dark:border-emerald-900/60 pb-3">
+                        <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <ShieldCheck className="h-4 w-4" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
+                                NDPA Section 31 Parental Consent Attestation
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-slate-400">
+                                Confirm verifiable guardian authorization before storing minor student data.
+                            </p>
+                        </div>
+                    </div>
+
+                    <label className="flex items-start gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-[#090f24] p-4 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={consentCoreProcessing}
+                            onChange={(e) => setConsentCoreProcessing(e.target.checked)}
+                            required
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+                        />
+                        <span className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            <strong className="block text-slate-900 dark:text-slate-100">
+                                Core Educational &amp; Statutory Processing (Required)
+                            </strong>
+                            Guardian authorized storage &amp; processing of enrollment, CBT, attendance, report sheets, and safeguarding records.
+                        </span>
+                    </label>
+
+                    <div className="grid gap-3 md:grid-cols-3">
+                        <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24] p-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={consentAcademicAnalytics}
+                                onChange={(e) => setConsentAcademicAnalytics(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                            />
+                            <span className="text-xs text-slate-600 dark:text-slate-300">
+                                <strong className="block text-slate-900 dark:text-slate-100">
+                                    Academic Analytics
+                                </strong>
+                                Subject trends &amp; progress diagnostics.
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24] p-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={consentMediaPublicity}
+                                onChange={(e) => setConsentMediaPublicity(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                            />
+                            <span className="text-xs text-slate-600 dark:text-slate-300">
+                                <strong className="block text-slate-900 dark:text-slate-100">
+                                    School Media &amp; Publicity
+                                </strong>
+                                Optional photos in newsletters &amp; yearbooks.
+                            </span>
+                        </label>
+                        <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090f24] p-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={consentThirdPartyEdtech}
+                                onChange={(e) => setConsentThirdPartyEdtech(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                            />
+                            <span className="text-xs text-slate-600 dark:text-slate-300">
+                                <strong className="block text-slate-900 dark:text-slate-100">
+                                    Third-Party EdTech
+                                </strong>
+                                Approved partner learning integrations.
+                            </span>
+                        </label>
                     </div>
                 </div>
 

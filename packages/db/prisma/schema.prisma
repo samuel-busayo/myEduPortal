@@ -102,6 +102,7 @@ model School {
   portalSyncReceipts      PortalSyncReceipt[]
   studentHealthRecords    StudentHealthRecord[]
   studentDisciplinaryNotes StudentDisciplinaryNote[]
+  parentalConsentEvents   ParentalConsentEvent[]
   group                   SchoolGroup?             @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@index([groupId])
@@ -209,23 +210,30 @@ model StudentProfile {
   parentAddress     String?
   address           String?
   passportPhoto     String?
-  schoolId          String
-  createdAt         DateTime                  @default(now())
-  updatedAt         DateTime                  @updatedAt
-  examSubmissions   ExamSubmission[]
-  mockScores        MockScore[]
-  scores            Score[]
-  classArm          ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: SetNull)
-  class             Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
-  school            School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  studentReportData StudentReportData[]
-  reportStatuses    StudentReportStatus[]
-  subjectExclusions StudentSubjectExclusion[]
-  promotionRecords  PromotionRecord[]
-  healthRecord      StudentHealthRecord?
-  disciplinaryNotes StudentDisciplinaryNote[]
-  parentId          String?
+  schoolId                 String
+  consentCoreProcessing    Boolean                   @default(true)
+  consentMediaPublicity    Boolean                   @default(false)
+  consentThirdPartyEdtech  Boolean                   @default(false)
+  consentAcademicAnalytics Boolean                   @default(true)
+  consentUpdatedAt         DateTime?
+  consentMethod            String?
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  examSubmissions          ExamSubmission[]
+  mockScores               MockScore[]
+  scores                   Score[]
+  classArm                 ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  class                    Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school                   School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentReportData        StudentReportData[]
+  reportStatuses           StudentReportStatus[]
+  subjectExclusions        StudentSubjectExclusion[]
+  promotionRecords         PromotionRecord[]
+  healthRecord             StudentHealthRecord?
+  disciplinaryNotes        StudentDisciplinaryNote[]
+  consentEvents            ParentalConsentEvent[]
+  parentId                 String?
   parent            ParentProfile?            @relation(fields: [parentId], references: [id], onDelete: SetNull)
 
   @@unique([admissionNumber, classId])
@@ -1206,6 +1214,53 @@ model SystemAlert {
   @@index([status, createdAt])
   @@index([category, createdAt])
   @@index([lastSeenAt])
+}
+
+/// NDPA Section 31 verifiable parental/guardian consent change log for children's data
+model ParentalConsentEvent {
+  id                       String         @id @default(cuid())
+  studentId                String
+  schoolId                 String
+  parentId                 String?
+  actorUserId              String?
+  actorName                String
+  actorRole                String
+  consentCoreProcessing    Boolean
+  consentMediaPublicity    Boolean
+  consentThirdPartyEdtech  Boolean
+  consentAcademicAnalytics Boolean
+  method                   String
+  ipAddress                String?
+  createdAt                DateTime       @default(now())
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  school  School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, studentId, createdAt(sort: Desc)])
+  @@index([studentId, createdAt(sort: Desc)])
+}
+
+/// Append-only compliance ledger protected by Postgres trigger preventing UPDATE/DELETE
+model AuditLog {
+  id           String   @id @default(cuid())
+  schoolId     String?
+  groupId      String?
+  actorUserId  String?
+  actorName    String?
+  actorEmail   String?
+  actorRole    String
+  action       String
+  resourceType String
+  resourceId   String?
+  ipAddress    String?
+  userAgent    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
 }
 
 

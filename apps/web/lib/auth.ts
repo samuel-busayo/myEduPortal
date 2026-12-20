@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { resolveTenant } from "@/lib/tenant";
 
@@ -16,10 +17,11 @@ export const authOptions: NextAuthOptions = {
         campusId: { label: "Campus ID", type: "text" },
         controlRoomOnly: { label: "Control Room", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Missing email or password");
         }
+        const reqMeta = extractRequestMeta((req as any)?.headers);
 
         const identifier = credentials.email.trim();
         const subdomain = credentials.subdomain?.trim() || null;
@@ -272,6 +274,17 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!user || !user.hashedPassword) {
+          await recordAuditLog({
+            schoolId: user?.schoolId ?? null,
+            actorUserId: user?.id ?? null,
+            actorEmail: identifier,
+            actorRole: user?.role ?? "UNKNOWN",
+            action: "AUTH_LOGIN_FAILED",
+            resourceType: "AUTH_SESSION",
+            resourceId: user?.id ?? null,
+            ...reqMeta,
+            metadata: { subdomain, reason: "ACCOUNT_NOT_FOUND_OR_NO_PASSWORD" },
+          });
           throw new Error("Invalid credentials");
         }
 
@@ -280,11 +293,37 @@ export const authOptions: NextAuthOptions = {
         console.log(`[auth] Password match for "${identifier}": ${isValid}`);
 
         if (!isValid) {
+          await recordAuditLog({
+            schoolId: user.schoolId ?? null,
+            groupId: user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: "AUTH_LOGIN_FAILED",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...reqMeta,
+            metadata: { subdomain, reason: "INVALID_PASSWORD" },
+          });
           throw new Error("Invalid credentials");
         }
 
         // Check if Admin requires approval in multi-campus mode
         if (user.role === "ADMIN" && user.adminProfile && user.adminProfile.isApproved === false) {
+          await recordAuditLog({
+            schoolId: user.schoolId ?? null,
+            groupId: user.school?.groupId ?? null,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: "AUTH_LOGIN_FAILED",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...reqMeta,
+            metadata: { subdomain, reason: "PENDING_DIRECTOR_APPROVAL" },
+          });
           throw new Error("Your administrator account is pending approval by the School Director.");
         }
 
@@ -301,6 +340,23 @@ export const authOptions: NextAuthOptions = {
           user.role === "ADMIN"
             ? user.adminProfile?.permissionScope || adminPermissions[0] || "FULL_ADMIN"
             : null;
+
+        await recordAuditLog({
+          schoolId: user.schoolId ?? null,
+          groupId: userGroupId,
+          actorUserId: user.id,
+          actorName: user.name,
+          actorEmail: user.email,
+          actorRole: user.role,
+          action: "AUTH_LOGIN_SUCCESS",
+          resourceType: "AUTH_SESSION",
+          resourceId: user.id,
+          ...reqMeta,
+          metadata: {
+            channel: controlRoomOnly ? "CONTROL_ROOM" : "WEB_PORTAL",
+            subdomain,
+          },
+        });
 
         return {
           id: user.id,

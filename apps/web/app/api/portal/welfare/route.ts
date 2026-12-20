@@ -1,3 +1,4 @@
+import { extractRequestMeta } from "@/lib/audit-log";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
 import {
@@ -14,16 +15,20 @@ export async function OPTIONS() {
     return portalOptionsResponse();
 }
 
-function toWelfareActor(contextUser: {
-    id: string;
-    name: string;
-    role: string;
-    schoolId: string | null;
-    groupId: string | null;
-    parentProfileId: string | null;
-    adminPermissionScope: string | null;
-    adminPermissions: string[];
-}): WelfareActor {
+function toWelfareActor(
+    contextUser: {
+        id: string;
+        name: string;
+        role: string;
+        schoolId: string | null;
+        groupId: string | null;
+        parentProfileId: string | null;
+        adminPermissionScope: string | null;
+        adminPermissions: string[];
+    },
+    req?: Request
+): WelfareActor {
+    const reqMeta = extractRequestMeta(req);
     return {
         userId: contextUser.id,
         name: contextUser.name,
@@ -33,6 +38,8 @@ function toWelfareActor(contextUser: {
         parentProfileId: contextUser.parentProfileId,
         adminPermissionScope: contextUser.adminPermissionScope,
         adminPermissions: contextUser.adminPermissions,
+        ipAddress: reqMeta.ipAddress,
+        userAgent: reqMeta.userAgent,
     };
 }
 
@@ -49,10 +56,13 @@ export async function GET(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const actor = toWelfareActor({
-            ...auth.context.user,
-            schoolId: auth.context.activeSchoolId || auth.context.user.schoolId,
-        });
+        const actor = toWelfareActor(
+            {
+                ...auth.context.user,
+                schoolId: auth.context.activeSchoolId || auth.context.user.schoolId,
+            },
+            req
+        );
         const result = await getAuthorizedStudentWelfare(actor, studentId);
         if (!result.ok) {
             return portalJson({ error: result.error }, { status: result.status });
@@ -79,10 +89,13 @@ export async function POST(req: Request) {
             return portalJson({ error: auth.error }, { status: auth.status });
         }
 
-        const actor = toWelfareActor({
-            ...auth.context.user,
-            schoolId: auth.context.activeSchoolId || auth.context.user.schoolId,
-        });
+        const actor = toWelfareActor(
+            {
+                ...auth.context.user,
+                schoolId: auth.context.activeSchoolId || auth.context.user.schoolId,
+            },
+            req
+        );
         const action = String(body?.action || "").toUpperCase();
 
         switch (action) {

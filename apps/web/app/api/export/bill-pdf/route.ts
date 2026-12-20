@@ -1,6 +1,7 @@
 import React from "react";
 import { NextResponse } from "next/server";
 import { checkApiAdminScope } from "@/lib/admin-server-auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { PORTAL_CORS_HEADERS, portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
@@ -98,6 +99,23 @@ export async function POST(req: Request) {
             React.createElement(BillInvoiceDoc, { bill, studentName }) as any
         );
         const safeFilename = `${(bill.title || "School_Bill").replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf`;
+
+        await recordAuditLog({
+            schoolId: bill.schoolId,
+            groupId: bill.school?.groupId || auth.context.user.groupId,
+            actorUserId: auth.context.user.id,
+            actorName: auth.context.user.name,
+            actorEmail: auth.context.user.email,
+            actorRole: auth.context.user.role,
+            action: "EXPORT_SCHOOL_BILL_PDF",
+            resourceType: "SCHOOL_BILL",
+            resourceId: bill.id,
+            ...extractRequestMeta(req),
+            metadata: {
+                title: bill.title,
+                filename: safeFilename,
+            },
+        });
 
         return new NextResponse(new Uint8Array(buffer), {
             status: 200,

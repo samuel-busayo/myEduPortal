@@ -1,5 +1,6 @@
 import { prisma as db } from "@/lib/db";
 import { normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { MAX_ANNOUNCEMENT_FILE_BYTES } from "@/lib/announcements";
 import { getPublicUrlFromPath, isProd } from "@/lib/enotes-storage";
 import { deleteStoredFileAsset } from "@/lib/file-asset-storage";
@@ -45,8 +46,25 @@ export async function GET(req: Request) {
         const filterCampusId = searchParams.get("campusId") || undefined;
 
         switch (view) {
-            case "staff_vault":
-                return portalJson(await getDirectorStaffVault(group.id));
+            case "staff_vault": {
+                const vault = await getDirectorStaffVault(group.id);
+                await recordAuditLog({
+                    groupId: group.id,
+                    actorUserId: auth.context.user.id,
+                    actorName: auth.context.user.name,
+                    actorEmail: auth.context.user.email,
+                    actorRole: auth.context.user.role,
+                    action: "STAFF_VAULT_VIEW",
+                    resourceType: "STAFF_VAULT",
+                    resourceId: group.id,
+                    ...extractRequestMeta(req),
+                    metadata: {
+                        adminCount: vault.admins?.length ?? 0,
+                        teacherCount: vault.teachers?.length ?? 0,
+                    },
+                });
+                return portalJson(vault);
+            }
 
             case "admins_directory":
                 return portalJson(await fetchDirectorAdminsDirectory(group));
@@ -277,6 +295,21 @@ export async function POST(req: Request) {
                 if (!result.ok) {
                     return portalJson({ error: result.error }, { status: result.status });
                 }
+                await recordAuditLog({
+                    groupId: group.id,
+                    actorUserId: auth.context.user.id,
+                    actorName: auth.context.user.name,
+                    actorEmail: auth.context.user.email,
+                    actorRole: auth.context.user.role,
+                    action: "STAFF_PASSWORD_RESET",
+                    resourceType: "USER",
+                    resourceId: targetUserId,
+                    ...extractRequestMeta(req),
+                    metadata: {
+                        channel: "UNIPORT_DIRECTOR",
+                        requireChangeOnLogin: Boolean(body?.requireChangeOnLogin),
+                    },
+                });
                 return portalJson({ success: true, password: result.password });
             }
 
@@ -429,9 +462,29 @@ export async function POST(req: Request) {
                     },
                     select: {
                         id: true,
+                        schoolId: true,
+                        userId: true,
                         roleTitle: true,
                         permissionScope: true,
                         permissions: true,
+                    },
+                });
+                await recordAuditLog({
+                    schoolId: updated.schoolId,
+                    groupId: group.id,
+                    actorUserId: auth.context.user.id,
+                    actorName: auth.context.user.name,
+                    actorEmail: auth.context.user.email,
+                    actorRole: auth.context.user.role,
+                    action: "ADMIN_PERMISSIONS_UPDATE",
+                    resourceType: "ADMIN_PROFILE",
+                    resourceId: updated.id,
+                    ...extractRequestMeta(req),
+                    metadata: {
+                        targetUserId: updated.userId,
+                        permissionScope: primaryScope,
+                        permissions: cleanPerms,
+                        roleTitle: cleanTitle ?? null,
                     },
                 });
                 return portalJson({ success: true, adminProfile: updated });

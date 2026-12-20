@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkApiAdminScope } from "@/lib/admin-server-auth";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { portalJson, portalOptionsResponse, withPortalCors } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
@@ -171,6 +172,24 @@ export async function GET(req: NextRequest) {
 
     const csv = csvLines.map(line => line.join(",")).join("\n");
     const filename = `${exam.title.replace(/[^a-zA-Z0-9]/g, "_")}_results.csv`;
+
+    await recordAuditLog({
+        schoolId,
+        groupId: user.groupId,
+        actorUserId: user.id,
+        actorName: user.name,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: "EXPORT_CBT_RESULTS_CSV",
+        resourceType: "EXAM",
+        resourceId: examId,
+        ...extractRequestMeta(req),
+        metadata: {
+            title: exam.title,
+            count: submissions.length,
+            filename,
+        },
+    });
 
     return withPortalCors(
         new NextResponse(csv, {

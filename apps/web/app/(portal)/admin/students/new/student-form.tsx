@@ -283,6 +283,81 @@ export function StudentRegistrationForm({ classes, allArms }: FormProps) {
                 </div>
             </div>
 
+            {/* NDPA Section 31 Parental Consent Attestation */}
+            <input type="hidden" name="consentFormSubmitted" value="1" />
+            <div className="mt-6 rounded-3xl border border-emerald-200/80 bg-emerald-50/40 p-6 md:p-8 shadow-sm space-y-4">
+                <div className="flex items-center gap-3 border-b border-emerald-200/70 pb-4">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                        <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-black text-slate-900">
+                            NDPA Section 31 Parental Consent &amp; Attestation
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                            Confirm guardian authorization before storing records for a child/minor. Parents can update these toggles at any time in the Parent Portal.
+                        </p>
+                    </div>
+                </div>
+
+                <label className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="consentCoreProcessing"
+                        value="true"
+                        defaultChecked
+                        required
+                        className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span className="text-xs leading-relaxed text-slate-700">
+                        <strong className="text-slate-900 block">
+                            Core Educational &amp; Statutory Processing (Required)
+                        </strong>
+                        Parent or legal guardian has authorized storage and processing of student bio-data, enrollment, CBT exams, attendance, report sheets, and emergency welfare details.
+                    </span>
+                </label>
+
+                <div className="grid gap-3 md:grid-cols-3">
+                    <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="consentAcademicAnalytics"
+                            value="true"
+                            defaultChecked
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                        />
+                        <span className="text-xs text-slate-600">
+                            <strong className="text-slate-900 block">Academic Analytics</strong>
+                            Automated subject trends &amp; progress diagnostics.
+                        </span>
+                    </label>
+                    <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="consentMediaPublicity"
+                            value="true"
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                        />
+                        <span className="text-xs text-slate-600">
+                            <strong className="text-slate-900 block">School Media &amp; Publicity</strong>
+                            Optional photos in newsletters &amp; honours galleries.
+                        </span>
+                    </label>
+                    <label className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="consentThirdPartyEdtech"
+                            value="true"
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                        />
+                        <span className="text-xs text-slate-600">
+                            <strong className="text-slate-900 block">Third-Party EdTech</strong>
+                            Vetted external learning integrations (optional).
+                        </span>
+                    </label>
+                </div>
+            </div>
+
             <div className="flex bg-white/80 backdrop-blur-md items-center sticky bottom-6 p-4 border border-slate-200 mt-10 justify-between rounded-2xl shadow-2xl z-20">
                 <div className="flex items-center gap-2 px-2">
                     <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />

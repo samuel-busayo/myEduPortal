@@ -1,6 +1,7 @@
 "use server";
 
 import { AdminPermissionScope, normalizeAdminPermissions, resolvePrimaryAdminScope } from "@/lib/admin-rbac";
+import { recordAuditLog } from "@/lib/audit-log";
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -543,7 +544,7 @@ export async function getPendingCoAdmins() {
  */
 export async function approveCoAdmin(adminProfileId: string) {
     try {
-        const { group } = await authenticateDirector();
+        const { userId, group } = await authenticateDirector();
 
         const profile = await db.adminProfile.findFirst({
             where: {
@@ -559,6 +560,17 @@ export async function approveCoAdmin(adminProfileId: string) {
         await db.adminProfile.update({
             where: { id: adminProfileId },
             data: { isApproved: true }
+        });
+
+        await recordAuditLog({
+            schoolId: profile.schoolId,
+            groupId: group.id,
+            actorUserId: userId,
+            actorRole: "DIRECTOR",
+            action: "ADMIN_APPROVE",
+            resourceType: "ADMIN_PROFILE",
+            resourceId: profile.id,
+            metadata: { targetUserId: profile.userId, roleTitle: profile.roleTitle },
         });
 
         revalidatePath("/director/approvals");
@@ -577,13 +589,13 @@ export async function updateCoAdminPermissions(data: {
     roleTitle?: string;
 }) {
     try {
-        const { group } = await authenticateDirector();
+        const { userId, group } = await authenticateDirector();
         const profile = await db.adminProfile.findFirst({
             where: {
                 id: data.adminProfileId,
                 school: { groupId: group.id },
             },
-            select: { id: true },
+            select: { id: true, schoolId: true, userId: true },
         });
         if (!profile) {
             return { success: false, error: "Administrator record not found or unauthorized." };
@@ -602,6 +614,22 @@ export async function updateCoAdminPermissions(data: {
             },
         });
 
+        await recordAuditLog({
+            schoolId: profile.schoolId,
+            groupId: group.id,
+            actorUserId: userId,
+            actorRole: "DIRECTOR",
+            action: "ADMIN_PERMISSIONS_UPDATE",
+            resourceType: "ADMIN_PROFILE",
+            resourceId: profile.id,
+            metadata: {
+                targetUserId: profile.userId,
+                permissionScope: primaryScope,
+                permissions: cleanPerms,
+                roleTitle: cleanTitle ?? null,
+            },
+        });
+
         revalidatePath("/director/administrators");
         revalidatePath("/director/approvals");
         return { success: true, permissionScope: primaryScope, permissions: cleanPerms };
@@ -615,7 +643,7 @@ export async function updateCoAdminPermissions(data: {
  */
 export async function rejectCoAdmin(adminProfileId: string) {
     try {
-        const { group } = await authenticateDirector();
+        const { userId, group } = await authenticateDirector();
 
         const profile = await db.adminProfile.findFirst({
             where: {
@@ -631,6 +659,17 @@ export async function rejectCoAdmin(adminProfileId: string) {
         // Deleting the User cascades and removes AdminProfile
         await db.user.delete({
             where: { id: profile.userId }
+        });
+
+        await recordAuditLog({
+            schoolId: profile.schoolId,
+            groupId: group.id,
+            actorUserId: userId,
+            actorRole: "DIRECTOR",
+            action: "ADMIN_REJECT_DELETE",
+            resourceType: "ADMIN_PROFILE",
+            resourceId: profile.id,
+            metadata: { targetUserId: profile.userId, roleTitle: profile.roleTitle },
         });
 
         revalidatePath("/director/approvals");
