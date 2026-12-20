@@ -23,7 +23,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Missing email or password");
         }
-        const reqMeta = extractRequestMeta((req as any)?.headers);
+        const reqMeta = extractRequestMeta(req as any);
 
         const identifier = credentials.email.trim();
         const subdomain = credentials.subdomain?.trim() || null;

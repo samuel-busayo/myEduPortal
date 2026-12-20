@@ -32,18 +32,45 @@ export function sanitizeAuditMetadata(
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
-export function extractRequestMeta(req?: Request | Headers | null): {
+type HeaderMap = Record<string, string | string[] | undefined>;
+type HeaderSource = { get(name: string): string | null } | HeaderMap;
+
+function readHeaderValue(hdrs: HeaderSource | null | undefined, key: string): string | null {
+    if (!hdrs || typeof hdrs !== "object") return null;
+    if (typeof (hdrs as { get?: unknown }).get === "function") {
+        return (hdrs as { get(name: string): string | null }).get(key)?.trim() || null;
+    }
+    const target = key.toLowerCase();
+    for (const [k, v] of Object.entries(hdrs as HeaderMap)) {
+        if (k.toLowerCase() !== target) continue;
+        if (Array.isArray(v)) return v[0]?.trim() || null;
+        if (typeof v === "string") return v.trim() || null;
+    }
+    return null;
+}
+
+export function extractRequestMeta(
+    req?: Request | Headers | { headers?: unknown } | HeaderMap | null
+): {
     ipAddress: string | null;
     userAgent: string | null;
 } {
-    if (!req) return { ipAddress: null, userAgent: null };
-    const hdrs = req instanceof Headers ? req : req.headers;
-    const forwarded = hdrs.get("x-forwarded-for");
+    if (!req || typeof req !== "object") return { ipAddress: null, userAgent: null };
+    const hdrs: HeaderSource =
+        typeof (req as { get?: unknown }).get === "function"
+            ? (req as { get(name: string): string | null })
+            : "headers" in req &&
+                req.headers !== null &&
+                typeof req.headers === "object" &&
+                !Array.isArray(req.headers)
+              ? (req.headers as HeaderSource)
+              : (req as HeaderMap);
+    const forwarded = readHeaderValue(hdrs, "x-forwarded-for");
     const ipAddress =
         (forwarded ? forwarded.split(",")[0]?.trim() : null) ||
-        hdrs.get("x-real-ip")?.trim() ||
+        readHeaderValue(hdrs, "x-real-ip") ||
         null;
-    const rawUa = hdrs.get("user-agent")?.trim() || null;
+    const rawUa = readHeaderValue(hdrs, "user-agent");
     const userAgent = rawUa && rawUa.length > 300 ? rawUa.slice(0, 300) : rawUa;
     return { ipAddress, userAgent };
 }

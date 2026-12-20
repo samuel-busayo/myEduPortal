@@ -74,6 +74,24 @@ test("extractRequestMeta extracts client IP and truncates oversized User-Agent",
     const fallbackMeta = extractRequestMeta(new Headers({ "x-real-ip": "102.89.1.4" }));
     assert.equal(fallbackMeta.ipAddress, "102.89.1.4");
     assert.equal(fallbackMeta.userAgent, null);
+
+    // NextAuth v4 RequestInternal passes headers as a plain JS object (not a Web Headers instance)
+    const plainReqMeta = extractRequestMeta({
+        headers: {
+            "x-forwarded-for": "41.58.12.9, 10.0.0.2",
+            "User-Agent": "Mozilla/5.0 NextAuthTest",
+        },
+    });
+    assert.equal(plainReqMeta.ipAddress, "41.58.12.9");
+    assert.equal(plainReqMeta.userAgent, "Mozilla/5.0 NextAuthTest");
+
+    const plainMapMeta = extractRequestMeta({
+        "X-Real-IP": "102.89.4.2",
+        "User-Agent": "CustomClient/1.0",
+    });
+    assert.equal(plainMapMeta.ipAddress, "102.89.4.2");
+    assert.equal(plainMapMeta.userAgent, "CustomClient/1.0");
+    assert.deepEqual(extractRequestMeta(undefined), { ipAddress: null, userAgent: null });
 });
 
 test("serializeAuditLogsCsv neutralizes spreadsheet formula injection", () => {

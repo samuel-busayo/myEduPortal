@@ -104,6 +104,10 @@ export async function proxy(req: NextRequest) {
       return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
     }
 
+    if (path === "/forgot-password" || path === "/reset-password") {
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    }
+
     if (path === "/login/callback") {
       return NextResponse.redirect(new URL(isSuperAdmin ? "/dashboard" : "/", req.url));
     }
