@@ -193,8 +193,8 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
         { name: "Privacy & Consents", href: "/parent/dashboard/consents", icon: ShieldCheck },
     ],
     super: [
-        { name: "Dashboard", href: "/control-room/dashboard", icon: LayoutDashboard },
-        { name: "Client Analytics", href: "/control-room/analytics", icon: BarChart3 },
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { name: "Client Analytics", href: "/analytics", icon: BarChart3 },
     ],
     guest: [
         { name: "Profile", href: "/profile", icon: Settings },
@@ -266,7 +266,7 @@ export function Sidebar({
             {/* School Brand Header */}
             <div className="flex h-14 items-center border-b border-white/10 px-4">
                 <Link
-                    href={role === "super" ? "/control-room/dashboard" : "/"}
+                    href={role === "super" ? "/dashboard" : "/"}
                     className="flex items-center gap-2 font-bold tracking-tight text-white hover:text-secondary transition-colors w-full overflow-hidden"
                 >
                     {role === "super" ? (
@@ -360,7 +360,7 @@ export function Sidebar({
                         }
 
                         // Case 2: Standalone direct link
-                        const isDirectActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || item.href === "/control-room/dashboard" || item.href === "/parent/dashboard"
+                        const isDirectActive = item.href === `/${role}` || item.href === "/class" || item.href === "/teacher" || item.href === "/admin" || item.href === "/student" || (role === "super" && item.href === "/dashboard") || item.href === "/parent/dashboard"
                             ? pathname === item.href
                             : pathname === item.href || (item.href && pathname?.startsWith(`${item.href}/`));
 
@@ -391,7 +391,7 @@ export function Sidebar({
                     type="button"
                     onClick={async () => {
                         await signOut({ redirect: false });
-                        window.location.href = role === "super" ? "/control-room" : "/login";
+                        window.location.href = role === "super" ? "/" : "/login";
                     }}
                     className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
                     title={isCollapsed ? "Log out" : undefined}

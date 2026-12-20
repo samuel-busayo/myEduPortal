@@ -26,6 +26,13 @@ async function checkSuperAdmin() {
     };
 }
 
+function revalidateControlRoomPaths() {
+    revalidatePath("/dashboard");
+    revalidatePath("/analytics");
+    revalidatePath("/control-room/dashboard");
+    revalidatePath("/control-room/analytics");
+}
+
 async function collectSchoolNotificationRecipients(school: {
     id: string;
     name: string;
@@ -132,8 +139,7 @@ export async function suspendSchool(schoolId: string, reason: string) {
             }
         }
 
-        revalidatePath("/control-room/dashboard");
-        revalidatePath("/control-room/analytics");
+        revalidateControlRoomPaths();
         return {
             success: true,
             emailedCount,
@@ -207,8 +213,7 @@ export async function unsuspendSchool(schoolId: string) {
             }
         }
 
-        revalidatePath("/control-room/dashboard");
-        revalidatePath("/control-room/analytics");
+        revalidateControlRoomPaths();
         return {
             success: true,
             emailedCount,
@@ -246,7 +251,7 @@ export async function softDeleteSchool(schoolId: string) {
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
 
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -318,7 +323,7 @@ export async function purgeSchool(schoolId: string) {
             });
         }
 
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true, schoolName: school.name };
     } catch (error: any) {
         console.error("[control-room] PURGE ERROR:", error);
@@ -492,7 +497,7 @@ export async function upgradeSchoolToMultiCampus(data: {
 
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true, groupId: group.id };
     } catch (error: any) {
         console.error("[control-room] UPGRADE ERROR:", error);
@@ -519,7 +524,7 @@ export async function updateGroupQuota(groupId: string, newMaxCampuses: number) 
         const { updateTag } = await import("next/cache");
         updateTag("tenant-branding");
 
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -542,7 +547,7 @@ export async function resolveSystemAlert(alertId: string) {
             },
         });
 
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true };
     } catch (error: unknown) {
         return {
@@ -568,7 +573,7 @@ export async function resolveAllSystemAlerts() {
             },
         });
 
-        revalidatePath("/control-room/dashboard");
+        revalidateControlRoomPaths();
         return { success: true };
     } catch (error: unknown) {
         return {

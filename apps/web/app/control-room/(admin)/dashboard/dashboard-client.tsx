@@ -808,7 +808,7 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
                                                                 className="text-[13px] py-2 px-2.5 rounded-lg cursor-pointer"
                                                                 asChild
                                                             >
-                                                                <Link href={`/control-room/analytics?search=${school.subdomain}`}>
+                                                                <Link href={`/analytics?search=${school.subdomain}`}>
                                                                     <Activity className="mr-2 h-4 w-4 text-slate-400" /> View Analytics
                                                                 </Link>
                                                             </DropdownMenuItem>

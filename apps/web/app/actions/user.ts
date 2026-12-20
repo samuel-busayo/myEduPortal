@@ -90,6 +90,7 @@ export async function updateUserProfile(data: { name: string; email: string; pas
 
         revalidatePath("/", "layout");
         revalidatePath("/profile");
+        revalidatePath("/control-room/profile");
 
         return { success: true };
     } catch (e: any) {

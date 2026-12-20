@@ -1,28 +1,42 @@
+import { Metadata } from "next";
+import { headers } from "next/headers";
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 import { ChevronDown, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getCachedSession } from "@/lib/server-session";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { isControlRoomHost } from "@/lib/control-room-host";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+    title: "Control Room | SchMgtPortal",
+    robots: { index: false, follow: false },
+};
 
 export default async function ControlRoomLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    const hdrs = await headers();
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host");
+    if (!isControlRoomHost(host)) {
+        notFound();
+    }
+
     const session = await getCachedSession();
 
     if (!session || !session.user) {
-        redirect("/control-room");
+        redirect("/");
     }
 
     const user = session.user as { id?: string; role?: string; name?: string | null };
 
     // Ensure only SUPERADMIN can access this layout
     if (user.role !== "SUPERADMIN") {
-        redirect("/login");
+        redirect("/");
     }
 
     let mustChangePassword = false;
@@ -90,7 +104,7 @@ export default async function ControlRoomLayout({
                     <div className="flex items-center gap-4">
                         {openAlertCount > 0 && (
                             <Link
-                                href="/control-room/dashboard#infra-alerts"
+                                href="/dashboard#infra-alerts"
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-bold transition-colors"
                             >
                                 <ShieldAlert className="h-3.5 w-3.5 animate-pulse" />

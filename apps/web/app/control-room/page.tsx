@@ -1,8 +1,31 @@
-import Link from "next/link";
-import { LoginClientForm } from "@/app/login/client-form"; // Reuse the standard login form!
-import { ShieldCheck, ShieldAlert } from "lucide-react";
+import { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { LoginClientForm } from "@/app/login/client-form";
+import { isControlRoomHost } from "@/lib/control-room-host";
+import { getCachedSession } from "@/lib/server-session";
+import { ShieldAlert } from "lucide-react";
 
-export default function ControlLoginPage() {
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+    title: "Control Room | SchMgtPortal",
+    description: "Dedicated Global SuperAdmin Control Plane",
+    robots: { index: false, follow: false },
+};
+
+export default async function ControlLoginPage() {
+    const hdrs = await headers();
+    const host = hdrs.get("x-forwarded-host") || hdrs.get("host");
+    if (!isControlRoomHost(host)) {
+        notFound();
+    }
+
+    const session = await getCachedSession();
+    if ((session?.user as any)?.role === "SUPERADMIN") {
+        redirect("/dashboard");
+    }
+
     return (
         <div className="h-[100dvh] w-full bg-white overflow-hidden flex items-center justify-center px-4">
             {/* Login Container */}
@@ -18,7 +41,6 @@ export default function ControlLoginPage() {
                 </div>
 
                 <div className="w-full">
-                    {/* The same auth bridge logic guarantees role-based routing */}
                     <LoginClientForm isControlRoom={true} />
                 </div>
 

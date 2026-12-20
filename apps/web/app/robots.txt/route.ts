@@ -28,7 +28,6 @@ Allow: /register
 Disallow: /admin/
 Disallow: /teacher/
 Disallow: /student/
-Disallow: /control-room/
 
 Sitemap: ${baseUrl}/sitemap.xml
 Sitemap: ${baseUrl}/sitemap-main.xml

@@ -112,7 +112,7 @@ export function LoginClientForm({
 
                 // Fast-path Control Room login directly to dashboard without extra round-trip
                 if (isControlRoom) {
-                    router.replace("/control-room/dashboard");
+                    router.replace("/dashboard");
                     return;
                 }
 
