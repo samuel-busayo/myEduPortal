@@ -9,19 +9,19 @@ export const UNIPORT_RELEASE = {
     downloads: {
         x64: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-setup-x64-0.1.0.exe?download=1",
         x86: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-setup-x86-0.1.0.exe?download=1",
-        android: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-android-0.1.0.apk?download=1",
+        android: "/downloads/schmgt-uniport-android-0.1.0.apk",
         checksums: "/downloads/SHA256SUMS.txt",
         certificate: "/downloads/genalpha-codesign.cer",
     },
     updaterUrls: {
         x64: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-setup-x64-0.1.0.exe",
         x86: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-setup-x86-0.1.0.exe",
-        android: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-android-0.1.0.apk",
+        android: "https://schmgtportal.com/downloads/schmgt-uniport-android-0.1.0.apk",
     },
     checksums: {
         x64: "750bf17ec190ed9a9626c0cbb4661e966232c51311d0f2bd2049533ec02d5245",
         x86: "ae28a1a095c62fe814f95d9b8eeba6f18931e34bbbc910fc2dab0d8e2643f793",
-        android: "84a1772883f77f7b55902d211bdc34af10685c7ae580260b447f93062e7d009c",
+        android: "9a991278a233f413724cffd9c6b146a7860ad9387c8b26950b8da9484f192c63",
     },
     changelog: [
         "Launched Offline-First Lesson Note Studio for Teachers with Nigerian 5-Column Presentation Tables, Bloom's verb helpers, KaTeX equations, and compressed diagram uploads",
@@ -29,6 +29,6 @@ export const UNIPORT_RELEASE = {
         "Introduced role-tailored Feature Awareness walkthrough modals (Teachers, Admins & Directors) constrained to <=80% screen height with Next/Previous, Skip & Don't Show Again controls",
         "Enforced UniPort-exclusivity for Teacher lesson note authoring while giving Web Portal HODs, Admins, and Directors full supervision and export access",
         "WhatsApp-style offline-first SQLite caching across all 6 user roles with background delta sync & native notifications",
-        "Signed Windows (x64/x86) installers and v2/v3 release-signed Android APK with SHA-256 verification and automatic previous-release Blob cleanup",
+        "Signed Windows (x64/x86) installers and slim ARM-only (~12 MB) v2/v3 lineage-signed Android APK hosted directly on schmgtportal.com with SHA-256 verification",
     ],
 } as const;

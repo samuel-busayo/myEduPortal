@@ -25,9 +25,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# native release installers (hosted externally in Vercel Blob)
+# native Windows release installers (hosted externally in Vercel Blob; compact ARM APKs served directly)
 /public/downloads/schmgt-uniport-*.exe
-/public/downloads/schmgt-uniport-*.apk
 
 # env files (can opt-in for commiting if needed)
 .env*

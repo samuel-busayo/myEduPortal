@@ -36,7 +36,7 @@ strip = "debuginfo"
 
 [profile.release]
 opt-level = "z"
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 debug = false
 strip = true

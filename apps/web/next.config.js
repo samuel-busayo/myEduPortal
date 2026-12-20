@@ -77,11 +77,6 @@ const nextConfig = {
         destination: `${blobBase}/schmgt-uniport-setup-x86-0.1.0.exe?download=1`,
         permanent: false,
       },
-      {
-        source: "/downloads/schmgt-uniport-android-:version.apk",
-        destination: `${blobBase}/schmgt-uniport-android-0.1.0.apk?download=1`,
-        permanent: false,
-      },
     ];
   },
 };

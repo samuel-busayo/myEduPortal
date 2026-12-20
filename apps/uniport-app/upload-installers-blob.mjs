@@ -155,12 +155,10 @@ async function prunePreviousInstallers({ token, keepPathnames }) {
 async function main() {
     const token = resolveBlobToken();
     const version = resolveReleaseVersion();
-    const onlyAndroid = process.argv.includes("--only-android");
     const onlyDesktop = process.argv.includes("--only-desktop");
-    if (onlyAndroid && onlyDesktop) {
-        throw new Error("Pass at most one of --only-android or --only-desktop");
-    }
 
+    // Windows desktop installers remain in Vercel Blob while the slim (~12 MB) ARM APK
+    // is served directly from apps/web/public/downloads/ for full edge download speed.
     const allArtifacts = [
         {
             key: "x64",
@@ -172,20 +170,11 @@ async function main() {
             file: `schmgt-uniport-setup-x86-${version}.exe`,
             contentType: "application/vnd.microsoft.portable-executable",
         },
-        {
-            key: "android",
-            file: `schmgt-uniport-android-${version}.apk`,
-            contentType: "application/vnd.android.package-archive",
-        },
     ];
 
-    const artifacts = onlyAndroid
-        ? allArtifacts.filter((item) => item.key === "android")
-        : onlyDesktop
-          ? allArtifacts.filter((item) => item.key !== "android")
-          : allArtifacts;
+    const artifacts = onlyDesktop ? allArtifacts : allArtifacts;
 
-    const manifest = { version, onlyAndroid, onlyDesktop, uploadedAt: new Date().toISOString(), downloads: {} };
+    const manifest = { version, onlyDesktop, uploadedAt: new Date().toISOString(), downloads: {} };
 
     for (const item of artifacts) {
         const localPath = path.join(DOWNLOADS_DIR, item.file);

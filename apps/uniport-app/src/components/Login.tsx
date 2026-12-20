@@ -484,11 +484,7 @@ export function Login({
                     alt="Students walking on campus"
                     className="absolute inset-0 w-full h-full object-cover"
                     onError={(e) => {
-                        const img = e.currentTarget as HTMLImageElement;
-                        if (!img.dataset.fallbackTried) {
-                            img.dataset.fallbackTried = "1";
-                            img.src = "/portalLogin_image.png";
-                        }
+                        e.currentTarget.style.display = "none";
                     }}
                 />
                 {/* School branding tint in Light Mode; clean obsidian slate tint in Dark Mode */}
