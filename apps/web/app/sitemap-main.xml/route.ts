@@ -67,6 +67,38 @@ export async function GET() {
     <priority>0.8</priority>
   </url>
 
+  <!-- Legal, NDPA & Security Documentation -->
+  <url>
+    <loc>${ROOT_DOMAIN}/privacy</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${ROOT_DOMAIN}/terms</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${ROOT_DOMAIN}/dpa</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${ROOT_DOMAIN}/cookies</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>${ROOT_DOMAIN}/security</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
 </urlset>`;
 
   return new NextResponse(sitemap, {

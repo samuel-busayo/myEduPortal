@@ -25,6 +25,9 @@ model SchoolGroup {
   deletionScheduledFor  DateTime?
   deletionReason        String?
   deletionRequestedById String?
+  termsAcceptedAt       DateTime?
+  dpaAcceptedAt         DateTime?
+  dpaVersion            String?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   campuses              School[]
@@ -65,6 +68,9 @@ model School {
   deletionScheduledFor    DateTime?
   deletionReason          String?
   deletionRequestedById   String?
+  termsAcceptedAt         DateTime?
+  dpaAcceptedAt           DateTime?
+  dpaVersion              String?
   sessions                AcademicSession[]
   terms                   AcademicTerm[]
   classes                 Class[]
@@ -1253,6 +1259,27 @@ model ParentalConsentEvent {
 
   @@index([schoolId, studentId, createdAt(sort: Desc)])
   @@index([studentId, createdAt(sort: Desc)])
+}
+
+/// Platform-wide 72-hour NDPA incident notification records dispatched from Control Room
+model SecurityIncidentNotice {
+  id                 String   @id @default(cuid())
+  severity           String   @default("HIGH")
+  title              String
+  summary            String
+  affectedDataTypes  String[]
+  recommendedActions String
+  targetScope        String   @default("SELECTED_SCHOOLS")
+  targetSchoolIds    String[]
+  recipientCount     Int      @default(0)
+  failedCount        Int      @default(0)
+  discoveredAt       DateTime
+  ndpcDeadlineAt     DateTime
+  sentByUserId       String?
+  sentByEmail        String?
+  createdAt          DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
 }
 
 /// Append-only compliance ledger protected by Postgres trigger preventing UPDATE/DELETE

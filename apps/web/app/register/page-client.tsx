@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, ArrowRight, Loader2, ExternalLink, ScrollText, Building2, Layers, Sparkles } from "lucide-react";
+import { LEGAL_DPA_VERSION } from "@/lib/legal-docs";
 import { cn } from "@/lib/utils";
 import {
     Dialog,
@@ -71,7 +72,7 @@ function TermsModal() {
 
                     <section className="space-y-4">
                         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">4. Account Security</h3>
-                        <p className="text-[13px] leading-relaxed">All user passwords are securely encrypted using industry-standard hashing methods. SchMgtPortal does not store or have access to plaintext passwords. Schools are responsible for keeping login credentials confidential.</p>
+                        <p className="text-[13px] leading-relaxed">Passwords for SuperAdmins, School Directors, Campus Administrators, and Educators are hashed with <code>bcryptjs</code> (cost 12) and are never vaulted or stored in plaintext. Administrators may enroll TOTP 2FA (enforceable school-wide by the School Director). Initial school-managed student admission PINs remain under institutional administrator control while student self-service password changes stay disabled.</p>
                     </section>
 
                     <section className="space-y-4">
@@ -172,6 +173,9 @@ export default function RegisterPage() {
             adminRole: formData.get("adminRole"),
             email: formData.get("email"),
             password: formData.get("password"),
+            termsAccepted: Boolean(formData.get("terms")),
+            dpaAccepted: Boolean(formData.get("terms")),
+            dpaVersion: LEGAL_DPA_VERSION,
         };
 
         try {
@@ -384,15 +388,24 @@ export default function RegisterPage() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-start gap-3 py-2">
+                                <div className="flex items-start gap-3 py-2 text-left">
                                     <input 
                                         type="checkbox" 
                                         id="terms" 
+                                        name="terms"
                                         required 
                                         className="mt-1 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary shrink-0 cursor-pointer"
                                     />
                                     <label htmlFor="terms" className="text-[11px] font-medium text-slate-500 leading-normal cursor-pointer">
-                                        I have read and agree to the <TermsModal />
+                                        I have read and agree to the <TermsModal />,{" "}
+                                        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary font-bold hover:underline">
+                                            Privacy Policy
+                                        </Link>
+                                        , and{" "}
+                                        <Link href="/dpa" target="_blank" rel="noopener noreferrer" className="text-primary font-bold hover:underline">
+                                            Data Processing Agreement (DPA)
+                                        </Link>
+                                        .
                                     </label>
                                 </div>
 

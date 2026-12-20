@@ -130,14 +130,33 @@ export function MarketingFooter() {
           </div>
         </div>
 
-        <div className="mt-12 pt-7 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <p>
-            © {new Date().getFullYear()} SchMgtPortal · A product of{" "}
-            <strong className="text-white font-semibold">GenAlpha EdTech Solution LTD</strong>.
-          </p>
-          <p className="text-slate-400">
-            Web Portal · SchMgt UniPort v{UNIPORT_RELEASE.version} · CBT Engine v{CBT_RELEASE.version}
-          </p>
+        <div className="mt-12 pt-7 border-t border-white/10 flex flex-col gap-4 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs text-slate-300">
+            <Link href="/privacy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-white transition-colors">
+              Terms of Service
+            </Link>
+            <Link href="/dpa" className="hover:text-white transition-colors">
+              Data Processing Agreement (DPA)
+            </Link>
+            <Link href="/cookies" className="hover:text-white transition-colors">
+              Cookie Policy &amp; Preferences
+            </Link>
+            <Link href="/security" className="hover:text-white transition-colors">
+              Security &amp; NDPA Posture
+            </Link>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>
+              © {new Date().getFullYear()} SchMgtPortal · A product of{" "}
+              <strong className="text-white font-semibold">GenAlpha EdTech Solution LTD</strong>.
+            </p>
+            <p className="text-slate-400">
+              Web Portal · SchMgt UniPort v{UNIPORT_RELEASE.version} · CBT Engine v{CBT_RELEASE.version}
+            </p>
+          </div>
         </div>
       </div>
     </footer>

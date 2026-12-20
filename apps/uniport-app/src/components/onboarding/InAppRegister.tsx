@@ -151,6 +151,9 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                             : adminRole.trim() || "Admin",
                     email: cleanEmail,
                     password,
+                    termsAccepted: true,
+                    dpaAccepted: true,
+                    dpaVersion: "2026-12-20-v1",
                 }),
             });
 
@@ -705,6 +708,24 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                                     >
                                         Terms &amp; Conditions
                                     </button>
+                                    ,{" "}
+                                    <a
+                                        href="https://schmgtportal.com/privacy"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold text-indigo-600 dark:text-cyan-400 underline"
+                                    >
+                                        Privacy Policy
+                                    </a>
+                                    , and{" "}
+                                    <a
+                                        href="https://schmgtportal.com/dpa"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold text-indigo-600 dark:text-cyan-400 underline"
+                                    >
+                                        Standard DPA
+                                    </a>
                                     .
                                 </span>
                             </label>
@@ -762,9 +783,12 @@ export function InAppRegister({ onBack, onProvisioned }: InAppRegisterProps) {
                                 plan schedule.
                             </p>
                             <p>
-                                <strong>3. Data Ownership &amp; Sync:</strong> Institutions
-                                retain full ownership of student records, report sheets, fee
-                                bills, e-notes, and offline CBT/academic data.
+                                <strong>3. Data Ownership &amp; NDPA DPA:</strong> Institutions
+                                act as Data Controllers and retain full ownership of student records, report sheets, fee
+                                bills, e-notes, and offline CBT/academic data. GenAlpha EdTech Solution LTD processes data strictly under the Standard DPA (schmgtportal.com/dpa) without selling student data or training external AI models.
+                            </p>
+                            <p>
+                                <strong>4. Account Security:</strong> Staff and Administrator passwords use cost-12 bcrypt hashing with optional TOTP 2FA and are never vaulted in plaintext. Student admission credentials are managed exclusively by authorized School Administrators.
                             </p>
                         </div>
                         <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">

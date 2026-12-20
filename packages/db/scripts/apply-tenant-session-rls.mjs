@@ -69,6 +69,10 @@ const SPECIAL_POLICIES = {
         using: `"schoolId" = public.app_current_school_id()`,
         withCheck: `"schoolId" = public.app_current_school_id()`,
     },
+    SecurityIncidentNotice: {
+        using: `false`,
+        withCheck: `false`,
+    },
 };
 
 async function main() {

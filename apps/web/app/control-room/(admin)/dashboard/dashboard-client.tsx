@@ -24,6 +24,7 @@ import {
     Search,
     Layers,
     ShieldCheck,
+    ShieldAlert,
     ExternalLink,
     X,
 } from "lucide-react";
@@ -52,6 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SuspendSchoolDialog } from "@/components/control-room/suspend-school-dialog";
 import { SystemAlertsPanel, SystemAlertItem } from "@/components/control-room/system-alerts-panel";
+import { BreachNoticeDialog } from "@/components/control-room/breach-notice-dialog";
 import {
     suspendSchool,
     unsuspendSchool,
@@ -87,9 +89,23 @@ type SchoolData = {
     teachersCount: number;
 };
 
+interface IncidentNoticeSummary {
+    id: string;
+    severity: string;
+    title: string;
+    targetScope: string;
+    targetSchoolIds: string[];
+    recipientCount: number;
+    failedCount: number;
+    discoveredAt: string;
+    ndpcDeadlineAt: string;
+    createdAt: string;
+}
+
 interface DashboardClientProps {
     schools: SchoolData[];
     systemAlerts: SystemAlertItem[];
+    incidentNotices?: IncidentNoticeSummary[];
     metrics: {
         totalSchools: number;
         activeSchools: number;
@@ -102,7 +118,12 @@ interface DashboardClientProps {
 
 type DirectoryFilter = "ALL" | "ACTIVE" | "SUSPENDED" | "MULTI_CAMPUS";
 
-export function DashboardClient({ schools, metrics, systemAlerts }: DashboardClientProps) {
+export function DashboardClient({
+    schools,
+    metrics,
+    systemAlerts,
+    incidentNotices = [],
+}: DashboardClientProps) {
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilter>("ALL");
@@ -132,6 +153,9 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
     const [newsletterSubject, setNewsletterSubject] = useState("");
     const [newsletterContent, setNewsletterContent] = useState("");
     const [newsletterAudience, setNewsletterAudience] = useState<"ALL" | "ACTIVE" | "SUSPENDED">("ALL");
+
+    // 72h Breach Notification State
+    const [breachModalOpen, setBreachModalOpen] = useState(false);
 
     // CBT Storage Maintenance State
     const [storageModalOpen, setStorageModalOpen] = useState(false);
@@ -451,6 +475,15 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
                     <Button
                         type="button"
                         variant="outline"
+                        onClick={() => setBreachModalOpen(true)}
+                        className="border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-800 font-bold rounded-xl h-10 px-4 shadow-xs"
+                    >
+                        <ShieldAlert className="h-4 w-4 mr-2 text-rose-600" />
+                        72h Breach Notice
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
                         onClick={handleOpenStorageMaintenance}
                         className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-xl h-10 px-4 shadow-xs"
                     >
@@ -545,6 +578,47 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
 
             {/* Infrastructure & Provider Alerts (SuperAdmin Only) */}
             <SystemAlertsPanel alerts={systemAlerts} />
+
+            {incidentNotices.length > 0 && (
+                <Card className="shadow-xs border border-rose-200/80 bg-white rounded-2xl overflow-hidden">
+                    <CardHeader className="border-b border-rose-100 bg-rose-50/40 py-3.5 px-5 flex flex-row items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <ShieldAlert className="h-4 w-4 text-rose-700" />
+                            <CardTitle className="text-sm font-bold text-slate-900">
+                                Recent NDPA 72-Hour Security Incident Notices
+                            </CardTitle>
+                        </div>
+                        <span className="text-[11px] font-bold text-rose-700">
+                            {incidentNotices.length} Dispatched
+                        </span>
+                    </CardHeader>
+                    <CardContent className="p-4 grid gap-2.5 sm:grid-cols-2">
+                        {incidentNotices.map((notice) => (
+                            <div
+                                key={notice.id}
+                                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-1 text-xs"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-slate-900 truncate">
+                                        {notice.title}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-800 shrink-0">
+                                        {notice.severity}
+                                    </span>
+                                </div>
+                                <p className="text-slate-600">
+                                    Notified <strong>{notice.recipientCount}</strong> controller(s) across{" "}
+                                    <strong>{notice.targetSchoolIds.length}</strong> school(s)
+                                    {notice.failedCount > 0 ? ` (${notice.failedCount} failed)` : ""}
+                                </p>
+                                <p className="text-[11px] text-slate-500 font-mono">
+                                    NDPC 72h Deadline: {new Date(notice.ndpcDeadlineAt).toLocaleString()}
+                                </p>
+                            </div>
+                        ))}
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Registered School Instances Directory */}
             <Card className="shadow-xs border border-slate-200/80 bg-white rounded-2xl overflow-hidden">
@@ -1363,6 +1437,18 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <BreachNoticeDialog
+                open={breachModalOpen}
+                onOpenChange={setBreachModalOpen}
+                schools={schools.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    subdomain: s.subdomain,
+                    campusName: s.campusName,
+                }))}
+                onDispatched={() => router.refresh()}
+            />
         </div>
     );
 }

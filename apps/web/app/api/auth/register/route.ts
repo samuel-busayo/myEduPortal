@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { sendSchoolWelcomeEmail, sendDirectorWelcomeEmail } from "@/lib/email";
+import { LEGAL_DPA_VERSION } from "@/lib/legal-docs";
 import { isSubdomainAvailable } from "@/lib/tenant";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 
@@ -40,11 +42,31 @@ export async function POST(req: NextRequest) {
       adminRole,
       email,
       password,
+      termsAccepted,
+      dpaAccepted,
+      dpaVersion,
     } = await req.json();
 
     if (!schoolName || !subdomain || !schoolEmail || !adminName || !email || !password) {
       return portalJson({ error: "Missing required fields" }, { status: 400 });
     }
+
+    if (termsAccepted !== true || dpaAccepted !== true) {
+      return portalJson(
+        {
+          error:
+            "You must accept the Terms of Service, Privacy Policy, and Data Processing Agreement (DPA) to register your institution.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const acceptedAt = new Date();
+    const resolvedDpaVersion =
+      typeof dpaVersion === "string" && dpaVersion.trim()
+        ? dpaVersion.trim().slice(0, 40)
+        : LEGAL_DPA_VERSION;
+    const reqMeta = extractRequestMeta(req);
 
     const cleanSubdomain = String(subdomain).trim().toLowerCase();
 
@@ -87,6 +109,8 @@ export async function POST(req: NextRequest) {
       // ── Multi-Campus / Multi-Section Provisioning ──────────────────────────
       // Creates SchoolGroup + School Director account. The Director will provision
       // independent campuses (e.g. Primary School, Secondary School, branches).
+      let createdGroupId = "";
+      let createdDirectorId = "";
       await prisma.$transaction(async (tx: any) => {
         const group = await tx.schoolGroup.create({
           data: {
@@ -95,8 +119,12 @@ export async function POST(req: NextRequest) {
             email: schoolEmail.trim(),
             maxCampuses: 3, // Default 3 slots, upgradable via SuperAdmin
             status: "ACTIVE",
+            termsAcceptedAt: acceptedAt,
+            dpaAcceptedAt: acceptedAt,
+            dpaVersion: resolvedDpaVersion,
           },
         });
+        createdGroupId = group.id;
 
         const directorUser = await tx.user.create({
           data: {
@@ -109,6 +137,7 @@ export async function POST(req: NextRequest) {
             mustChangePassword: false,
           },
         });
+        createdDirectorId = directorUser.id;
 
         await tx.directorProfile.create({
           data: {
@@ -116,6 +145,24 @@ export async function POST(req: NextRequest) {
             groupId: group.id,
           },
         });
+      });
+
+      await recordAuditLog({
+        groupId: createdGroupId,
+        actorUserId: createdDirectorId,
+        actorName: adminName.trim(),
+        actorEmail: cleanEmail,
+        actorRole: "DIRECTOR",
+        action: "TENANT_LEGAL_ACCEPTED",
+        resourceType: "SCHOOL_GROUP",
+        resourceId: createdGroupId,
+        ...reqMeta,
+        metadata: {
+          campusType: "MULTI",
+          subdomain: cleanSubdomain,
+          dpaVersion: resolvedDpaVersion,
+          acceptedAt: acceptedAt.toISOString(),
+        },
       });
 
       revalidateTag("tenant-branding", "max");
@@ -144,12 +191,17 @@ export async function POST(req: NextRequest) {
       );
     } else {
       // ── Single-Campus School Provisioning ───────────────────────────────────
+      let createdSchoolId = "";
+      let createdAdminId: string | null = null;
       await prisma.$transaction(async (tx: any) => {
         const school = await tx.school.create({
           data: {
             name: schoolName.trim(),
             subdomain: cleanSubdomain,
             email: schoolEmail.trim(),
+            termsAcceptedAt: acceptedAt,
+            dpaAcceptedAt: acceptedAt,
+            dpaVersion: resolvedDpaVersion,
             users: {
               create: {
                 name: adminName.trim(),
@@ -164,9 +216,11 @@ export async function POST(req: NextRequest) {
             users: true,
           },
         });
+        createdSchoolId = school.id;
 
         const adminUser = school.users[0];
         if (adminUser) {
+          createdAdminId = adminUser.id;
           await tx.adminProfile.create({
             data: {
               userId: adminUser.id,
@@ -176,6 +230,24 @@ export async function POST(req: NextRequest) {
             },
           });
         }
+      });
+
+      await recordAuditLog({
+        schoolId: createdSchoolId,
+        actorUserId: createdAdminId,
+        actorName: adminName.trim(),
+        actorEmail: cleanEmail,
+        actorRole: "ADMIN",
+        action: "TENANT_LEGAL_ACCEPTED",
+        resourceType: "SCHOOL",
+        resourceId: createdSchoolId,
+        ...reqMeta,
+        metadata: {
+          campusType: "SINGLE",
+          subdomain: cleanSubdomain,
+          dpaVersion: resolvedDpaVersion,
+          acceptedAt: acceptedAt.toISOString(),
+        },
       });
 
       revalidateTag("tenant-branding", "max");

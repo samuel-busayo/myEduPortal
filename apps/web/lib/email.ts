@@ -2,302 +2,398 @@ import { Resend } from "resend";
 
 // Lazy-loaded so the Resend client is never instantiated at build time
 function getResend() {
-    if (!process.env.RESEND_API_KEY) {
-        console.warn("[Email] RESEND_API_KEY is not set — emails will be skipped.");
-        return null;
-    }
-    return new Resend(process.env.RESEND_API_KEY);
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("[Email] RESEND_API_KEY is not set — emails will be skipped.");
+    return null;
+  }
+  return new Resend(process.env.RESEND_API_KEY);
 }
 const FROM = "SchMgtPortal <noreply@schmgtportal.com>";
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "schmgtportal.com";
 
 function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function formatPlainTextAsHtml(value: string): string {
-    return escapeHtml(value).replace(/\r?\n/g, "<br/>");
+  return escapeHtml(value).replace(/\r?\n/g, "<br/>");
+}
+
+export async function sendBreachNotificationEmail({
+  recipientName,
+  recipientEmail,
+  schoolNames,
+  severity,
+  title,
+  summary,
+  affectedDataTypes,
+  recommendedActions,
+  discoveredAtIso,
+  ndpcDeadlineIso,
+}: {
+  recipientName: string;
+  recipientEmail: string;
+  schoolNames: string[];
+  severity: "CRITICAL" | "HIGH" | "MODERATE";
+  title: string;
+  summary: string;
+  affectedDataTypes: string[];
+  recommendedActions: string;
+  discoveredAtIso: string;
+  ndpcDeadlineIso: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const resend = getResend();
+    if (!resend) {
+      return { ok: false, error: "RESEND_API_KEY is not configured" };
+    }
+    const safeRecipient = escapeHtml(recipientName || "School Controller");
+    const safeTitle = escapeHtml(title);
+    const safeSchools = escapeHtml(schoolNames.join(", ") || "Your SchMgtPortal Workspace");
+    const safeSummaryHtml = formatPlainTextAsHtml(summary);
+    const safeActionsHtml = formatPlainTextAsHtml(recommendedActions);
+    const safeCategories = affectedDataTypes.map((c) => `<li style="margin:3px 0;">${escapeHtml(c)}</li>`).join("");
+    const severityColor =
+      severity === "CRITICAL" ? "#b91c1c" : severity === "HIGH" ? "#c2410c" : "#1d4ed8";
+
+    const result = await resend.emails.send({
+      from: FROM,
+      to: [recipientEmail],
+      subject: `[NDPA 72h Security Notice · ${severity}] ${title}`,
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>NDPA 72-Hour Security Notice</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 12px;">
+    <tr><td align="center">
+      <table width="620" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fecdd3;box-shadow:0 6px 24px rgba(15,23,42,0.06);">
+        <tr><td style="background:${severityColor};padding:28px 36px;">
+          <p style="color:#fee2e2;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.14em;margin:0 0 6px;">NDPA 72-Hour Controller Notification</p>
+          <h1 style="color:#ffffff;margin:0;font-size:21px;font-weight:800;line-height:1.3;">${safeTitle}</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 16px;">Dear <strong>${safeRecipient}</strong>,</p>
+          <p style="margin:0 0 18px;">This urgent notice is issued by <strong>GenAlpha EdTech Solution LTD</strong> (Data Processor) pursuant to our Data Processing Agreement and the Nigeria Data Protection Act (NDPA) 2023 regarding: <strong>${safeSchools}</strong>.</p>
+
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;margin:0 0 22px;">
+            <tr><td style="padding:16px 20px;font-size:13px;color:#881337;">
+              <div style="margin-bottom:6px;"><strong>Severity Classification:</strong> ${escapeHtml(severity)}</div>
+              <div style="margin-bottom:6px;"><strong>Incident Discovered (UTC):</strong> ${escapeHtml(discoveredAtIso)}</div>
+              <div><strong>NDPA 72-Hour NDPC Clock Deadline (UTC):</strong> ${escapeHtml(ndpcDeadlineIso)}</div>
+            </td></tr>
+          </table>
+
+          <h3 style="color:#0f172a;font-size:14px;margin:0 0 8px;">Incident Summary &amp; Scope</h3>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin:0 0 20px;">${safeSummaryHtml}</div>
+
+          <h3 style="color:#0f172a;font-size:14px;margin:0 0 8px;">Potentially Affected Data Categories</h3>
+          <ul style="margin:0 0 20px;padding-left:20px;color:#475569;">${safeCategories}</ul>
+
+          <h3 style="color:#0f172a;font-size:14px;margin:0 0 8px;">Recommended Action for Your School (Data Controller)</h3>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin:0 0 22px;color:#1e3a8a;">${safeActionsHtml}</div>
+
+          <p style="color:#64748b;font-size:12px;margin:0;">As Data Controller under the NDPA, your institution should assess notification obligations to the Nigeria Data Protection Commission (NDPC) within 72 hours of discovery and notify affected data subjects where high risk applies. Direct security contact: <strong>genalphaedtechltd@gmail.com</strong>.</p>
+        </td></tr>
+        <tr><td style="background:#f8fafc;padding:20px 36px;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="color:#94a3b8;font-size:11px;margin:0;">© ${new Date().getFullYear()} SchMgtPortal · GenAlpha EdTech Solution LTD</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    });
+
+    if (result?.error) {
+      return { ok: false, error: result.error.message || "Email provider error" };
+    }
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown email error";
+    console.error("[Email] sendBreachNotificationEmail failed:", err);
+    return { ok: false, error: message };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Welcome email for a newly registered School Admin (self-service signup)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolWelcomeEmail({
-    adminName,
-    adminEmail,
-    schoolName,
-    subdomain,
-    loginUrl,
+  adminName,
+  adminEmail,
+  schoolName,
+  subdomain,
+  loginUrl,
 }: {
-    adminName: string;
-    adminEmail: string;
-    schoolName: string;
-    subdomain: string;
-    loginUrl: string;
+  adminName: string;
+  adminEmail: string;
+  schoolName: string;
+  subdomain: string;
+  loginUrl: string;
 }) {
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [adminEmail],
-            subject: `🎉 Your ${schoolName} Portal is Ready!`,
-            html: buildSchoolWelcomeHtml({ adminName, schoolName, subdomain, loginUrl }),
-        });
-    } catch (err) {
-        console.error("[Email] sendSchoolWelcomeEmail failed:", err);
-    }
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [adminEmail],
+      subject: `🎉 Your ${schoolName} Portal is Ready!`,
+      html: buildSchoolWelcomeHtml({ adminName, schoolName, subdomain, loginUrl }),
+    });
+  } catch (err) {
+    console.error("[Email] sendSchoolWelcomeEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Welcome email for a newly registered School Director (multi-campus signup)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendDirectorWelcomeEmail({
-    directorName,
-    directorEmail,
-    institutionName,
-    subdomain,
-    loginUrl,
+  directorName,
+  directorEmail,
+  institutionName,
+  subdomain,
+  loginUrl,
 }: {
-    directorName: string;
-    directorEmail: string;
-    institutionName: string;
-    subdomain: string;
-    loginUrl: string;
+  directorName: string;
+  directorEmail: string;
+  institutionName: string;
+  subdomain: string;
+  loginUrl: string;
 }) {
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [directorEmail],
-            subject: `🏛️ Welcome Director — ${institutionName} Multi-Campus Portal is Ready!`,
-            html: buildDirectorWelcomeHtml({ directorName, institutionName, subdomain, loginUrl }),
-        });
-    } catch (err) {
-        console.error("[Email] sendDirectorWelcomeEmail failed:", err);
-    }
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [directorEmail],
+      subject: `🏛️ Welcome Director — ${institutionName} Multi-Campus Portal is Ready!`,
+      html: buildDirectorWelcomeHtml({ directorName, institutionName, subdomain, loginUrl }),
+    });
+  } catch (err) {
+    console.error("[Email] sendDirectorWelcomeEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Welcome email for a new Teacher added by admin
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendTeacherWelcomeEmail({
-    teacherName,
-    teacherEmail,
-    schoolName,
-    subdomain,
-    tempPassword,
-    setupLink,
+  teacherName,
+  teacherEmail,
+  schoolName,
+  subdomain,
+  tempPassword,
+  setupLink,
 }: {
-    teacherName: string;
-    teacherEmail: string;
-    schoolName: string;
-    subdomain: string;
-    tempPassword?: string;
-    setupLink?: string;
+  teacherName: string;
+  teacherEmail: string;
+  schoolName: string;
+  subdomain: string;
+  tempPassword?: string;
+  setupLink?: string;
 }) {
-    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [teacherEmail],
-            subject: `Welcome to ${schoolName} — Activate Your Account`,
-            html: buildTeacherWelcomeHtml({ teacherName, schoolName, loginUrl, tempPassword, setupLink }),
-        });
-    } catch (err) {
-        console.error("[Email] sendTeacherWelcomeEmail failed:", err);
-    }
+  const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [teacherEmail],
+      subject: `Welcome to ${schoolName} — Activate Your Account`,
+      html: buildTeacherWelcomeHtml({ teacherName, schoolName, loginUrl, tempPassword, setupLink }),
+    });
+  } catch (err) {
+    console.error("[Email] sendTeacherWelcomeEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Password reset email (applies to Admins & Teachers)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendPasswordResetEmail({
-    recipientEmail,
-    recipientName,
-    resetLink,
+  recipientEmail,
+  recipientName,
+  resetLink,
 }: {
-    recipientEmail: string;
-    recipientName: string;
-    resetLink: string;
+  recipientEmail: string;
+  recipientName: string;
+  resetLink: string;
 }) {
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [recipientEmail],
-            subject: "Reset Your SchMgtPortal Password",
-            html: buildPasswordResetHtml({ recipientName, resetLink }),
-        });
-    } catch (err) {
-        console.error("[Email] sendPasswordResetEmail failed:", err);
-    }
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [recipientEmail],
+      subject: "Reset Your SchMgtPortal Password",
+      html: buildPasswordResetHtml({ recipientName, resetLink }),
+    });
+  } catch (err) {
+    console.error("[Email] sendPasswordResetEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // School Suspension Notification
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolSuspensionEmail({
-    adminName,
-    adminEmail,
-    schoolName,
-    campusName,
-    reason,
+  adminName,
+  adminEmail,
+  schoolName,
+  campusName,
+  reason,
 }: {
-    adminName: string;
-    adminEmail: string;
-    schoolName: string;
-    campusName?: string | null;
-    reason: string;
+  adminName: string;
+  adminEmail: string;
+  schoolName: string;
+  campusName?: string | null;
+  reason: string;
 }): Promise<{ ok: boolean; error?: string }> {
-    try {
-        const resend = getResend();
-        if (!resend) {
-            return { ok: false, error: "RESEND_API_KEY is not configured" };
-        }
-        const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
-        const result = await resend.emails.send({
-            from: FROM,
-            to: [adminEmail],
-            subject: `Action Required: ${displaySchool} Portal Suspended`,
-            html: buildSchoolSuspensionHtml({ adminName, schoolName, campusName, reason }),
-        });
-        if (result?.error) {
-            console.error("[Email] sendSchoolSuspensionEmail error:", result.error);
-            return { ok: false, error: result.error.message || "Email provider error" };
-        }
-        return { ok: true };
-    } catch (err) {
-        const message = err instanceof Error ? err.message : "Unknown email error";
-        console.error("[Email] sendSchoolSuspensionEmail failed:", err);
-        return { ok: false, error: message };
+  try {
+    const resend = getResend();
+    if (!resend) {
+      return { ok: false, error: "RESEND_API_KEY is not configured" };
     }
+    const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
+    const result = await resend.emails.send({
+      from: FROM,
+      to: [adminEmail],
+      subject: `Action Required: ${displaySchool} Portal Suspended`,
+      html: buildSchoolSuspensionHtml({ adminName, schoolName, campusName, reason }),
+    });
+    if (result?.error) {
+      console.error("[Email] sendSchoolSuspensionEmail error:", result.error);
+      return { ok: false, error: result.error.message || "Email provider error" };
+    }
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown email error";
+    console.error("[Email] sendSchoolSuspensionEmail failed:", err);
+    return { ok: false, error: message };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // School Un-Suspension (Reactivation) Notice
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolUnsuspendEmail({
-    adminName,
-    adminEmail,
-    schoolName,
-    campusName,
-    loginUrl,
+  adminName,
+  adminEmail,
+  schoolName,
+  campusName,
+  loginUrl,
 }: {
-    adminName: string;
-    adminEmail: string;
-    schoolName: string;
-    campusName?: string | null;
-    loginUrl: string;
+  adminName: string;
+  adminEmail: string;
+  schoolName: string;
+  campusName?: string | null;
+  loginUrl: string;
 }): Promise<{ ok: boolean; error?: string }> {
-    try {
-        const resend = getResend();
-        if (!resend) {
-            return { ok: false, error: "RESEND_API_KEY is not configured" };
-        }
-        const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
-        const result = await resend.emails.send({
-            from: FROM,
-            to: [adminEmail],
-            subject: `Good News: ${displaySchool} Portal Reactivated`,
-            html: buildSchoolUnsuspendHtml({ adminName, schoolName, campusName, loginUrl }),
-        });
-        if (result?.error) {
-            console.error("[Email] sendSchoolUnsuspendEmail error:", result.error);
-            return { ok: false, error: result.error.message || "Email provider error" };
-        }
-        return { ok: true };
-    } catch (err) {
-        const message = err instanceof Error ? err.message : "Unknown email error";
-        console.error("[Email] sendSchoolUnsuspendEmail failed:", err);
-        return { ok: false, error: message };
+  try {
+    const resend = getResend();
+    if (!resend) {
+      return { ok: false, error: "RESEND_API_KEY is not configured" };
     }
+    const displaySchool = campusName ? `${schoolName} (${campusName})` : schoolName;
+    const result = await resend.emails.send({
+      from: FROM,
+      to: [adminEmail],
+      subject: `Good News: ${displaySchool} Portal Reactivated`,
+      html: buildSchoolUnsuspendHtml({ adminName, schoolName, campusName, loginUrl }),
+    });
+    if (result?.error) {
+      console.error("[Email] sendSchoolUnsuspendEmail error:", result.error);
+      return { ok: false, error: result.error.message || "Email provider error" };
+    }
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown email error";
+    console.error("[Email] sendSchoolUnsuspendEmail failed:", err);
+    return { ok: false, error: message };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Profile Update Notice
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendProfileUpdateEmail({
-    userName,
-    userEmail,
-    emailChanged,
-    passwordChanged,
+  userName,
+  userEmail,
+  emailChanged,
+  passwordChanged,
 }: {
-    userName: string;
-    userEmail: string;
-    emailChanged: boolean;
-    passwordChanged: boolean;
+  userName: string;
+  userEmail: string;
+  emailChanged: boolean;
+  passwordChanged: boolean;
 }) {
-    try {
-        let updateSubject = "Security Alert: Your Profile was Updated";
-        if (emailChanged && passwordChanged) {
-            updateSubject = "Security Alert: Your Email & Password were Updated";
-        } else if (emailChanged) {
-            updateSubject = "Security Alert: Your Email was Updated";
-        } else if (passwordChanged) {
-            updateSubject = "Security Alert: Your Password was Updated";
-        }
-
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [userEmail],
-            subject: updateSubject,
-            html: buildProfileUpdateHtml({ userName, emailChanged, passwordChanged }),
-        });
-    } catch (err) {
-        console.error("[Email] sendProfileUpdateEmail failed:", err);
+  try {
+    let updateSubject = "Security Alert: Your Profile was Updated";
+    if (emailChanged && passwordChanged) {
+      updateSubject = "Security Alert: Your Email & Password were Updated";
+    } else if (emailChanged) {
+      updateSubject = "Security Alert: Your Email was Updated";
+    } else if (passwordChanged) {
+      updateSubject = "Security Alert: Your Password was Updated";
     }
+
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [userEmail],
+      subject: updateSubject,
+      html: buildProfileUpdateHtml({ userName, emailChanged, passwordChanged }),
+    });
+  } catch (err) {
+    console.error("[Email] sendProfileUpdateEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // School Deletion Notice
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendSchoolDeletionEmail({
-    adminName,
-    adminEmail,
-    schoolName,
+  adminName,
+  adminEmail,
+  schoolName,
 }: {
-    adminName: string;
-    adminEmail: string;
-    schoolName: string;
+  adminName: string;
+  adminEmail: string;
+  schoolName: string;
 }) {
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [adminEmail],
-            subject: `Notice: ${schoolName} Portal Deleted`,
-            html: buildSchoolDeletionHtml({ adminName, schoolName }),
-        });
-    } catch (err) {
-        console.error("[Email] sendSchoolDeletionEmail failed:", err);
-    }
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [adminEmail],
+      subject: `Notice: ${schoolName} Portal Deleted`,
+      html: buildSchoolDeletionHtml({ adminName, schoolName }),
+    });
+  } catch (err) {
+    console.error("[Email] sendSchoolDeletionEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Bulk Newsletter / Announcement
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendNewsletterEmail({
-    recipientEmail,
-    recipientName,
-    subject,
-    htmlContent,
+  recipientEmail,
+  recipientName,
+  subject,
+  htmlContent,
 }: {
-    recipientEmail: string;
-    recipientName: string;
-    subject: string;
-    htmlContent: string;
+  recipientEmail: string;
+  recipientName: string;
+  subject: string;
+  htmlContent: string;
 }) {
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [recipientEmail],
-            subject: subject,
-            html: buildNewsletterHtml({ recipientName, htmlContent }),
-        });
-    } catch (err) {
-        console.error("[Email] sendNewsletterEmail failed:", err);
-    }
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [recipientEmail],
+      subject: subject,
+      html: buildNewsletterHtml({ recipientName, htmlContent }),
+    });
+  } catch (err) {
+    console.error("[Email] sendNewsletterEmail failed:", err);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -305,17 +401,17 @@ export async function sendNewsletterEmail({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function buildSchoolWelcomeHtml({
-    adminName,
-    schoolName,
-    subdomain,
-    loginUrl,
+  adminName,
+  schoolName,
+  subdomain,
+  loginUrl,
 }: {
-    adminName: string;
-    schoolName: string;
-    subdomain: string;
-    loginUrl: string;
+  adminName: string;
+  schoolName: string;
+  subdomain: string;
+  loginUrl: string;
 }) {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Portal</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -358,17 +454,17 @@ function buildSchoolWelcomeHtml({
 }
 
 function buildDirectorWelcomeHtml({
-    directorName,
-    institutionName,
-    subdomain,
-    loginUrl,
+  directorName,
+  institutionName,
+  subdomain,
+  loginUrl,
 }: {
-    directorName: string;
-    institutionName: string;
-    subdomain: string;
-    loginUrl: string;
+  directorName: string;
+  institutionName: string;
+  subdomain: string;
+  loginUrl: string;
 }): string {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Welcome to SchMgtPortal</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -417,26 +513,26 @@ function buildDirectorWelcomeHtml({
 }
 
 function buildTeacherWelcomeHtml({
-    teacherName,
-    schoolName,
-    loginUrl,
-    tempPassword,
-    setupLink,
+  teacherName,
+  schoolName,
+  loginUrl,
+  tempPassword,
+  setupLink,
 }: {
-    teacherName: string;
-    schoolName: string;
-    loginUrl: string;
-    tempPassword?: string;
-    setupLink?: string;
+  teacherName: string;
+  schoolName: string;
+  loginUrl: string;
+  tempPassword?: string;
+  setupLink?: string;
 }) {
-    const actionHref = setupLink || loginUrl;
-    const actionLabel = setupLink ? "Set Password & Activate &rarr;" : "Sign In Now &rarr;";
-    const credentialBlock = setupLink
-        ? `<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
+  const actionHref = setupLink || loginUrl;
+  const actionLabel = setupLink ? "Set Password & Activate &rarr;" : "Sign In Now &rarr;";
+  const credentialBlock = setupLink
+    ? `<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
             <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 10px;">One-Time Account Activation</p>
             <p style="color:#475569;font-size:14px;line-height:1.6;margin:0;">For your account security, we no longer send passwords over email. Click the button below within <strong>72 hours</strong> to set your personal password, then sign in at <a href="${loginUrl}" style="color:#6d28d9;font-weight:600;">${loginUrl}</a>.</p>
           </div>`
-        : `<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
+    : `<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:24px;margin:0 0 28px;">
             <p style="color:#6d28d9;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 16px;">Your Login Credentials</p>
             <table width="100%" cellpadding="0" cellspacing="0">
               <tr><td style="padding:8px 0;color:#94a3b8;font-size:13px;width:140px;">Temporary Password</td>
@@ -450,7 +546,7 @@ function buildTeacherWelcomeHtml({
             <p style="color:#92400e;font-size:13px;margin:0;font-weight:600;">You will be prompted to change this password after your first login.</p>
           </div>`;
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName}</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -481,13 +577,13 @@ function buildTeacherWelcomeHtml({
 }
 
 function buildPasswordResetHtml({
-    recipientName,
-    resetLink,
+  recipientName,
+  resetLink,
 }: {
-    recipientName: string;
-    resetLink: string;
+  recipientName: string;
+  resetLink: string;
 }) {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reset Your Password</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -526,21 +622,21 @@ function buildPasswordResetHtml({
 }
 
 function buildSchoolSuspensionHtml({
-    adminName,
-    schoolName,
-    campusName,
-    reason,
+  adminName,
+  schoolName,
+  campusName,
+  reason,
 }: {
-    adminName: string;
-    schoolName: string;
-    campusName?: string | null;
-    reason: string;
+  adminName: string;
+  schoolName: string;
+  campusName?: string | null;
+  reason: string;
 }) {
-    const safeAdminName = escapeHtml(adminName);
-    const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
-    const formattedReason = formatPlainTextAsHtml(reason);
+  const safeAdminName = escapeHtml(adminName);
+  const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
+  const formattedReason = formatPlainTextAsHtml(reason);
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Suspended</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -578,21 +674,21 @@ function buildSchoolSuspensionHtml({
 }
 
 function buildSchoolUnsuspendHtml({
-    adminName,
-    schoolName,
-    campusName,
-    loginUrl,
+  adminName,
+  schoolName,
+  campusName,
+  loginUrl,
 }: {
-    adminName: string;
-    schoolName: string;
-    campusName?: string | null;
-    loginUrl: string;
+  adminName: string;
+  schoolName: string;
+  campusName?: string | null;
+  loginUrl: string;
 }) {
-    const safeAdminName = escapeHtml(adminName);
-    const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
-    const safeLoginUrl = escapeHtml(loginUrl);
+  const safeAdminName = escapeHtml(adminName);
+  const safeSchoolName = escapeHtml(campusName ? `${schoolName} (${campusName})` : schoolName);
+  const safeLoginUrl = escapeHtml(loginUrl);
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Reactivated</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -626,13 +722,13 @@ function buildSchoolUnsuspendHtml({
 }
 
 function buildSchoolDeletionHtml({
-    adminName,
-    schoolName,
+  adminName,
+  schoolName,
 }: {
-    adminName: string;
-    schoolName: string;
+  adminName: string;
+  schoolName: string;
 }) {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Portal Deleted</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -661,13 +757,13 @@ function buildSchoolDeletionHtml({
 }
 
 function buildNewsletterHtml({
-    recipientName,
-    htmlContent,
+  recipientName,
+  htmlContent,
 }: {
-    recipientName: string;
-    htmlContent: string;
+  recipientName: string;
+  htmlContent: string;
 }) {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SchMgtPortal Update</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -698,19 +794,19 @@ function buildNewsletterHtml({
 }
 
 function buildProfileUpdateHtml({
-    userName,
-    emailChanged,
-    passwordChanged,
+  userName,
+  emailChanged,
+  passwordChanged,
 }: {
-    userName: string;
-    emailChanged: boolean;
-    passwordChanged: boolean;
+  userName: string;
+  emailChanged: boolean;
+  passwordChanged: boolean;
 }) {
-    const changes: string[] = [];
-    if (emailChanged) changes.push("Email Address");
-    if (passwordChanged) changes.push("Password");
-    
-    return `<!DOCTYPE html>
+  const changes: string[] = [];
+  if (emailChanged) changes.push("Email Address");
+  if (passwordChanged) changes.push("Password");
+
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Profile Updated</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -750,43 +846,43 @@ function buildProfileUpdateHtml({
 // Welcome email for a newly registered Parent
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendParentWelcomeEmail({
-    parentName,
-    parentEmail,
-    schoolName,
-    subdomain,
-    childrenNames,
+  parentName,
+  parentEmail,
+  schoolName,
+  subdomain,
+  childrenNames,
 }: {
-    parentName: string;
-    parentEmail: string;
-    schoolName: string;
-    subdomain: string;
-    childrenNames: string[];
+  parentName: string;
+  parentEmail: string;
+  schoolName: string;
+  subdomain: string;
+  childrenNames: string[];
 }) {
-    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [parentEmail],
-            subject: `ðŸ‘¨â€ðŸ‘©â€ðŸ‘§â€ðŸ‘¦ Welcome to ${schoolName} Parent Portal!`,
-            html: buildParentWelcomeHtml({ parentName, schoolName, loginUrl, childrenNames }),
-        });
-    } catch (err) {
-        console.error("[Email] sendParentWelcomeEmail failed:", err);
-    }
+  const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [parentEmail],
+      subject: `ðŸ‘¨â€ðŸ‘©â€ðŸ‘§â€ðŸ‘¦ Welcome to ${schoolName} Parent Portal!`,
+      html: buildParentWelcomeHtml({ parentName, schoolName, loginUrl, childrenNames }),
+    });
+  } catch (err) {
+    console.error("[Email] sendParentWelcomeEmail failed:", err);
+  }
 }
 
 function buildParentWelcomeHtml({
-    parentName,
-    schoolName,
-    loginUrl,
-    childrenNames,
+  parentName,
+  schoolName,
+  loginUrl,
+  childrenNames,
 }: {
-    parentName: string;
-    schoolName: string;
-    loginUrl: string;
-    childrenNames: string[];
+  parentName: string;
+  schoolName: string;
+  loginUrl: string;
+  childrenNames: string[];
 }) {
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Parent Portal</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
@@ -831,63 +927,63 @@ function buildParentWelcomeHtml({
 // Welcome email for a new Admin added by another admin
 // ─────────────────────────────────────────────────────────────────────────────
 export async function sendAdminWelcomeEmail({
-    adminName,
-    adminEmail,
-    schoolName,
-    subdomain,
-    onboarderName,
-    onboarderRole,
-    tempPassword,
-    setupLink,
+  adminName,
+  adminEmail,
+  schoolName,
+  subdomain,
+  onboarderName,
+  onboarderRole,
+  tempPassword,
+  setupLink,
 }: {
-    adminName: string;
-    adminEmail: string;
-    schoolName: string;
-    subdomain: string;
-    onboarderName: string;
-    onboarderRole: string;
-    tempPassword?: string;
-    setupLink?: string;
+  adminName: string;
+  adminEmail: string;
+  schoolName: string;
+  subdomain: string;
+  onboarderName: string;
+  onboarderRole: string;
+  tempPassword?: string;
+  setupLink?: string;
 }) {
-    const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
-    try {
-        await getResend()?.emails.send({
-            from: FROM,
-            to: [adminEmail],
-            subject: `Welcome to ${schoolName} Admin Portal`,
-            html: buildAdminWelcomeHtml({ adminName, schoolName, loginUrl, onboarderName, onboarderRole, tempPassword, setupLink }),
-        });
-    } catch (err) {
-        console.error("[Email] sendAdminWelcomeEmail failed:", err);
-    }
+  const loginUrl = `https://${subdomain}.${ROOT_DOMAIN}/login`;
+  try {
+    await getResend()?.emails.send({
+      from: FROM,
+      to: [adminEmail],
+      subject: `Welcome to ${schoolName} Admin Portal`,
+      html: buildAdminWelcomeHtml({ adminName, schoolName, loginUrl, onboarderName, onboarderRole, tempPassword, setupLink }),
+    });
+  } catch (err) {
+    console.error("[Email] sendAdminWelcomeEmail failed:", err);
+  }
 }
 
 function buildAdminWelcomeHtml({
-    adminName,
-    schoolName,
-    loginUrl,
-    onboarderName,
-    onboarderRole,
-    tempPassword,
-    setupLink,
+  adminName,
+  schoolName,
+  loginUrl,
+  onboarderName,
+  onboarderRole,
+  tempPassword,
+  setupLink,
 }: {
-    adminName: string;
-    schoolName: string;
-    loginUrl: string;
-    onboarderName: string;
-    onboarderRole: string;
-    tempPassword?: string;
-    setupLink?: string;
+  adminName: string;
+  schoolName: string;
+  loginUrl: string;
+  onboarderName: string;
+  onboarderRole: string;
+  tempPassword?: string;
+  setupLink?: string;
 }) {
-    const actionHref = setupLink || loginUrl;
-    const actionLabel = setupLink ? "Set Password & Access Admin Portal &rarr;" : "Access Admin Portal &rarr;";
-    const credentialBlock = setupLink
-        ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
+  const actionHref = setupLink || loginUrl;
+  const actionLabel = setupLink ? "Set Password & Access Admin Portal &rarr;" : "Access Admin Portal &rarr;";
+  const credentialBlock = setupLink
+    ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
             <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 10px;">One-Time Admin Activation</p>
             <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 8px;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color:#3b82f6;text-decoration:none;font-weight:600;">${loginUrl}</a></p>
             <p style="color:#475569;font-size:14px;line-height:1.6;margin:0;">For your security, passwords are never emailed or vaulted for administrators. Click below within <strong>72 hours</strong> to set your personal password.</p>
           </div>`
-        : `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
+    : `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:24px;margin:0 0 28px;">
             <p style="color:#1e3a8a;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 12px;">Your Portal Login Details</p>
             <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color:#3b82f6;text-decoration:none;font-weight:600;">${loginUrl}</a></p>
             <p style="color:#475569;font-size:14px;margin:0 0 8px;"><strong>Temporary Password:</strong> <code style="font-family:monospace;font-size:15px;font-weight:700;background:#e0f2fe;padding:2px 6px;border-radius:4px;color:#0369a1;">${tempPassword || "Use password reset link"}</code></p>
@@ -897,7 +993,7 @@ function buildAdminWelcomeHtml({
             <p style="color:#ea580c;font-size:13px;line-height:1.6;margin:0;font-weight:600;">For security purposes, you are required to change this temporary password immediately after your first login.</p>
           </div>`;
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Welcome to ${schoolName} Admin Portal</title></head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">

@@ -11,8 +11,10 @@ import {
     sendSchoolUnsuspendEmail,
     sendSchoolDeletionEmail,
     sendNewsletterEmail,
-    sendDirectorWelcomeEmail
+    sendDirectorWelcomeEmail,
+    sendBreachNotificationEmail,
 } from "@/lib/email";
+import { BreachNoticeInput, validateBreachNoticeInput } from "@/lib/breach-notice";
 
 async function checkSuperAdmin() {
     const session = await getCachedSession();
@@ -545,6 +547,168 @@ export async function resolveAllSystemAlerts() {
         return {
             success: false,
             error: error instanceof Error ? error.message : "Failed to resolve alerts.",
+        };
+    }
+}
+
+/**
+ * Control Room 72-Hour NDPA Breach Notification Dispatcher.
+ * Alerts affected School Directors & Campus Administrators promptly so Data Controllers
+ * can meet the statutory 72-hour Nigeria Data Protection Commission (NDPC) window.
+ */
+export async function dispatchBreachNoticeAction(input: BreachNoticeInput) {
+    try {
+        const actor = await checkSuperAdmin();
+
+        const validation = validateBreachNoticeInput(input);
+        if (!validation.ok) {
+            return { success: false as const, error: validation.error };
+        }
+
+        const { discoveredAtDate, ndpcDeadlineAt, affectedDataTypes } = validation;
+        const cleanTitle = input.title.trim();
+        const cleanSummary = input.summary.trim();
+        const cleanActions = input.recommendedActions.trim();
+
+        const targetSchools = await prisma.school.findMany({
+            where:
+                input.targetScope === "ALL_ACTIVE"
+                    ? { deletedAt: null }
+                    : { id: { in: input.selectedSchoolIds || [] }, deletedAt: null },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                campusName: true,
+                groupId: true,
+                group: { select: { email: true } },
+                users: {
+                    where: { role: "ADMIN" },
+                    select: { name: true, email: true },
+                },
+            },
+        });
+
+        if (targetSchools.length === 0) {
+            return {
+                success: false as const,
+                error: "No active or registered school records matched the selected scope.",
+            };
+        }
+
+        // Deduplicate by email while aggregating affected school names for each Controller contact
+        const controllerTargets = new Map<
+            string,
+            { email: string; name: string; schoolNames: Set<string> }
+        >();
+
+        for (const school of targetSchools) {
+            const label = school.campusName
+                ? `${school.name} (${school.campusName})`
+                : school.name;
+            const contacts = await collectSchoolNotificationRecipients(school);
+            for (const c of contacts) {
+                const key = c.email.toLowerCase();
+                const entry = controllerTargets.get(key) ?? {
+                    email: c.email,
+                    name: c.name,
+                    schoolNames: new Set<string>(),
+                };
+                entry.schoolNames.add(label);
+                controllerTargets.set(key, entry);
+            }
+        }
+
+        const recipientList = Array.from(controllerTargets.values());
+        if (recipientList.length === 0) {
+            return {
+                success: false as const,
+                error: "No verified Director, Admin, or institutional email addresses were found for those schools.",
+            };
+        }
+
+        const discoveredAtIso = discoveredAtDate.toISOString();
+        const ndpcDeadlineIso = ndpcDeadlineAt.toISOString();
+
+        const deliveries = await Promise.allSettled(
+            recipientList.map((target) =>
+                sendBreachNotificationEmail({
+                    recipientName: target.name,
+                    recipientEmail: target.email,
+                    schoolNames: Array.from(target.schoolNames),
+                    severity: input.severity,
+                    title: cleanTitle,
+                    summary: cleanSummary,
+                    affectedDataTypes,
+                    recommendedActions: cleanActions,
+                    discoveredAtIso,
+                    ndpcDeadlineIso,
+                })
+            )
+        );
+
+        let sentCount = 0;
+        let failedCount = 0;
+        for (const d of deliveries) {
+            if (d.status === "fulfilled" && d.value.ok) {
+                sentCount += 1;
+            } else {
+                failedCount += 1;
+            }
+        }
+
+        const notice = await (prisma as any).securityIncidentNotice.create({
+            data: {
+                severity: input.severity,
+                title: cleanTitle,
+                summary: cleanSummary,
+                affectedDataTypes,
+                recommendedActions: cleanActions,
+                targetScope: input.targetScope,
+                targetSchoolIds: targetSchools.map((s) => s.id),
+                recipientCount: sentCount,
+                failedCount,
+                discoveredAt: discoveredAtDate,
+                ndpcDeadlineAt,
+                sentByUserId: actor.userId || null,
+                sentByEmail: actor.email || null,
+            },
+        });
+
+        await recordAuditLog({
+            actorUserId: actor.userId || null,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            actorRole: "SUPERADMIN",
+            action: "BREACH_NOTIFICATION_SENT",
+            resourceType: "SECURITY_INCIDENT_NOTICE",
+            resourceId: notice.id,
+            metadata: {
+                severity: input.severity,
+                targetScope: input.targetScope,
+                schoolCount: targetSchools.length,
+                totalControllerContacts: recipientList.length,
+                sentCount,
+                failedCount,
+                ndpcDeadlineAt: ndpcDeadlineIso,
+            },
+        });
+
+        revalidateControlRoomPaths();
+        return {
+            success: true as const,
+            noticeId: notice.id as string,
+            totalTargets: recipientList.length,
+            sentCount,
+            failedCount,
+            schoolCount: targetSchools.length,
+            ndpcDeadlineAt: ndpcDeadlineIso,
+        };
+    } catch (error: any) {
+        console.error("[control-room] BREACH NOTICE ERROR:", error);
+        return {
+            success: false as const,
+            error: error?.message || "Failed to dispatch 72-hour breach notice.",
         };
     }
 }

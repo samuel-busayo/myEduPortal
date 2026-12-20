@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ControlRoomDashboard() {
     // Run aggregate SQL queries concurrently instead of loading every student/teacher row
-    const [dbSchools, roleGroups, totalStudents, totalTeachers, rawAlerts] = await Promise.all([
+    const [dbSchools, roleGroups, totalStudents, totalTeachers, rawAlerts, rawIncidentNotices] = await Promise.all([
         prisma.school.findMany({
             where: { deletedAt: null },
             orderBy: { createdAt: "desc" },
@@ -55,6 +55,12 @@ export default async function ControlRoomDashboard() {
                 take: 30,
             })
             .catch(() => [] as SystemAlertItem[]),
+        (prisma as any).securityIncidentNotice
+            .findMany({
+                orderBy: { createdAt: "desc" },
+                take: 8,
+            })
+            .catch(() => []),
     ]);
 
     const countsBySchool = new Map<string, { students: number; teachers: number }>();
@@ -129,5 +135,25 @@ export default async function ControlRoomDashboard() {
         createdAt: a.createdAt,
     }));
 
-    return <DashboardClient schools={schools} metrics={metrics} systemAlerts={systemAlerts} />;
+    const incidentNotices = (rawIncidentNotices || []).map((n: any) => ({
+        id: String(n.id),
+        severity: String(n.severity || "HIGH"),
+        title: String(n.title || ""),
+        targetScope: String(n.targetScope || "SELECTED_SCHOOLS"),
+        targetSchoolIds: Array.isArray(n.targetSchoolIds) ? n.targetSchoolIds : [],
+        recipientCount: Number(n.recipientCount || 0),
+        failedCount: Number(n.failedCount || 0),
+        discoveredAt: n.discoveredAt ? new Date(n.discoveredAt).toISOString() : new Date().toISOString(),
+        ndpcDeadlineAt: n.ndpcDeadlineAt ? new Date(n.ndpcDeadlineAt).toISOString() : new Date().toISOString(),
+        createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : new Date().toISOString(),
+    }));
+
+    return (
+        <DashboardClient
+            schools={schools}
+            metrics={metrics}
+            systemAlerts={systemAlerts}
+            incidentNotices={incidentNotices}
+        />
+    );
 }
