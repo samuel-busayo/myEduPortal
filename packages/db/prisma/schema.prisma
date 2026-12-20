@@ -9,20 +9,26 @@ datasource db {
 }
 
 model SchoolGroup {
-  id               String            @id @default(cuid())
-  name             String
-  subdomain        String            @unique
-  email            String?
-  logoUrl          String?
-  themePrimary     String?
-  themeSecondary   String?
-  maxCampuses      Int               @default(3)
-  status           SchoolStatus      @default(ACTIVE)
-  suspensionReason String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  campuses         School[]
-  directors        DirectorProfile[]
+  id                    String                 @id @default(cuid())
+  name                  String
+  subdomain             String                 @unique
+  email                 String?
+  logoUrl               String?
+  themePrimary          String?
+  themeSecondary        String?
+  maxCampuses           Int                    @default(3)
+  status                SchoolStatus           @default(ACTIVE)
+  suspensionReason      String?
+  deletedAt             DateTime?
+  requireAdmin2FA       Boolean                @default(false)
+  deletionRequestedAt   DateTime?
+  deletionScheduledFor  DateTime?
+  deletionReason        String?
+  deletionRequestedById String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  campuses              School[]
+  directors             DirectorProfile[]
   directorAnnouncements DirectorAnnouncement[]
 }
 
@@ -54,6 +60,11 @@ model School {
   suspensionReason        String?
   email                   String?
   suspensionCount         Int                      @default(0)
+  requireAdmin2FA         Boolean                  @default(false)
+  deletionRequestedAt     DateTime?
+  deletionScheduledFor    DateTime?
+  deletionReason          String?
+  deletionRequestedById   String?
   sessions                AcademicSession[]
   terms                   AcademicTerm[]
   classes                 Class[]
@@ -109,16 +120,20 @@ model School {
 }
 
 model User {
-  id                 String          @id @default(cuid())
-  name               String
-  email              String          @unique
-  hashedPassword     String
-  encryptedPassword  String?
-  role               Role            @default(STUDENT)
-  schoolId           String?
-  mustChangePassword Boolean         @default(false)
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  id                   String          @id @default(cuid())
+  name                 String
+  email                String          @unique
+  hashedPassword       String
+  encryptedPassword    String?
+  role                 Role            @default(STUDENT)
+  schoolId             String?
+  mustChangePassword   Boolean         @default(false)
+  totpSecretEncrypted  String?
+  totpEnabled          Boolean         @default(false)
+  totpVerifiedAt       DateTime?
+  totpBackupCodesHash  String[]        @default([])
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
   uploadedNotes      ENote[]
   createdExams       Exam[]
   studentProfile     StudentProfile?

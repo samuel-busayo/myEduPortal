@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { SettingsClient } from "./settings-client";
+import { GovernanceControlsCard } from "@/components/compliance/governance-controls-card";
 import { AlertCircle } from "lucide-react";
 
 export const metadata = {
@@ -43,7 +44,22 @@ export default async function DirectorSettingsPage() {
     }
 
     return (
-        <SettingsClient group={directorProfile.group} />
+        <div className="space-y-6 pb-10">
+            <SettingsClient group={directorProfile.group} />
+            <div className="px-6 md:px-8 max-w-5xl mx-auto">
+                <GovernanceControlsCard
+                    subdomain={directorProfile.group.subdomain}
+                    initialRequireAdmin2FA={Boolean((directorProfile.group as any).requireAdmin2FA)}
+                    initialDeletionScheduledFor={
+                        (directorProfile.group as any).deletionScheduledFor
+                            ? new Date((directorProfile.group as any).deletionScheduledFor).toISOString()
+                            : null
+                    }
+                    initialDeletionReason={(directorProfile.group as any).deletionReason ?? null}
+                    scopeLabel="Institution"
+                />
+            </div>
+        </div>
     );
 }
 

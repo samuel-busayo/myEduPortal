@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { ProfileForm } from "./profile-form";
+import { TwoFactorSettingsCard } from "@/components/auth/two-factor-settings-card";
 import { prisma } from "@/lib/db";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
 
@@ -309,8 +310,8 @@ export default async function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Right Column: Editable Form */}
-                <div className="lg:col-span-8">
+                {/* Right Column: Editable Form + 2FA Settings */}
+                <div className="lg:col-span-8 space-y-6">
                     <ProfileForm
                         initialData={{
                             name: sessionUser.name || "",
@@ -321,6 +322,11 @@ export default async function ProfilePage() {
                         isDemo={isDemo}
                         themePrimary={themePrimary}
                     />
+                    {!isDemo && ["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(roleKey) && (
+                        <div id="two-factor" className="scroll-mt-6">
+                            <TwoFactorSettingsCard />
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

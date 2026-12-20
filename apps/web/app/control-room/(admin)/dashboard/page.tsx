@@ -23,12 +23,18 @@ export default async function ControlRoomDashboard() {
                 status: true,
                 suspensionReason: true,
                 suspensionCount: true,
+                deletionRequestedAt: true,
+                deletionScheduledFor: true,
+                deletionReason: true,
                 group: {
                     select: {
                         id: true,
                         name: true,
                         subdomain: true,
                         maxCampuses: true,
+                        deletionRequestedAt: true,
+                        deletionScheduledFor: true,
+                        deletionReason: true,
                     },
                 },
             },
@@ -85,6 +91,9 @@ export default async function ControlRoomDashboard() {
             status: s.status,
             suspensionReason: s.suspensionReason || null,
             suspensionCount: s.suspensionCount || 0,
+            deletionRequestedAt: s.deletionRequestedAt || s.group?.deletionRequestedAt || null,
+            deletionScheduledFor: s.deletionScheduledFor || s.group?.deletionScheduledFor || null,
+            deletionReason: s.deletionReason || s.group?.deletionReason || null,
             studentsCount: counts.students,
             teachersCount: counts.teachers,
         };

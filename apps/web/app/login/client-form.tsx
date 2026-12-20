@@ -30,6 +30,9 @@ export function LoginClientForm({
     const [selectedCampusId, setSelectedCampusId] = useState<string>(fixedCampusId || "");
     const [identifier, setIdentifier] = useState<string>("");
     const [rememberMe, setRememberMe] = useState<boolean>(true);
+    const [requires2FA, setRequires2FA] = useState<boolean>(false);
+    const [totpCode, setTotpCode] = useState<string>("");
+    const [infoMsg, setInfoMsg] = useState<string | null>(null);
     const router = useRouter();
 
     const hasMultipleCampuses = campuses && campuses.length > 1;
@@ -67,6 +70,7 @@ export function LoginClientForm({
         const email = ((formData.get("email") as string) || identifier).trim();
         const password = formData.get("password") as string;
         const campusId = (formData.get("campusId") as string) || selectedCampusId || fixedCampusId || "";
+        const twoFactorCode = ((formData.get("totpCode") as string) || totpCode || "").trim();
 
         try {
             const res = await signIn("credentials", {
@@ -76,11 +80,21 @@ export function LoginClientForm({
                 subdomain,
                 campusId,
                 controlRoomOnly: isControlRoom ? "true" : "",
+                totpCode: twoFactorCode,
             });
 
             if (res?.error) {
-                // If it's a specific friendly error like pending approval or select campus, show it
-                if (res.error.includes("pending approval") || res.error.includes("select your campus")) {
+                if (res.error.includes("TWO_FACTOR_REQUIRED")) {
+                    setRequires2FA(true);
+                    setError(null);
+                    setInfoMsg(
+                        "Two-factor authentication is enabled. Enter your 6-digit authenticator or recovery code."
+                    );
+                } else if (
+                    res.error.includes("pending approval") ||
+                    res.error.includes("select your campus") ||
+                    res.error.includes("authenticator or backup")
+                ) {
                     setError(res.error);
                 } else {
                     setError(
@@ -139,6 +153,11 @@ export function LoginClientForm({
 
     return (
         <form onSubmit={handleSubmit} className="mt-2.5 sm:mt-3 space-y-3">
+            {infoMsg && (
+                <div className="p-2 sm:p-2.5 text-[11px] sm:text-[12px] font-semibold bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200">
+                    {infoMsg}
+                </div>
+            )}
             {error && (
                 <div className="p-2 sm:p-2.5 text-[11px] sm:text-[12px] font-semibold bg-rose-50 text-rose-600 rounded-xl border border-rose-100 flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse shrink-0" />
@@ -230,6 +249,27 @@ export function LoginClientForm({
                         <Link href="/forgot-password" className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors">Forgot Password?</Link>
                     </div>
                 </div>
+                {requires2FA && (
+                    <div className="space-y-1 animate-in fade-in duration-300">
+                        <Label
+                            htmlFor="totpCode"
+                            className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary"
+                        >
+                            Authenticator / Backup Code
+                        </Label>
+                        <Input
+                            id="totpCode"
+                            name="totpCode"
+                            value={totpCode}
+                            onChange={(e) => setTotpCode(e.target.value)}
+                            placeholder="123456 or A1B2C-D3E4F"
+                            autoFocus
+                            required
+                            disabled={isLoading}
+                            className="h-9 sm:h-10 bg-slate-50 border-primary/40 rounded-xl focus:bg-white font-mono font-bold tracking-widest text-sm"
+                        />
+                    </div>
+                )}
             </div>
             <Button type="submit" disabled={isLoading} className="w-full h-9 sm:h-10 flex items-center justify-center text-[11px] sm:text-[12px] font-bold uppercase tracking-widest bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign In"}

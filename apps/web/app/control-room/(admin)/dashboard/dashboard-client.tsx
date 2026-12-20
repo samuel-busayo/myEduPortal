@@ -80,6 +80,9 @@ type SchoolData = {
     status: string;
     suspensionReason?: string | null;
     suspensionCount?: number;
+    deletionRequestedAt?: Date | string | null;
+    deletionScheduledFor?: Date | string | null;
+    deletionReason?: string | null;
     studentsCount: number;
     teachersCount: number;
 };
@@ -367,6 +370,26 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
             toast.success(`Export started for ${school.name}. Check your downloads.`);
         } catch {
             toast.error("Failed to start export.");
+        } finally {
+            setTimeout(() => setExportingId(null), 3000);
+        }
+    };
+
+    const handleExportGroup = async (school: SchoolData) => {
+        if (!school.groupId) return;
+        const key = `group-${school.groupId}`;
+        setExportingId(key);
+        try {
+            const url = `/api/control-room/export-group/${school.groupId}`;
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${school.groupSubdomain || school.subdomain}-network-export.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            toast.success(`Full network archive started for ${school.groupName || school.name}.`);
+        } catch {
+            toast.error("Failed to start network export.");
         } finally {
             setTimeout(() => setExportingId(null), 3000);
         }
@@ -755,6 +778,17 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
                                                         Deleted
                                                     </span>
                                                 )}
+                                                {school.deletionScheduledFor && (
+                                                    <div className="mt-1">
+                                                        <span
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-300"
+                                                            title={school.deletionReason || "Tenant requested 14-day offboarding purge"}
+                                                        >
+                                                            <AlertTriangle className="h-3 w-3" />
+                                                            Purge {new Date(school.deletionScheduledFor).toLocaleDateString()}
+                                                        </span>
+                                                    </div>
+                                                )}
                                             </TableCell>
 
                                             <TableCell className="text-right py-3.5">
@@ -841,6 +875,21 @@ export function DashboardClient({ schools, metrics, systemAlerts }: DashboardCli
                                                                 )}
                                                                 {exportingId === school.id ? "Preparing Export..." : "Export Backup (.zip)"}
                                                             </DropdownMenuItem>
+
+                                                            {school.groupId && (
+                                                                <DropdownMenuItem
+                                                                    className="text-[13px] py-2 px-2.5 rounded-lg cursor-pointer text-indigo-700 focus:bg-indigo-50"
+                                                                    onClick={() => handleExportGroup(school)}
+                                                                    disabled={exportingId === `group-${school.groupId}`}
+                                                                >
+                                                                    {exportingId === `group-${school.groupId}` ? (
+                                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                                    ) : (
+                                                                        <FileDown className="mr-2 h-4 w-4" />
+                                                                    )}
+                                                                    {exportingId === `group-${school.groupId}` ? "Preparing Network ZIP..." : "Export Full Network (.zip)"}
+                                                                </DropdownMenuItem>
+                                                            )}
 
                                                             <DropdownMenuSeparator className="bg-slate-100" />
 

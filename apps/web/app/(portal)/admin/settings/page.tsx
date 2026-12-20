@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Building2, ShieldCheck, Lock } from "lucide-react";
 import { SettingsForm } from "./settings-form";
+import { GovernanceControlsCard } from "@/components/compliance/governance-controls-card";
+import { requireServerAdminScope } from "@/lib/admin-server-auth";
 
 export default async function SettingsPage() {
     const session = await getServerSession(authOptions);
@@ -20,6 +22,16 @@ export default async function SettingsPage() {
         include: { group: true }
     });
     if (!school) return <div className="p-10 font-bold text-rose-500">Critical Error: School record missing.</div>;
+
+    let isFullAdmin = String(user.role || "").toUpperCase() === "SUPERADMIN";
+    if (!isFullAdmin) {
+        try {
+            await requireServerAdminScope(["FULL_ADMIN"]);
+            isFullAdmin = true;
+        } catch {
+            isFullAdmin = false;
+        }
+    }
 
     // ── Multi-Campus Unauthorized Modal View ────────────────────────────────
     // Multi-campus institution settings are restricted to School Directors
@@ -118,6 +130,25 @@ export default async function SettingsPage() {
                         </div>
                     </CardContent>
                 </Card>
+
+                {isFullAdmin ? (
+                    <GovernanceControlsCard
+                        subdomain={school.subdomain || school.id}
+                        initialRequireAdmin2FA={Boolean((school as any).requireAdmin2FA)}
+                        initialDeletionScheduledFor={
+                            (school as any).deletionScheduledFor
+                                ? new Date((school as any).deletionScheduledFor).toISOString()
+                                : null
+                        }
+                        initialDeletionReason={(school as any).deletionReason ?? null}
+                        scopeLabel="School"
+                        campusId={school.id}
+                    />
+                ) : (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-xs font-medium text-amber-900">
+                        Institutional security policies, data portability archives, and offboarding purge requests are restricted to a <strong>Full Administrator</strong>.
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -33,13 +33,26 @@ export default async function PortalLayout({
         user.id
             ? (prisma as any).user.findUnique({
                 where: { id: user.id },
-                select: { mustChangePassword: true },
+                select: {
+                    mustChangePassword: true,
+                    totpEnabled: true,
+                    school: {
+                        select: {
+                            requireAdmin2FA: true,
+                            group: { select: { requireAdmin2FA: true } },
+                        },
+                    },
+                },
             })
             : Promise.resolve(null),
     ]);
 
     const { schoolName, schoolLogoUrl, isSuspended, suspensionReason, themePrimary, themeSecondary } = branding;
     const mustChangePassword = Boolean(dbUser?.mustChangePassword) && userRole !== "student";
+    const mustSetup2FA =
+        userRole === "admin" &&
+        !dbUser?.totpEnabled &&
+        Boolean(dbUser?.school?.requireAdmin2FA || dbUser?.school?.group?.requireAdmin2FA);
 
     // Helper to inject native hex -> HSL override string natively.
     const getThemeStyles = () => {
@@ -146,6 +159,23 @@ export default async function PortalLayout({
                         </div>
                         <Button asChild size="sm" variant="secondary" className="h-8 rounded-lg font-black text-[10px] uppercase tracking-widest bg-white text-amber-700 hover:bg-slate-50 shadow-sm transition-all active:scale-95 self-start sm:self-auto shrink-0">
                             <Link href="/profile">Change Now</Link>
+                        </Button>
+                    </div>
+                )}
+
+                {mustSetup2FA && (
+                    <div className="bg-amber-50 border-b border-amber-200 text-amber-950 px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-in slide-in-from-top duration-500">
+                        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                            <div className="bg-amber-200/70 text-amber-800 p-1.5 rounded-lg shrink-0 mt-0.5 sm:mt-0">
+                                <ShieldAlert className="h-4 w-4" />
+                            </div>
+                            <div className="text-xs sm:text-sm min-w-0">
+                                <span className="font-black uppercase tracking-tight mr-1.5">2FA Enrollment Required:</span>
+                                <span className="font-medium text-amber-900">Your institution mandates Two-Factor Authentication for all administrator accounts.</span>
+                            </div>
+                        </div>
+                        <Button asChild size="sm" className="h-8 rounded-lg font-black text-[10px] uppercase tracking-widest bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition-all active:scale-95 self-start sm:self-auto shrink-0">
+                            <Link href="/profile#two-factor">Enroll 2FA Now</Link>
                         </Button>
                     </div>
                 )}

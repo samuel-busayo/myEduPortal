@@ -8,6 +8,8 @@ import {
     hydrateStudentsPassportPhotos,
     resolveProtectedMediaUrl,
 } from "@/lib/private-asset-urls";
+import { wasSubdomainPurged } from "@/lib/tenant-purge";
+import { decryptTotpSecret, matchAndConsumeBackupCode, verifyTotpCode } from "@/lib/totp";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -93,6 +95,7 @@ export async function POST(req: Request) {
             pin,
             campusId,
             loginMode,
+            totpCode,
         } = body || {};
 
         const cleanSubdomain = cleanSubdomainInput(subdomain);
@@ -118,6 +121,8 @@ export async function POST(req: Request) {
                     subdomain: true,
                     name: true,
                     status: true,
+                    deletedAt: true,
+                    requireAdmin2FA: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -129,6 +134,7 @@ export async function POST(req: Request) {
                             subdomain: true,
                             name: true,
                             campusName: true,
+                            requireAdmin2FA: true,
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
@@ -137,13 +143,15 @@ export async function POST(req: Request) {
                 },
             }),
             prisma.school.findFirst({
-                where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" }, deletedAt: null },
+                where: { subdomain: { equals: cleanSubdomain, mode: "insensitive" } },
                 select: {
                     id: true,
                     subdomain: true,
                     name: true,
                     campusName: true,
                     status: true,
+                    deletedAt: true,
+                    requireAdmin2FA: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -153,6 +161,8 @@ export async function POST(req: Request) {
                             subdomain: true,
                             name: true,
                             status: true,
+                            deletedAt: true,
+                            requireAdmin2FA: true,
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
@@ -166,6 +176,15 @@ export async function POST(req: Request) {
         let user: any = null;
 
         if (group) {
+            if (group.deletedAt !== null) {
+                return portalJson(
+                    {
+                        code: "TENANT_PURGED",
+                        error: "This school portal network has been permanently deleted.",
+                    },
+                    { status: 410 }
+                );
+            }
             if (group.status !== "ACTIVE") {
                 return portalJson(
                     { error: "This school portal network is currently suspended." },
@@ -269,7 +288,25 @@ export async function POST(req: Request) {
         } else {
             targetSchool = schoolDirect;
             if (!targetSchool) {
+                if (await wasSubdomainPurged(cleanSubdomain)) {
+                    return portalJson(
+                        {
+                            code: "TENANT_PURGED",
+                            error: "This school portal has been permanently deleted.",
+                        },
+                        { status: 410 }
+                    );
+                }
                 return portalJson({ error: "School not found." }, { status: 404 });
+            }
+            if (targetSchool.deletedAt !== null || targetSchool.group?.deletedAt !== null && targetSchool.group?.deletedAt !== undefined) {
+                return portalJson(
+                    {
+                        code: "TENANT_PURGED",
+                        error: "This school portal has been permanently deleted.",
+                    },
+                    { status: 410 }
+                );
             }
             if (targetSchool.status !== "ACTIVE" || (targetSchool.group && targetSchool.group.status !== "ACTIVE")) {
                 return portalJson(
@@ -379,6 +416,59 @@ export async function POST(req: Request) {
             );
         }
 
+        // Enforce RFC 6238 TOTP 2FA when enabled on ADMIN / DIRECTOR
+        const totpRow = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: {
+                totpEnabled: true,
+                totpSecretEncrypted: true,
+                totpBackupCodesHash: true,
+            },
+        });
+        if (totpRow?.totpEnabled && totpRow.totpSecretEncrypted) {
+            const cleanTotp = String(totpCode || "").trim();
+            if (!cleanTotp) {
+                return portalJson(
+                    {
+                        code: "TWO_FACTOR_REQUIRED",
+                        error: "Two-factor authentication is enabled. Enter your 6-digit authenticator or backup code.",
+                    },
+                    { status: 401 }
+                );
+            }
+            const secret = decryptTotpSecret(totpRow.totpSecretEncrypted);
+            const totpValid = secret ? verifyTotpCode(secret, cleanTotp) : false;
+            const backupCheck = totpValid
+                ? { matched: false, remainingHashes: totpRow.totpBackupCodesHash }
+                : matchAndConsumeBackupCode(cleanTotp, totpRow.totpBackupCodesHash || []);
+
+            if (!totpValid && !backupCheck.matched) {
+                await recordAuditLog({
+                    schoolId: targetSchool?.id ?? user.schoolId ?? null,
+                    groupId: group?.id ?? user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+                    actorUserId: user.id,
+                    actorName: user.name,
+                    actorEmail: user.email,
+                    actorRole: roleUpper,
+                    action: "AUTH_LOGIN_FAILED",
+                    resourceType: "AUTH_SESSION",
+                    resourceId: user.id,
+                    ...extractRequestMeta(req),
+                    metadata: { channel: "UNIPORT", subdomain: cleanSubdomain, reason: "INVALID_2FA_CODE" },
+                });
+                return portalJson(
+                    { error: "Invalid authenticator or backup recovery code." },
+                    { status: 401 }
+                );
+            }
+            if (backupCheck.matched) {
+                await prisma.user.update({
+                    where: { id: user.id },
+                    data: { totpBackupCodesHash: backupCheck.remainingHashes },
+                });
+            }
+        }
+
         if (roleUpper === "DIRECTOR") {
             const directorGroup =
                 group ||
@@ -472,6 +562,7 @@ export async function POST(req: Request) {
                     themePrimary: directorGroup?.themePrimary || null,
                     themeSecondary: directorGroup?.themeSecondary || null,
                     mustChangePassword: Boolean(user.mustChangePassword),
+                    mustSetup2FA: false,
                     campuses: mappedCampuses,
                 },
             });
@@ -603,6 +694,14 @@ export async function POST(req: Request) {
                 themePrimary,
                 themeSecondary,
                 mustChangePassword: Boolean(user.mustChangePassword),
+                mustSetup2FA:
+                    roleUpper === "ADMIN" &&
+                    !totpRow?.totpEnabled &&
+                    Boolean(
+                        targetSchool?.requireAdmin2FA ||
+                            group?.requireAdmin2FA ||
+                            targetSchool?.group?.requireAdmin2FA
+                    ),
                 adminProfileId: user.adminProfile?.id || null,
                 adminPermissionScope:
                     roleUpper === "ADMIN"

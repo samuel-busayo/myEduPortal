@@ -24,10 +24,12 @@ import {
     setStudentEcosystem,
     syncStudentToCbtVault,
     updateActivePortalSession,
+    wipeLocalWorkspaceOnTenantPurge,
     type PortalSessionState,
     type SavedPortalAccount,
     type SchoolConfig,
 } from "./lib/auth";
+import { subscribeTenantPurged } from "./lib/portalApi";
 import { cbtDb, isExamWindowClosed } from "./lib/db";
 import { formatExamScheduleDate, isExamNotStarted } from "./lib/cbtUtils";
 import {
@@ -68,6 +70,28 @@ export default function App() {
         questions: any[];
     } | null>(null);
     const [antiCheatActive, setAntiCheatActive] = useState(false);
+    const [purgeNotice, setPurgeNotice] = useState<string | null>(null);
+
+    // Wipe local offline SQLite & session vaults immediately if backend reports TENANT_PURGED
+    useEffect(() => {
+        return subscribeTenantPurged((msg) => {
+            void (async () => {
+                setActiveExamData(null);
+                setAntiCheatActive(false);
+                await wipeLocalWorkspaceOnTenantPurge();
+                setSession(null);
+                setSchool(null);
+                setSavedAccounts([]);
+                resetDefaultSchoolThemeCssVars();
+                applyRoleEcosystemOrientation(null, "PORTAL");
+                setPurgeNotice(
+                    msg ||
+                        "This school portal was permanently deleted. Local offline data has been wiped."
+                );
+                setScreen("welcome");
+            })();
+        });
+    }, []);
 
     // Boot hydration from local SQLite vault
     useEffect(() => {
@@ -387,6 +411,18 @@ export default function App() {
 
     return (
         <>
+            {purgeNotice && (
+                <div className="bg-rose-600 text-white px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3 z-50 relative">
+                    <span>{purgeNotice}</span>
+                    <button
+                        type="button"
+                        onClick={() => setPurgeNotice(null)}
+                        className="underline font-bold shrink-0"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            )}
             {screen === "welcome" && (
                 <WelcomeGateway
                     savedAccounts={savedAccounts}

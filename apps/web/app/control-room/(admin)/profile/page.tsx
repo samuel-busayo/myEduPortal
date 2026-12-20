@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { ProfileForm } from "@/app/(portal)/profile/profile-form";
+import { TwoFactorSettingsCard } from "@/components/auth/two-factor-settings-card";
 import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +102,7 @@ export default async function ControlRoomProfilePage() {
                     </div>
                 </div>
 
-                <div className="lg:col-span-8">
+                <div className="lg:col-span-8 space-y-6">
                     <ProfileForm
                         initialData={{
                             name: displayName,
@@ -111,6 +112,9 @@ export default async function ControlRoomProfilePage() {
                         isDemo={false}
                         themePrimary="#0f172a"
                     />
+                    <div id="two-factor" className="scroll-mt-6">
+                        <TwoFactorSettingsCard />
+                    </div>
                 </div>
             </div>
         </div>

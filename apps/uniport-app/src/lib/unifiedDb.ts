@@ -962,6 +962,36 @@ class UnifiedDatabase {
         );
         localStorage.setItem(FALLBACK_MUTATIONS_KEY, JSON.stringify(list));
     }
+
+    /**
+     * Completely erases local SQLite tables and fallback web storage on tenant purge (NDPA offboarding).
+     */
+    async wipeAllLocalData(): Promise<void> {
+        await this.init();
+        memoryBlobStore.clear();
+        if (this.db) {
+            for (const table of [
+                "offline_snapshots",
+                "offline_entities",
+                "offline_blobs",
+                "offline_sync_cursors",
+                "offline_mutations",
+                "app_kv",
+            ]) {
+                await this.db.execute(`DELETE FROM ${table}`).catch(() => {});
+            }
+        }
+        try {
+            const keys: string[] = [];
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith("uniport_")) keys.push(k);
+            }
+            keys.forEach((k) => localStorage.removeItem(k));
+        } catch {
+            // Ignore web storage restrictions
+        }
+    }
 }
 
 export const unifiedDb = new UnifiedDatabase();

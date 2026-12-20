@@ -8,11 +8,18 @@ import {
     requestPortalPasswordReset,
     savePortalSession,
     setStudentEcosystem,
+    wipeLocalWorkspaceOnTenantPurge,
     type PortalSessionState,
 } from "../auth";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../config";
 import { uniportSyncEngine } from "../offlineSync";
-import { portalFetch } from "../portalApi";
+import { portalFetch, subscribeTenantPurged } from "../portalApi";
+import {
+    commitVaultSnapshot,
+    getScopedUiDraft,
+    readVaultEntrySync,
+    setScopedUiDraft,
+} from "../portalQueryStore";
 import {
     clearPortalCacheForScope,
     readPortalCache,
@@ -348,6 +355,50 @@ describe("SchMgt UniPort Core Ecosystem", () => {
         const resetRes = await requestPortalPasswordReset("admin@itgen.edu.ng", "itgen");
         expect(resetRes.success).toBe(true);
         expect(captured.some((c) => c.url === ENDPOINTS.FORGOT_PASSWORD())).toBe(true);
+    });
+
+    it("emits TENANT_PURGED on HTTP 410 and wipes local UniPort storage and RAM vault", async () => {
+        await commitVaultSnapshot("stu-1", "dashboard", { score: 95 });
+        setScopedUiDraft("stu-1", "draft_note", { text: "unsaved" });
+        localStorage.setItem("uniport_session_v1", JSON.stringify({ token: "tok" }));
+        localStorage.setItem("uniport_offline_queue", "[]");
+        localStorage.setItem("unrelated_setting", "keep-me");
+
+        expect(readVaultEntrySync("stu-1", "dashboard")?.data).toEqual({ score: 95 });
+        expect(getScopedUiDraft("stu-1", "draft_note")).toEqual({ text: "unsaved" });
+
+        let purgedNotice = "";
+        const unsub = subscribeTenantPurged((msg) => {
+            purgedNotice = msg;
+        });
+
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () =>
+                new Response(
+                    JSON.stringify({
+                        code: "TENANT_PURGED",
+                        error: "School workspace permanently purged.",
+                    }),
+                    { status: 410 }
+                )
+            )
+        );
+
+        await expect(
+            portalFetch("/api/portal/student/bootstrap", { token: "tok-stu" })
+        ).rejects.toThrow(/purged/i);
+
+        unsub();
+        expect(purgedNotice).toContain("purged");
+
+        await wipeLocalWorkspaceOnTenantPurge();
+
+        expect(readVaultEntrySync("stu-1", "dashboard")).toBeNull();
+        expect(getScopedUiDraft("stu-1", "draft_note")).toBeUndefined();
+        expect(localStorage.getItem("uniport_session_v1")).toBeNull();
+        expect(localStorage.getItem("uniport_offline_queue")).toBeNull();
+        expect(localStorage.getItem("unrelated_setting")).toBe("keep-me");
     });
 });
 

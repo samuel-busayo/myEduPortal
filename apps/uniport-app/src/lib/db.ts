@@ -296,7 +296,7 @@ class CBTDatabase {
         cbtMaxScore = scoreRows[0].cbtMax;
         practicalMaxScore = scoreRows[0].practicalMax;
       }
-    } catch {}
+    } catch { }
 
     await db.execute(
       "INSERT INTO submissions (id, examId, studentId, status, submissionMethod, answers_json, startedAt, assessmentType, examTitle, subjectName, maxScore, cbtMaxScore, practicalMaxScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1014,7 +1014,7 @@ class CBTDatabase {
   async getExamDetails(examId: string, studentId?: string) {
     const db = await this.getDb();
     const exam = await db.select("SELECT * FROM exams WHERE id = ?", [examId]);
-    
+
     let lastActiveIndex = 0;
     let timeLeftSeconds = null;
     let hasTransitionedToPractical = false;
@@ -1057,9 +1057,9 @@ class CBTDatabase {
           const parsed = JSON.parse(q.options_json);
           options = Array.isArray(parsed)
             ? parsed
-                .filter(Boolean)
-                .filter((o: any) => o && o.id)
-                .sort((a: any, b: any) => String(a.label ?? "").localeCompare(String(b.label ?? "")))
+              .filter(Boolean)
+              .filter((o: any) => o && o.id)
+              .sort((a: any, b: any) => String(a.label ?? "").localeCompare(String(b.label ?? "")))
             : [];
         } catch {
           options = [];
@@ -1131,6 +1131,26 @@ class CBTDatabase {
     );
     await db.execute("DELETE FROM exams WHERE studentId = ?", [studentId]);
     console.log(`[CBT] Sign-out: cleared active session and exam cache for student ${studentId} (submissions preserved)`);
+  }
+
+  async clearAllData(): Promise<void> {
+    if (typeof window === "undefined") return;
+    try {
+      const db = await this.getDb();
+      for (const table of [
+        "answers",
+        "exam_sessions",
+        "submissions",
+        "options",
+        "questions",
+        "exams",
+        "notifications",
+      ]) {
+        await db.execute(`DELETE FROM ${table}`).catch(() => { });
+      }
+    } catch {
+      // Non-Tauri web dev environment skips SQLite
+    }
   }
 
   /**

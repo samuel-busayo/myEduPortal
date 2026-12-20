@@ -5,6 +5,7 @@ import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { extractRequestMeta, recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { resolveTenant } from "@/lib/tenant";
+import { decryptTotpSecret, matchAndConsumeBackupCode, verifyTotpCode } from "@/lib/totp";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -16,6 +17,7 @@ export const authOptions: NextAuthOptions = {
         subdomain: { label: "Subdomain", type: "text" },
         campusId: { label: "Campus ID", type: "text" },
         controlRoomOnly: { label: "Control Room", type: "text" },
+        totpCode: { label: "2FA Code", type: "text" },
       },
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
@@ -327,6 +329,91 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Your administrator account is pending approval by the School Director.");
         }
 
+        // Verify tenant deletion state & RFC 6238 TOTP 2FA consistently across all login paths
+        const secState = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: {
+            totpEnabled: true,
+            totpSecretEncrypted: true,
+            totpBackupCodesHash: true,
+            school: {
+              select: {
+                deletedAt: true,
+                requireAdmin2FA: true,
+                group: { select: { deletedAt: true, requireAdmin2FA: true } },
+              },
+            },
+            directorProfile: {
+              select: { group: { select: { deletedAt: true, requireAdmin2FA: true } } },
+            },
+          },
+        });
+
+        if (
+          secState?.school?.deletedAt ||
+          secState?.school?.group?.deletedAt ||
+          secState?.directorProfile?.group?.deletedAt
+        ) {
+          throw new Error("This school portal is no longer active.");
+        }
+
+        if (secState?.totpEnabled && secState.totpSecretEncrypted) {
+          const submittedCode = String((credentials as any).totpCode || "").trim();
+          if (!submittedCode) {
+            throw new Error("TWO_FACTOR_REQUIRED");
+          }
+          const secret = decryptTotpSecret(secState.totpSecretEncrypted);
+          const totpOk = secret ? verifyTotpCode(secret, submittedCode) : false;
+          const backupResult = totpOk
+            ? { matched: false, remainingHashes: secState.totpBackupCodesHash }
+            : matchAndConsumeBackupCode(submittedCode, secState.totpBackupCodesHash || []);
+
+          if (!totpOk && !backupResult.matched) {
+            await recordAuditLog({
+              schoolId: user.schoolId ?? null,
+              groupId: user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+              actorUserId: user.id,
+              actorName: user.name,
+              actorEmail: user.email,
+              actorRole: user.role,
+              action: "AUTH_LOGIN_FAILED",
+              resourceType: "AUTH_SESSION",
+              resourceId: user.id,
+              ...reqMeta,
+              metadata: { subdomain, reason: "INVALID_2FA_CODE" },
+            });
+            throw new Error("Invalid authenticator or backup recovery code.");
+          }
+
+          if (backupResult.matched) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { totpBackupCodesHash: backupResult.remainingHashes },
+            });
+          }
+
+          await recordAuditLog({
+            schoolId: user.schoolId ?? null,
+            groupId: user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: "AUTH_2FA_VERIFIED",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...reqMeta,
+            metadata: { usedBackupCode: backupResult.matched, subdomain },
+          });
+        }
+
+        const mustSetup2FA =
+          user.role === "ADMIN" &&
+          !secState?.totpEnabled &&
+          Boolean(
+            secState?.school?.requireAdmin2FA || secState?.school?.group?.requireAdmin2FA
+          );
+
         // Resolve groupId & admin RBAC scopes for token
         const userGroupId = user.directorProfile?.groupId ?? user.school?.groupId ?? null;
         const adminPermissions =
@@ -367,6 +454,7 @@ export const authOptions: NextAuthOptions = {
           groupId: userGroupId,
           adminPermissionScope,
           adminPermissions,
+          mustSetup2FA,
         };
       },
     }),
@@ -380,6 +468,7 @@ export const authOptions: NextAuthOptions = {
         token.groupId = (user as any).groupId ?? null;
         token.adminPermissionScope = (user as any).adminPermissionScope ?? null;
         token.adminPermissions = (user as any).adminPermissions ?? [];
+        token.mustSetup2FA = Boolean((user as any).mustSetup2FA);
       }
       return token;
     },
@@ -391,6 +480,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).groupId = token.groupId ?? null;
         (session.user as any).adminPermissionScope = token.adminPermissionScope ?? null;
         (session.user as any).adminPermissions = token.adminPermissions ?? [];
+        (session.user as any).mustSetup2FA = Boolean(token.mustSetup2FA);
       }
       return session;
     },

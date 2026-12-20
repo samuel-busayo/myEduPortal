@@ -465,7 +465,8 @@ export async function bulkEnrollStudents(studentsData: any[]) {
                 const firstInitial = row.firstName.charAt(0).toLowerCase();
                 const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
                 const defaultPassword = `${firstInitial}.${lastNameClean}`;
-                const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
+                const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+                const encryptedPassword = encryptPassword(defaultPassword);
 
                 // Generate Portal Email (id@school.edu.ng)
                 const emailPrefix = admissionNumber.toLowerCase().replace(/\//g, '');
@@ -867,7 +868,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                 const firstInitial = row.firstName.charAt(0).toLowerCase();
                 const lastNameClean = row.lastName.toLowerCase().replace(/\s+/g, '');
                 const defaultPassword = `${firstInitial}.${lastNameClean}`;
-                const hashedPassword = await bcrypt.hash(defaultPassword, 10); const encryptedPassword = encryptPassword(defaultPassword);
+                const hashedPassword = await bcrypt.hash(defaultPassword, 12);
 
                 await db.$transaction(async (tx: any) => {
                     const newUser = await tx.user.create({
@@ -875,7 +876,7 @@ export async function bulkHireTeachers(teachersData: any[]) {
                             name,
                             email,
                             hashedPassword,
-                            encryptedPassword,
+                            encryptedPassword: null,
                             role: "TEACHER",
                             schoolId,
                             mustChangePassword: true

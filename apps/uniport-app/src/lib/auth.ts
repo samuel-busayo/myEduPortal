@@ -1,6 +1,7 @@
 import { ENDPOINTS, resolvePortalAssetUrl } from "./config";
 import { cbtDb } from "./db";
 import { portalFetch, runtimeFetch } from "./portalApi";
+import { clearAllVaultMemory } from "./portalQueryStore";
 import { isTauriRuntime, type StudentEcosystem } from "./runtimePlatform";
 import { DEFAULT_SCHOOL_PRIMARY, DEFAULT_SCHOOL_SECONDARY } from "./themeColors";
 import { unifiedDb } from "./unifiedDb";
@@ -353,6 +354,26 @@ export async function logoutPortalSession(): Promise<void> {
     }
 }
 
+export async function wipeLocalWorkspaceOnTenantPurge(): Promise<void> {
+    clearAllVaultMemory();
+    await unifiedDb.wipeAllLocalData().catch(() => {});
+    if (isTauriRuntime()) {
+        await cbtDb.clearAllData().catch(() => {});
+    }
+    try {
+        for (const k of [
+            ACTIVE_SESSION_KEY,
+            SAVED_ACCOUNTS_KEY,
+            SCHOOL_CONFIG_KEY,
+            REMEMBER_CREDS_PREFIX,
+        ]) {
+            localStorage.removeItem(k);
+        }
+    } catch {
+        // Ignore storage errors
+    }
+}
+
 export async function listSavedPortalAccounts(): Promise<SavedPortalAccount[]> {
     try {
         const raw = await unifiedDb.getKv(SAVED_ACCOUNTS_KEY);
@@ -425,6 +446,7 @@ export async function loginUnifiedPortal(params: {
     password: string;
     campusId?: string;
     rememberMe?: boolean;
+    totpCode?: string;
 }): Promise<PortalSessionState> {
     const cleanSubdomain = normalizeSubdomainInput(params.subdomain);
     const res = await portalFetch<any>(ENDPOINTS.PORTAL_AUTH(), {
@@ -434,6 +456,7 @@ export async function loginUnifiedPortal(params: {
             identifier: params.identifier.trim(),
             password: params.password,
             campusId: params.campusId || undefined,
+            totpCode: params.totpCode?.trim() || undefined,
         }),
     });
 

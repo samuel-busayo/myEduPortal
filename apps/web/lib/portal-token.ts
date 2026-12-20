@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
 import { portalJson } from "@/lib/portal-cors";
+import { wasSchoolIdPurged } from "@/lib/tenant-purge";
 
 export type PortalUserRole =
     | "DIRECTOR"
@@ -169,7 +170,7 @@ export async function authenticatePortalApiRequest(
     requestedSchoolId?: string
 ): Promise<
     | { ok: true; context: VerifiedPortalApiContext }
-    | { ok: false; status: number; error: string }
+    | { ok: false; status: number; error: string; code?: string }
 > {
     const rawToken =
         req.headers.get("authorization") || req.headers.get("x-portal-token");
@@ -206,7 +207,7 @@ export async function authenticatePortalApiRequest(
                     status: true,
                     deletedAt: true,
                     groupId: true,
-                    group: { select: { id: true, subdomain: true, status: true } },
+                    group: { select: { id: true, subdomain: true, status: true, deletedAt: true } },
                 },
             },
             adminProfile: {
@@ -221,7 +222,7 @@ export async function authenticatePortalApiRequest(
                 select: {
                     id: true,
                     groupId: true,
-                    group: { select: { id: true, subdomain: true, status: true } },
+                    group: { select: { id: true, subdomain: true, status: true, deletedAt: true } },
                 },
             },
             teacherProfile: {
@@ -254,6 +255,23 @@ export async function authenticatePortalApiRequest(
     });
 
     if (!user) {
+        if (claims?.schoolId) {
+            const existingSchool = await prisma.school.findUnique({
+                where: { id: claims.schoolId },
+                select: { deletedAt: true },
+            });
+            if (
+                existingSchool?.deletedAt !== null && existingSchool?.deletedAt !== undefined ||
+                (await wasSchoolIdPurged(claims.schoolId))
+            ) {
+                return {
+                    ok: false,
+                    status: 410,
+                    code: "TENANT_PURGED",
+                    error: "This school portal has been permanently removed. Local offline data will be wiped.",
+                };
+            }
+        }
         return { ok: false, status: 403, error: "Account not found or unavailable." };
     }
 
@@ -283,6 +301,14 @@ export async function authenticatePortalApiRequest(
 
     if (roleUpper === "DIRECTOR") {
         const groupId = user.directorProfile?.groupId || null;
+        if (user.directorProfile?.group?.deletedAt !== null && user.directorProfile?.group?.deletedAt !== undefined) {
+            return {
+                ok: false,
+                status: 410,
+                code: "TENANT_PURGED",
+                error: "This institution portal has been permanently removed. Local offline data will be wiped.",
+            };
+        }
         if (!groupId || user.directorProfile?.group?.status !== "ACTIVE") {
             return {
                 ok: false,
@@ -362,8 +388,19 @@ export async function authenticatePortalApiRequest(
 
     // All campus-scoped roles: ADMIN, TEACHER, STUDENT, PARENT
     if (
+        user.school?.deletedAt !== null && user.school?.deletedAt !== undefined ||
+        (user.school?.group?.deletedAt !== null && user.school?.group?.deletedAt !== undefined)
+    ) {
+        return {
+            ok: false,
+            status: 410,
+            code: "TENANT_PURGED",
+            error: "This school portal has been permanently removed. Local offline data will be wiped.",
+        };
+    }
+
+    if (
         !user.school ||
-        user.school.deletedAt !== null ||
         user.school.status !== "ACTIVE" ||
         (user.school.group && user.school.group.status !== "ACTIVE")
     ) {
@@ -436,9 +473,9 @@ export async function authenticatePortalApiRequest(
                 adminPermissions:
                     roleUpper === "ADMIN"
                         ? normalizeAdminPermissions(
-                              user.adminProfile?.permissions,
-                              user.adminProfile?.permissionScope
-                          )
+                            user.adminProfile?.permissions,
+                            user.adminProfile?.permissionScope
+                        )
                         : [],
                 hasClassTeacherRole: Boolean(
                     user.teacherProfile?.classTeacherRoles &&
@@ -467,7 +504,10 @@ export async function requireCampusPortalAuth(
     if (!auth.ok) {
         return {
             ok: false,
-            response: portalJson({ error: auth.error }, { status: auth.status }),
+            response: portalJson(
+                { error: auth.error, ...(auth.code ? { code: auth.code } : {}) },
+                { status: auth.status }
+            ),
         };
     }
     const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;

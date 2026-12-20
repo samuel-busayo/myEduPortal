@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
+import { wasSubdomainPurged } from "@/lib/tenant-purge";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -34,6 +35,7 @@ export async function GET(
                     subdomain: true,
                     name: true,
                     status: true,
+                    deletedAt: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -53,13 +55,14 @@ export async function GET(
                 },
             }),
             prisma.school.findFirst({
-                where: { subdomain: { equals: cleanSub, mode: "insensitive" }, deletedAt: null },
+                where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
                 select: {
                     id: true,
                     subdomain: true,
                     name: true,
                     campusName: true,
                     status: true,
+                    deletedAt: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -69,6 +72,7 @@ export async function GET(
                             name: true,
                             subdomain: true,
                             status: true,
+                            deletedAt: true,
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
@@ -79,6 +83,15 @@ export async function GET(
         ]);
 
         if (group) {
+            if (group.deletedAt !== null) {
+                return portalJson(
+                    {
+                        code: "TENANT_PURGED",
+                        error: "This school portal has been permanently removed. Local offline data will be wiped.",
+                    },
+                    { status: 410 }
+                );
+            }
             if (group.status !== "ACTIVE") {
                 return portalJson(
                     { error: "This institution portal is currently suspended." },
@@ -108,9 +121,28 @@ export async function GET(
         }
 
         if (!school) {
+            if (await wasSubdomainPurged(cleanSub)) {
+                return portalJson(
+                    {
+                        code: "TENANT_PURGED",
+                        error: "This school portal has been permanently removed. Local offline data will be wiped.",
+                    },
+                    { status: 410 }
+                );
+            }
             return portalJson(
                 { error: "School not found. Please verify your School Subdomain / Code." },
                 { status: 404 }
+            );
+        }
+
+        if (school.deletedAt !== null || school.group?.deletedAt !== null && school.group?.deletedAt !== undefined) {
+            return portalJson(
+                {
+                    code: "TENANT_PURGED",
+                    error: "This school portal has been permanently removed. Local offline data will be wiped.",
+                },
+                { status: 410 }
             );
         }
 

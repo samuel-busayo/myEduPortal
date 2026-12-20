@@ -222,6 +222,12 @@ export function clearVaultMemoryForScope(scopePrefix: string): void {
     }
 }
 
+export function clearAllVaultMemory(): void {
+    ramSnapshots.clear();
+    tempIdMap.clear();
+    scopedDraftState.clear();
+}
+
 export function setScopedUiDraft<T>(scope: string, key: string, value: T): void {
     scopedDraftState.set(buildVaultSnapshotKey(scope, key), value);
 }

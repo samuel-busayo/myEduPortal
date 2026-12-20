@@ -64,6 +64,7 @@ export function AuditLogViewer({
     const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const [exporting, setExporting] = useState(false);
+    const [exportingZip, setExportingZip] = useState(false);
 
     const [campuses, setCampuses] = useState<Array<{ id: string; label: string }>>([]);
     const [availableActions, setAvailableActions] = useState<string[]>([]);
@@ -151,6 +152,33 @@ export function AuditLogViewer({
         }
     };
 
+    const handleExportFullArchive = async () => {
+        setExportingZip(true);
+        try {
+            const res = await fetch("/api/portal/compliance/export-archive");
+            if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                throw new Error(errJson?.error || "Portability archive export failed");
+            }
+            const blob = await res.blob();
+            const disposition = res.headers.get("Content-Disposition") || "";
+            const match = /filename="?([^";]+)"?/i.exec(disposition);
+            const filename = match?.[1] || `ndpa-portability-archive-${new Date().toISOString().slice(0, 10)}.zip`;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast.success("Full institutional portability archive (.zip) downloaded.");
+            void fetchLogs(page);
+        } catch (err: any) {
+            toast.error(err?.message || "Could not export portability archive.");
+        } finally {
+            setExportingZip(false);
+        }
+    };
+
     return (
         <div className="space-y-6 pb-12">
             <PortalHeroHeader
@@ -180,6 +208,20 @@ export function AuditLogViewer({
                         >
                             <RefreshCw className={cn("w-3.5 h-3.5 mr-1.5", loading && "animate-spin")} />
                             Refresh
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleExportFullArchive}
+                            disabled={exportingZip}
+                            className="h-10 rounded-xl font-bold text-xs"
+                        >
+                            {exportingZip ? (
+                                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                            ) : (
+                                <Download className="w-3.5 h-3.5 mr-1.5" />
+                            )}
+                            Export Archive (.zip)
                         </Button>
                         <Button
                             type="button"

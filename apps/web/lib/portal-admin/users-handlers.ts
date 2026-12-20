@@ -1069,7 +1069,7 @@ export async function handleUsersAdminAction(
                             name: `${firstName} ${lastName}`,
                             email,
                             hashedPassword,
-                            encryptedPassword: encryptPassword(pwd),
+                            encryptedPassword: null,
                             role: "TEACHER",
                             schoolId,
                             mustChangePassword: true,
@@ -1090,12 +1090,15 @@ export async function handleUsersAdminAction(
                 createdCount += 1;
                 credentials.push({ name: `${firstName} ${lastName}`, email, password: pwd });
                 if (school) {
+                    const setupLink = await createOneTimePasswordSetupLink(email).catch(
+                        () => undefined
+                    );
                     void sendTeacherWelcomeEmail({
                         teacherName: `${firstName} ${lastName}`,
                         teacherEmail: email,
                         schoolName: school.name,
                         subdomain: school.subdomain,
-                        tempPassword: pwd,
+                        ...(setupLink ? { setupLink } : { tempPassword: pwd }),
                     }).catch(() => { });
                 }
             }
@@ -1125,7 +1128,7 @@ export async function handleUsersAdminAction(
                 where: { id: tp.userId },
                 data: {
                     hashedPassword: await bcrypt.hash(nextPwd, 12),
-                    encryptedPassword: encryptPassword(nextPwd),
+                    encryptedPassword: null,
                     mustChangePassword: true,
                 },
             });

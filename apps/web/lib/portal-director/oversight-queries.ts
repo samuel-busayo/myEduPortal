@@ -79,13 +79,6 @@ export async function resolveStaffPassword(
             try {
                 const matches = await bcrypt.compare(candidate, user.hashedPassword);
                 if (matches) {
-                    const enc = encryptPassword(candidate);
-                    db.user
-                        .update({
-                            where: { id: user.id },
-                            data: { encryptedPassword: enc } as any,
-                        })
-                        .catch(() => { });
                     return { password: candidate, isLegacyPassword: false };
                 }
             } catch {
@@ -365,13 +358,12 @@ export async function updateDirectorStaffPassword(data: {
     const isAdminOrExec = ["ADMIN", "DIRECTOR", "SUPERADMIN"].includes(
         String(targetUser.role || "").toUpperCase()
     );
-    const encryptedPassword = isAdminOrExec ? null : encryptPassword(rawPassword);
 
     await (db.user as any).update({
         where: { id: targetUser.id },
         data: {
             hashedPassword,
-            encryptedPassword,
+            encryptedPassword: null,
             mustChangePassword: isAdminOrExec ? true : Boolean(data.requireChangeOnLogin),
         },
     });

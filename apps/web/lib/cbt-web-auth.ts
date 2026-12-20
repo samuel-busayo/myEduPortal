@@ -82,15 +82,15 @@ export interface ResolvedWebCbtSchool {
 export async function resolveWebCbtSchoolMetadata(cleanSub: string): Promise<
     | { ok: false; status: number; error: string }
     | {
-          ok: true;
-          schoolConfig: WebCbtSchoolConfig;
-          group: ResolvedWebCbtGroup | null;
-          directSchool: ResolvedWebCbtSchool | null;
-      }
+        ok: true;
+        schoolConfig: WebCbtSchoolConfig;
+        group: ResolvedWebCbtGroup | null;
+        directSchool: ResolvedWebCbtSchool | null;
+    }
 > {
     const [group, directSchool] = await Promise.all([
         prisma.schoolGroup.findFirst({
-            where: { subdomain: { equals: cleanSub, mode: "insensitive" } },
+            where: { subdomain: { equals: cleanSub, mode: "insensitive" }, deletedAt: null },
             select: {
                 id: true,
                 subdomain: true,
@@ -129,6 +129,7 @@ export async function resolveWebCbtSchoolMetadata(cleanSub: string): Promise<
                         name: true,
                         subdomain: true,
                         status: true,
+                        deletedAt: true,
                         logoUrl: true,
                         themePrimary: true,
                     },
@@ -170,7 +171,8 @@ export async function resolveWebCbtSchoolMetadata(cleanSub: string): Promise<
 
     if (
         directSchool.status !== "ACTIVE" ||
-        (directSchool.group && directSchool.group.status !== "ACTIVE")
+        (directSchool.group &&
+            (directSchool.group.status !== "ACTIVE" || directSchool.group.deletedAt))
     ) {
         return { ok: false, status: 403, error: "This school portal is currently suspended." };
     }
@@ -261,25 +263,25 @@ export async function loadWebCbtStudentContextByUserId(userId: string): Promise<
 
     const schoolConfig: WebCbtSchoolConfig = isMultiCampus && group
         ? {
-              subdomain: group.subdomain,
-              name: group.name,
-              logoUrl: profile.school.logoUrl ?? group.logoUrl ?? undefined,
-              themePrimary: profile.school.themePrimary ?? group.themePrimary ?? undefined,
-              isMultiCampus: true,
-              campuses: group.campuses.map((c) => ({
-                  id: c.id,
-                  name: c.name,
-                  campusName: c.campusName || c.name,
-              })),
-              campusId: profile.school.id,
-          }
+            subdomain: group.subdomain,
+            name: group.name,
+            logoUrl: profile.school.logoUrl ?? group.logoUrl ?? undefined,
+            themePrimary: profile.school.themePrimary ?? group.themePrimary ?? undefined,
+            isMultiCampus: true,
+            campuses: group.campuses.map((c) => ({
+                id: c.id,
+                name: c.name,
+                campusName: c.campusName || c.name,
+            })),
+            campusId: profile.school.id,
+        }
         : {
-              subdomain: profile.school.subdomain,
-              name: profile.school.name,
-              logoUrl: profile.school.logoUrl ?? group?.logoUrl ?? undefined,
-              themePrimary: profile.school.themePrimary ?? group?.themePrimary ?? undefined,
-              isMultiCampus: false,
-          };
+            subdomain: profile.school.subdomain,
+            name: profile.school.name,
+            logoUrl: profile.school.logoUrl ?? group?.logoUrl ?? undefined,
+            themePrimary: profile.school.themePrimary ?? group?.themePrimary ?? undefined,
+            isMultiCampus: false,
+        };
 
     const excludedSubjectIds = new Set(profile.subjectExclusions.map((e) => e.subjectId));
 
@@ -289,12 +291,12 @@ export async function loadWebCbtStudentContextByUserId(userId: string): Promise<
 export async function authenticateWebCbtStudent(req: Request): Promise<
     | { ok: false; status: number; error: string }
     | {
-          ok: true;
-          userId: string;
-          student: WebCbtStudent;
-          schoolConfig: WebCbtSchoolConfig;
-          excludedSubjectIds: Set<string>;
-      }
+        ok: true;
+        userId: string;
+        student: WebCbtStudent;
+        schoolConfig: WebCbtSchoolConfig;
+        excludedSubjectIds: Set<string>;
+    }
 > {
     const auth = await authenticatePortalApiRequest(req, ["STUDENT"]);
     if (!auth.ok) {

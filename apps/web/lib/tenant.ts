@@ -110,10 +110,10 @@ export async function resolveTenant(subdomain: string): Promise<TenantResolution
 
   // 1. Check if this is a SchoolGroup root subdomain
   const group = await (prisma as any).schoolGroup.findFirst({
-    where: { subdomain: { equals: clean, mode: "insensitive" } },
+    where: { subdomain: { equals: clean, mode: "insensitive" }, deletedAt: null },
     include: {
       campuses: {
-        where: { status: "ACTIVE" },
+        where: { status: "ACTIVE", deletedAt: null },
         select: {
           id: true,
           name: true,
@@ -147,7 +147,7 @@ export async function resolveTenant(subdomain: string): Promise<TenantResolution
 
   // 2. Check if this is a School subdomain
   const school = await (prisma as any).school.findFirst({
-    where: { subdomain: { equals: clean, mode: "insensitive" } },
+    where: { subdomain: { equals: clean, mode: "insensitive" }, deletedAt: null },
     include: {
       group: true,
     },
@@ -155,6 +155,7 @@ export async function resolveTenant(subdomain: string): Promise<TenantResolution
 
   if (school) {
     if (school.groupId && school.group) {
+      if (school.group.deletedAt) return null;
       return {
         type: "CAMPUS_DIRECT",
         school,
@@ -175,7 +176,7 @@ const TENANT_NOT_FOUND = "__TENANT_NOT_FOUND__";
 const fetchTenantCachedInner = unstable_cache(
   async (clean: string): Promise<Exclude<TenantResolution, null>> => {
     const group = await (prisma as any).schoolGroup.findFirst({
-      where: { subdomain: { equals: clean, mode: "insensitive" } },
+      where: { subdomain: { equals: clean, mode: "insensitive" }, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -188,7 +189,7 @@ const fetchTenantCachedInner = unstable_cache(
         suspensionReason: true,
         maxCampuses: true,
         campuses: {
-          where: { status: "ACTIVE" },
+          where: { status: "ACTIVE", deletedAt: null },
           select: {
             id: true,
             name: true,
@@ -221,7 +222,7 @@ const fetchTenantCachedInner = unstable_cache(
     }
 
     const school = await (prisma as any).school.findFirst({
-      where: { subdomain: { equals: clean, mode: "insensitive" } },
+      where: { subdomain: { equals: clean, mode: "insensitive" }, deletedAt: null },
       select: {
         id: true,
         name: true,
@@ -244,6 +245,7 @@ const fetchTenantCachedInner = unstable_cache(
             themeSecondary: true,
             status: true,
             suspensionReason: true,
+            deletedAt: true,
           },
         },
       },
@@ -251,6 +253,9 @@ const fetchTenantCachedInner = unstable_cache(
 
     if (school) {
       if (school.groupId && school.group) {
+        if (school.group.deletedAt) {
+          throw new Error(TENANT_NOT_FOUND);
+        }
         return {
           type: "CAMPUS_DIRECT",
           school,

@@ -63,6 +63,8 @@ export function Login({
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [showForgotModal, setShowForgotModal] = useState(false);
+    const [requires2FA, setRequires2FA] = useState(false);
+    const [totpCode, setTotpCode] = useState("");
 
     useEffect(() => {
         const selectedCampus = school.campuses?.find((c) => c.id === campusId);
@@ -97,10 +99,20 @@ export function Login({
                 password,
                 campusId: hasMultiCampus ? campusId || undefined : undefined,
                 rememberMe,
+                totpCode: requires2FA ? totpCode : undefined,
             });
             onSuccess(session);
         } catch (err: any) {
-            setError(err?.message || "Invalid login credentials");
+            if (err?.code === "TWO_FACTOR_REQUIRED" || err?.data?.code === "TWO_FACTOR_REQUIRED") {
+                setRequires2FA(true);
+                setError(null);
+                setNotice(
+                    err?.message ||
+                        "Two-factor authentication is enabled. Enter your 6-digit authenticator or backup code."
+                );
+            } else {
+                setError(err?.message || "Invalid login credentials");
+            }
         } finally {
             setLoading(false);
         }
@@ -127,6 +139,21 @@ export function Login({
             } catch (err: any) {
                 if (acc.lastSession && !navigator.onLine) {
                     onSuccess(acc.lastSession);
+                    return;
+                }
+                if (err?.code === "TWO_FACTOR_REQUIRED" || err?.data?.code === "TWO_FACTOR_REQUIRED") {
+                    setIdentifier(acc.identifier);
+                    setPassword(acc.rememberedPassword);
+                    if (acc.role === "DIRECTOR" && hasMultiCampus) {
+                        setCampusId("");
+                    } else if (savedCampusId) {
+                        setCampusId(savedCampusId);
+                    }
+                    setRequires2FA(true);
+                    setUseNewAccountForm(true);
+                    setNotice(
+                        "Enter the 6-digit authenticator or backup code to sign in to this account."
+                    );
                     return;
                 }
                 setError(
@@ -359,6 +386,23 @@ export function Login({
                                         Forgot Password?
                                     </button>
                                 </div>
+
+                                {requires2FA && (
+                                    <label className="space-y-1.5 block">
+                                        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-primary dark:text-sky-300 block">
+                                            Authenticator / Backup Code
+                                        </span>
+                                        <input
+                                            required
+                                            value={totpCode}
+                                            onChange={(e) => setTotpCode(e.target.value)}
+                                            placeholder="123456 or A1B2C-D3E4F"
+                                            autoFocus
+                                            disabled={loading}
+                                            className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-primary/40 dark:border-sky-500/50 text-sm font-mono font-bold tracking-widest text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:outline-none"
+                                        />
+                                    </label>
+                                )}
 
                                 {notice && (
                                     <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-200">

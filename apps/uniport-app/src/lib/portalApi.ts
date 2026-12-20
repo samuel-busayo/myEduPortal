@@ -8,6 +8,26 @@ import {
 import { unifiedDb } from "./unifiedDb";
 
 const inflightGets = new Map<string, Promise<any>>();
+const tenantPurgedListeners = new Set<(message: string) => void>();
+
+export function subscribeTenantPurged(
+    listener: (message: string) => void
+): () => void {
+    tenantPurgedListeners.add(listener);
+    return () => {
+        tenantPurgedListeners.delete(listener);
+    };
+}
+
+export function emitTenantPurged(message: string): void {
+    tenantPurgedListeners.forEach((cb) => {
+        try {
+            cb(message);
+        } catch {
+            // Isolate listener error
+        }
+    });
+}
 
 type FetchFn = typeof globalThis.fetch;
 let cachedTauriFetch: FetchFn | null = null;
@@ -131,8 +151,12 @@ export async function portalFetch<T = any>(
         if (!res.ok) {
             const errMsg =
                 data?.error || data?.message || `Request failed (HTTP ${res.status})`;
+            if (res.status === 410 || data?.code === "TENANT_PURGED") {
+                emitTenantPurged(errMsg);
+            }
             const err: any = new Error(errMsg);
             err.status = res.status;
+            err.code = data?.code;
             err.data = data;
             throw err;
         }
@@ -142,9 +166,11 @@ export async function portalFetch<T = any>(
 
     if (dedupKey) {
         inflightGets.set(dedupKey, promise);
-        promise.finally(() => {
-            inflightGets.delete(dedupKey);
-        });
+        promise
+            .finally(() => {
+                inflightGets.delete(dedupKey);
+            })
+            .catch(() => { });
     }
 
     return promise;
@@ -168,8 +194,11 @@ export async function portalFetchBlob(
         try {
             const j = await res.json();
             if (j?.error) errText = j.error;
+            if (res.status === 410 || j?.code === "TENANT_PURGED") {
+                emitTenantPurged(errText);
+            }
         } catch {
-            // Keep HTTP status
+            if (res.status === 410) emitTenantPurged(errText);
         }
         throw new Error(errText);
     }
@@ -244,7 +273,7 @@ export async function portalFetchWithVault<T>(
                 })
                 .catch(() => {
                     // Keep working offline transparently
-                    void touchVaultSnapshotSynced(scope, key, Date.now()).catch(() => {});
+                    void touchVaultSnapshotSynced(scope, key, Date.now()).catch(() => { });
                 });
         }
         return {

@@ -3,6 +3,7 @@
 import { recordAuditLog } from "@/lib/audit-log";
 import { prisma } from "@/lib/db";
 import { getCachedSession } from "@/lib/server-session";
+import { purgeTenantWithStorage } from "@/lib/tenant-purge";
 import { revalidatePath, updateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 import {
@@ -271,60 +272,25 @@ export async function purgeSchool(schoolId: string) {
     try {
         const actor = await checkSuperAdmin();
 
-        // Safety: confirm the school actually exists before attempting delete
-        const school = await prisma.school.findUnique({
-            where: { id: schoolId },
-            select: { id: true, name: true, subdomain: true },
+        const res = await purgeTenantWithStorage({
+            schoolId,
+            actor,
         });
 
-        if (!school) {
-            return { success: false, error: "School not found." };
+        if (!res.ok) {
+            return { success: false, error: res.error };
         }
 
-        // Single delete — Postgres ON DELETE CASCADE propagates to all child rows:
-        //   Users > StudentProfiles, TeacherProfiles
-        //   Classes > ClassArms, Subjects, Exams > Questions > Options
-        //   ExamSubmissions > ExamAnswers
-        //   AcademicSessions > AcademicTerms > Scores
-        //   ENote, GradingSystem, ReportSettings, etc.
-
-        // Get admin users before we delete them
-        const adminUsers = await prisma.user.findMany({
-            where: { schoolId, role: "ADMIN" }
-        });
-
-        await prisma.school.delete({ where: { id: schoolId } });
-
-        await recordAuditLog({
-            schoolId: null,
-            actorUserId: actor.userId || null,
-            actorName: actor.name,
-            actorEmail: actor.email,
-            actorRole: "SUPERADMIN",
-            action: "SCHOOL_PURGE_HARD_DELETE",
-            resourceType: "SCHOOL",
-            resourceId: schoolId,
-            metadata: {
-                purgedSchoolName: school.name,
-                subdomain: school.subdomain,
-            },
-        });
-        const { updateTag } = await import("next/cache");
-        updateTag("tenant-branding");
-
-        console.log(`[control-room] PURGE: School "${school.name}" (${school.subdomain}) permanently deleted.`);
-
-        // Notify admins of permanent deletion
-        for (const admin of adminUsers) {
-            await sendSchoolDeletionEmail({
-                adminName: admin.name || "Administrator",
-                adminEmail: admin.email,
-                schoolName: school.name,
-            });
-        }
+        console.log(
+            `[control-room] PURGE: School "${res.schoolName}" (${res.subdomain}) permanently deleted (${res.storageStats.deletedSupabaseFiles} Supabase, ${res.storageStats.deletedBlobFiles} Blob, ${res.storageStats.deletedStoredAssets} StoredAsset).`
+        );
 
         revalidateControlRoomPaths();
-        return { success: true, schoolName: school.name };
+        return {
+            success: true,
+            schoolName: res.schoolName,
+            storageStats: res.storageStats,
+        };
     } catch (error: any) {
         console.error("[control-room] PURGE ERROR:", error);
         return { success: false, error: error.message };

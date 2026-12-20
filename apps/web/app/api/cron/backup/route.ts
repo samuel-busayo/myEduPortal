@@ -1,50 +1,144 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { gzipSync } from "zlib";
+import { encryptBackupPayload } from "@/lib/backup-crypto";
 import { prisma } from "@/lib/db";
-// import { getDatabaseSnapshot } from "@repo/db/lib/backup-utils";
+import { supabase } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
+
+const BACKUP_BUCKET = "platform-backups";
+const RETENTION_DAYS = 30;
+
+async function ensurePrivateBackupBucket() {
+    const { data: existing } = await supabase.storage.getBucket(BACKUP_BUCKET);
+    if (!existing) {
+        await supabase.storage.createBucket(BACKUP_BUCKET, {
+            public: false,
+            fileSizeLimit: 50 * 1024 * 1024,
+        });
+    } else if (existing.public) {
+        await supabase.storage.updateBucket(BACKUP_BUCKET, { public: false });
+    }
+}
+
+async function pruneExpiredBackups(): Promise<number> {
+    const cutoffMs = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    const { data: files } = await supabase.storage.from(BACKUP_BUCKET).list("daily", {
+        limit: 200,
+    });
+    if (!files || files.length === 0) return 0;
+
+    const expiredPaths = files
+        .filter((f: any) => {
+            if (!f.name || f.name === ".emptyFolderPlaceholder") return false;
+            const ts = f.created_at ? new Date(f.created_at).getTime() : 0;
+            return ts > 0 && ts < cutoffMs;
+        })
+        .map((f: any) => `daily/${f.name}`);
+
+    if (expiredPaths.length === 0) return 0;
+    await supabase.storage.from(BACKUP_BUCKET).remove(expiredPaths);
+    return expiredPaths.length;
+}
 
 /**
- * Vercel Cron Job: Daily Database Backup
- * This route is triggered automatically by Vercel once a day.
- * It serializes the database and saves it to Vercel Blob Storage.
+ * Vercel Cron Job: Encrypted Daily Platform Metadata & Integrity Snapshot
+ * Stores gzip + AES-256-GCM ciphertext strictly in a private Supabase bucket with 30-day rolling expiration.
  */
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  
-  // Security: Verify the CRON_SECRET is present and matches
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
+    const authHeader = req.headers.get("authorization");
+    const expectedSecret = process.env.CRON_SECRET?.trim();
+    if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+        return new NextResponse("Unauthorized", { status: 401 });
+    }
 
-  try {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const filename = `backups/backup-${timestamp}.json`;
+    try {
+        const now = new Date();
+        const timestamp = now.toISOString().replace(/[:.]/g, "-");
+        const storagePath = `daily/snapshot-${timestamp}.enc`;
 
-    console.log(`[Cron] Starting backup: ${filename}`);
+        const [schools, groups, totals] = await Promise.all([
+            prisma.school.findMany({
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    status: true,
+                    groupId: true,
+                    deletedAt: true,
+                    deletionScheduledFor: true,
+                    createdAt: true,
+                },
+            }),
+            prisma.schoolGroup.findMany({
+                select: {
+                    id: true,
+                    name: true,
+                    subdomain: true,
+                    status: true,
+                    maxCampuses: true,
+                    deletedAt: true,
+                    createdAt: true,
+                },
+            }),
+            Promise.all([
+                prisma.user.count(),
+                prisma.studentProfile.count(),
+                prisma.teacherProfile.count(),
+                prisma.examSubmission.count(),
+                prisma.score.count(),
+                prisma.auditLog.count(),
+            ]),
+        ]);
 
-    // 1. Get database snapshot
-    // const data = await getDatabaseSnapshot(prisma);
-    // const jsonString = JSON.stringify(data, null, 2);
-    const jsonString = JSON.stringify({ note: "Backup system temporarily disabled pending module resolution fix." }, null, 2);
+        const snapshotPayload = {
+            format: "SchMgtPortal Encrypted Snapshot v2",
+            generatedAt: now.toISOString(),
+            retentionDays: RETENTION_DAYS,
+            counts: {
+                schools: schools.length,
+                schoolGroups: groups.length,
+                users: totals[0],
+                students: totals[1],
+                teachers: totals[2],
+                examSubmissions: totals[3],
+                scores: totals[4],
+                auditLogs: totals[5],
+            },
+            schoolGroups: groups,
+            schools,
+        };
 
-    // 2. Upload to Vercel Blob
-    const { url } = await put(filename, jsonString, {
-      access: "public", // You can change this to "private" if your project supports it
-      contentType: "application/json",
-    });
+        const compressed = gzipSync(Buffer.from(JSON.stringify(snapshotPayload), "utf8"));
+        const encryptedBuffer = encryptBackupPayload(compressed);
 
-    console.log(`[Cron] Backup successful: ${url}`);
+        await ensurePrivateBackupBucket();
+        const { error: uploadErr } = await supabase.storage
+            .from(BACKUP_BUCKET)
+            .upload(storagePath, encryptedBuffer, {
+                contentType: "application/octet-stream",
+                upsert: false,
+            });
 
-    return NextResponse.json({
-      success: true,
-      message: "Backup completed and stored in Vercel Blob",
-      url,
-    });
-  } catch (error) {
-    console.error("[Cron] Backup failed:", error);
-    return NextResponse.json(
-      { success: false, error: (error as any).message },
-      { status: 500 }
-    );
-  }
+        if (uploadErr) {
+            throw new Error(`Private backup upload failed: ${uploadErr.message}`);
+        }
+
+        const prunedCount = await pruneExpiredBackups().catch(() => 0);
+
+        return NextResponse.json({
+            success: true,
+            storageBucket: BACKUP_BUCKET,
+            storagePath,
+            encryptedBytes: encryptedBuffer.byteLength,
+            retentionDays: RETENTION_DAYS,
+            prunedExpiredCount: prunedCount,
+        });
+    } catch (error: any) {
+        console.error("[Cron] Encrypted backup failed:", error);
+        return NextResponse.json(
+            { success: false, error: error?.message || "Backup failed" },
+            { status: 500 }
+        );
+    }
 }
