@@ -12,7 +12,7 @@ async function getSharp(): Promise<any | null> {
     return sharpLoaderPromise;
 }
 
-export type ImageOptimizationPreset = "passport" | "logo" | "signature";
+export type ImageOptimizationPreset = "passport" | "logo" | "signature" | "diagram";
 
 export const MAX_RAW_SERVER_IMAGE_BYTES = 20 * 1024 * 1024; // 20 MB defense-in-depth ceiling
 export const MAX_SVG_BYTES = 512 * 1024; // 512 KB
@@ -162,8 +162,8 @@ export async function optimizeServerImage(
                     buffer: inputBuffer,
                     mimeType: fallbackMime,
                     extension: fallbackExt,
-                    width: preset === "logo" ? 512 : 480,
-                    height: preset === "signature" ? 180 : 480,
+                    width: preset === "logo" ? 512 : preset === "diagram" ? 1280 : 480,
+                    height: preset === "signature" ? 180 : preset === "diagram" ? 960 : 480,
                     originalBytes: inputBuffer.byteLength,
                     optimizedBytes: inputBuffer.byteLength,
                 },
@@ -222,6 +222,34 @@ export async function optimizeServerImage(
                     extension: "png",
                     width: finalMeta.width || 480,
                     height: finalMeta.height || 180,
+                    originalBytes: inputBuffer.byteLength,
+                    optimizedBytes: out.byteLength,
+                },
+            };
+        }
+
+        if (preset === "diagram") {
+            const resizedDiagram = await base
+                .resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true })
+                .toBuffer();
+            const diagramHasAlpha = await detectEffectiveAlpha(sharpFn, resizedDiagram);
+            const out = diagramHasAlpha
+                ? await sharpFn(resizedDiagram)
+                      .png({ compressionLevel: 9, palette: true, effort: 8 })
+                      .toBuffer()
+                : await sharpFn(resizedDiagram)
+                      .flatten({ background: "#ffffff" })
+                      .jpeg({ quality: 82, mozjpeg: true, progressive: true })
+                      .toBuffer();
+            const finalMeta = await sharpFn(out).metadata();
+            return {
+                ok: true,
+                asset: {
+                    buffer: out,
+                    mimeType: diagramHasAlpha ? "image/png" : "image/jpeg",
+                    extension: diagramHasAlpha ? "png" : "jpg",
+                    width: finalMeta.width || 1280,
+                    height: finalMeta.height || 960,
                     originalBytes: inputBuffer.byteLength,
                     optimizedBytes: out.byteLength,
                 },

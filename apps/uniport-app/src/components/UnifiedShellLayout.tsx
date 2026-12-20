@@ -26,6 +26,7 @@ import { subscribeBackgroundSync, type BackgroundSyncState } from "../lib/backgr
 import { triggerAppUpdateCheck } from "./UpdateChecker";
 import { UserProfilePanel } from "./UserProfilePanel";
 import { OfflineSyncDrawer } from "./shared/OfflineSyncDrawer";
+import { FeatureAwarenessModal } from "./shared/FeatureAwarenessModal";
 import { subscribeUniPortNotifications } from "../lib/uniportNotificationService";
 import { UNIPORT_OPEN_NOTIFICATIONS_EVENT } from "../lib/systemNotification";
 
@@ -742,6 +743,12 @@ export function UnifiedShellLayout({
                 session={session}
                 isOnline={isOnline}
                 syncSnapshot={syncSnapshot}
+            />
+
+            <FeatureAwarenessModal
+                userId={session.user.id}
+                role={session.user.role}
+                onOpenLessonNotes={() => onSelectTab("lesson_notes")}
             />
         </div>
     );

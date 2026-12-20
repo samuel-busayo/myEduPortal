@@ -35,6 +35,7 @@ import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
+import { InAppLessonNoteStudio } from "../shared/InAppLessonNoteStudio";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 import { InAppSubscriptionSection } from "../shared/InAppSubscriptionSection";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
@@ -245,6 +246,7 @@ export function AdminDashboard({
             children: [
                 { id: "academics", label: "Academic Setup" },
                 { id: "cbt", label: "Assessment Hub" },
+                { id: "lesson_notes", label: "Lesson Notes" },
                 { id: "enotes", label: "E-Notes" },
             ],
         },
@@ -1088,6 +1090,17 @@ export function AdminDashboard({
                         <InAppAssessmentHub
                             session={session}
                             campusId={effectiveCampusId}
+                            onOpenDocument={handleOpenDocument}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="lesson_notes" activeTab={activeTab} visitedIds={visitedIds}>
+                        <InAppLessonNoteStudio
+                            session={session}
+                            mode="oversight"
+                            campusId={effectiveCampusId}
+                            isOnline={isOnline}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />

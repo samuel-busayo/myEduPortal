@@ -58,6 +58,7 @@ export async function GET(req: Request) {
                 termlyAgg,
                 reportStatusCount,
                 dirNotifsAgg,
+                lessonNotesAgg,
             ] = await Promise.all([
                 prisma.adminProfile.aggregate({
                     where: { schoolId: { in: campusIds } },
@@ -95,6 +96,11 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.lessonNote.aggregate({
+                    where: { schoolId: { in: campusIds } },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             const maxCampusTs = campuses.reduce((m, c) => Math.max(m, toMs(c.updatedAt)), 0);
@@ -117,6 +123,10 @@ export async function GET(req: Request) {
             ]);
             sectionDigests.exams = hashDigest([examsAgg._count, toMs(examsAgg._max.updatedAt)]);
             sectionDigests.enotes = hashDigest([enotesAgg._count, toMs(enotesAgg._max.updatedAt)]);
+            sectionDigests.lesson_notes = hashDigest([
+                lessonNotesAgg._count,
+                toMs(lessonNotesAgg._max.updatedAt),
+            ]);
             sectionDigests.report_cards = hashDigest([
                 termlyAgg._count,
                 toMs(termlyAgg._max.updatedAt),
@@ -146,6 +156,7 @@ export async function GET(req: Request) {
                 gradingAgg,
                 msgsAgg,
                 dirNotifsAgg,
+                lessonNotesAgg,
             ] = await Promise.all([
                 prisma.school.findUnique({ where: { id: schoolId }, select: { updatedAt: true, groupId: true } }),
                 prisma.studentProfile.aggregate({
@@ -222,6 +233,11 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.lessonNote.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -254,6 +270,10 @@ export async function GET(req: Request) {
             ]);
             sectionDigests.cbt = hashDigest([examsAgg._count, toMs(examsAgg._max.updatedAt)]);
             sectionDigests.enotes = hashDigest([enotesAgg._count, toMs(enotesAgg._max.updatedAt)]);
+            sectionDigests.lesson_notes = hashDigest([
+                lessonNotesAgg._count,
+                toMs(lessonNotesAgg._max.updatedAt),
+            ]);
             sectionDigests.comments = hashDigest([
                 commentsAgg._count,
                 toMs(commentsAgg._max.updatedAt),
@@ -282,6 +302,7 @@ export async function GET(req: Request) {
                 enotesAgg,
                 msgsAgg,
                 dirNotifsAgg,
+                lessonNotesAgg,
             ] = await Promise.all([
                 prisma.score.aggregate({
                     where: { student: { schoolId } },
@@ -323,6 +344,11 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.lessonNote.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -342,6 +368,10 @@ export async function GET(req: Request) {
             ]);
             sectionDigests.cbt = hashDigest([examsAgg._count, toMs(examsAgg._max.updatedAt)]);
             sectionDigests.enotes = hashDigest([enotesAgg._count, toMs(enotesAgg._max.updatedAt)]);
+            sectionDigests.lesson_notes = hashDigest([
+                lessonNotesAgg._count,
+                toMs(lessonNotesAgg._max.updatedAt),
+            ]);
             sectionDigests.notifications = hashDigest([
                 msgsAgg._count,
                 toMs(msgsAgg._max.updatedAt),

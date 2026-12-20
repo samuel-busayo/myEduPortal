@@ -63,6 +63,18 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/enotes/${encodeURIComponent(noteId)}/download?inline=1`,
     ENOTE_DOWNLOAD_FILE: (noteId: string) =>
         `${PORTAL_ORIGIN}/api/enotes/${encodeURIComponent(noteId)}/download`,
+    LESSON_NOTES: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/lesson-notes${qs(params)}`,
+    LESSON_NOTE_BY_ID: (id: string, campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/lesson-notes/${encodeURIComponent(id)}${qs({ campusId })}`,
+    LESSON_NOTE_UPLOAD_DIAGRAM: (campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/lesson-notes/upload-diagram${qs({ campusId })}`,
+    EXPORT_LESSON_NOTE_PDF: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/export/lesson-note-pdf${qs(params)}`,
+    EXPORT_LESSON_NOTE_DOCX: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/export/lesson-note-docx${qs(params)}`,
+    EXPORT_LESSON_NOTE_COMPLIANCE: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/export/lesson-note-compliance${qs(params)}`,
     ANNOUNCEMENT_PRESIGNED: () => `${PORTAL_ORIGIN}/api/announcements/presigned`,
     ANNOUNCEMENT_DOWNLOAD: (id: string, inline = false) =>
         `${PORTAL_ORIGIN}/api/announcements/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`,

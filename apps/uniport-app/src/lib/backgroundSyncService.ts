@@ -200,6 +200,17 @@ function buildRoleTargets(
             },
             {
                 scope: roleScope,
+                key: "lesson_notes:default",
+                digestKeys: ["lesson_notes"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(PORTAL_ENDPOINTS.LESSON_NOTES({ campusId: cId, scope: "all" }), {
+                        token: t,
+                        campusId: cId,
+                    }),
+            },
+            {
+                scope: roleScope,
                 key: "report_cards",
                 digestKeys: ["report_cards"],
                 priority: 2,
@@ -308,6 +319,17 @@ function buildRoleTargets(
                     }),
             },
             {
+                scope: sharedScope,
+                key: `lesson_notes:${cId || "default"}`,
+                digestKeys: ["lesson_notes"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(
+                        PORTAL_ENDPOINTS.LESSON_NOTES({ campusId: cId, scope: "all" }),
+                        { token: t, campusId: cId }
+                    ),
+            },
+            {
                 scope: roleScope,
                 key: "comments",
                 digestKeys: ["comments"],
@@ -355,6 +377,17 @@ function buildRoleTargets(
                         token: t,
                         campusId: cId,
                     }),
+            },
+            {
+                scope: sharedScope,
+                key: `lesson_notes:${cId || "default"}`,
+                digestKeys: ["lesson_notes"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(
+                        PORTAL_ENDPOINTS.LESSON_NOTES({ campusId: cId, scope: "all" }),
+                        { token: t, campusId: cId }
+                    ),
             },
         ];
         if (session.user.hasClassTeacherRole) {

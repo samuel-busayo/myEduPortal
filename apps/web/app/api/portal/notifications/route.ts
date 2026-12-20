@@ -363,6 +363,7 @@ export async function GET(req: Request) {
                 submittedReports,
                 ungradedPracticalExams,
                 unlinkedParents,
+                pendingAdminLessonNotes,
             ] = await Promise.all([
                 prisma.parentMessage.findMany({
                     where: { schoolId },
@@ -435,6 +436,16 @@ export async function GET(req: Request) {
                     include: { user: { select: { name: true, email: true } } },
                     orderBy: { createdAt: "desc" },
                     take: 12,
+                }),
+                prisma.lessonNote.findMany({
+                    where: { schoolId, status: "SUBMITTED_ADMIN" },
+                    include: {
+                        subject: { select: { name: true } },
+                        class: { select: { name: true } },
+                        teacher: { include: { user: { select: { name: true } } } },
+                    },
+                    orderBy: { submittedAt: "desc" },
+                    take: 20,
                 }),
             ]);
 
@@ -545,6 +556,21 @@ export async function GET(req: Request) {
                 createdAt: p.createdAt,
             }));
 
+            const lessonNoteItems: PortalNotificationEntry[] = pendingAdminLessonNotes.map((ln) => ({
+                id: `admin_lesson_note_${ln.id}_${ln.updatedAt.getTime()}`,
+                source: "ACADEMIC_EVENT",
+                category: "Lesson Note Review",
+                priority: "attention",
+                title: `Lesson Note Awaiting Approval — ${ln.subject.name} (Wk ${ln.weekNumber})`,
+                body: `${ln.teacher.user.name} submitted "${ln.topic}" for ${ln.class.name}.`,
+                senderName: ln.teacher.user.name,
+                routeTab: "lesson_notes",
+                attachment: null,
+                downloadUrl: null,
+                isRead: false,
+                createdAt: ln.submittedAt || ln.updatedAt,
+            }));
+
             const schoolNotices = buildSchoolNotices(
                 rawMessages,
                 null,
@@ -557,6 +583,7 @@ export async function GET(req: Request) {
                 ...scoreSubItems,
                 ...mockSubItems,
                 ...reportBatchItems,
+                ...lessonNoteItems,
                 ...gradingItems,
                 ...unlinkedItems,
                 ...schoolNotices,
@@ -575,7 +602,7 @@ export async function GET(req: Request) {
                 ? ["TEACHERS", "CLASS_TEACHERS"]
                 : ["TEACHERS"];
 
-            const [rawMessages, scoreUpdates, mockUpdates, teacherExams] = await Promise.all([
+            const [rawMessages, scoreUpdates, mockUpdates, teacherExams, teacherLessonNotes, hodQueueNotes] = await Promise.all([
                 prisma.parentMessage.findMany({
                     where: { schoolId },
                     orderBy: { createdAt: "desc" },
@@ -632,6 +659,38 @@ export async function GET(req: Request) {
                     },
                     take: 20,
                 }),
+                user.teacherProfileId
+                    ? prisma.lessonNote.findMany({
+                          where: {
+                              schoolId,
+                              teacherId: user.teacherProfileId,
+                              status: { in: ["APPROVED", "RETURNED"] },
+                              updatedAt: { gte: fourteenDaysAgo },
+                          },
+                          include: {
+                              subject: { select: { name: true } },
+                              class: { select: { name: true } },
+                          },
+                          orderBy: { updatedAt: "desc" },
+                          take: 15,
+                      })
+                    : Promise.resolve([]),
+                user.teacherProfileId
+                    ? prisma.lessonNote.findMany({
+                          where: {
+                              schoolId,
+                              status: "SUBMITTED_HOD",
+                              subject: { department: { hodTeacherId: user.teacherProfileId } },
+                          },
+                          include: {
+                              subject: { select: { name: true } },
+                              class: { select: { name: true } },
+                              teacher: { include: { user: { select: { name: true } } } },
+                          },
+                          orderBy: { submittedAt: "desc" },
+                          take: 15,
+                      })
+                    : Promise.resolve([]),
             ]);
 
             const schoolNotices = buildSchoolNotices(
@@ -698,10 +757,42 @@ export async function GET(req: Request) {
                     createdAt: ex.updatedAt,
                 }));
 
+            const lessonNoteAuthorAlerts: PortalNotificationEntry[] = teacherLessonNotes.map((ln) => ({
+                id: `teacher_ln_${ln.id}_${ln.status}_${ln.updatedAt.getTime()}`,
+                source: "ACADEMIC_EVENT",
+                category: ln.status === "APPROVED" ? "Lesson Note Approved" : "Lesson Note Returned",
+                priority: ln.status === "RETURNED" ? "urgent" : "info",
+                title: `Lesson Note ${ln.status === "APPROVED" ? "Approved" : "Returned"}: ${ln.subject.name} (Wk ${ln.weekNumber})`,
+                body: `"${ln.topic}" (${ln.class.name}) was ${ln.status.toLowerCase()}. Open Lesson Note Studio for feedback.`,
+                senderName: "Academic Review",
+                routeTab: "lesson_notes",
+                attachment: null,
+                downloadUrl: null,
+                isRead: false,
+                createdAt: ln.updatedAt,
+            }));
+
+            const hodReviewAlerts: PortalNotificationEntry[] = hodQueueNotes.map((ln) => ({
+                id: `hod_ln_queue_${ln.id}_${ln.updatedAt.getTime()}`,
+                source: "OPERATIONAL_ALERT",
+                category: "HOD Review Queue",
+                priority: "attention",
+                title: `HOD Review Pending — ${ln.subject.name} (Wk ${ln.weekNumber})`,
+                body: `${ln.teacher.user.name} submitted "${ln.topic}" for ${ln.class.name}.`,
+                senderName: ln.teacher.user.name,
+                routeTab: "lesson_notes",
+                attachment: null,
+                downloadUrl: null,
+                isRead: false,
+                createdAt: ln.submittedAt || ln.updatedAt,
+            }));
+
             const combined = [
                 ...schoolNotices,
                 ...submissionAlerts,
                 ...mockAlerts,
+                ...lessonNoteAuthorAlerts,
+                ...hodReviewAlerts,
                 ...gradingAlerts,
             ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 

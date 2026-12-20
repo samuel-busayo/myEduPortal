@@ -24,6 +24,7 @@ import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
+import { InAppLessonNoteStudio } from "../shared/InAppLessonNoteStudio";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 import { SectionSkeleton } from "../shared/SectionSkeleton";
@@ -752,6 +753,7 @@ export function TeacherDashboard({
                     },
                     { id: "scores", label: "Upload Scores" },
                     { id: "cbt", label: "Assessment Hub" },
+                    { id: "lesson_notes", label: "Lesson Note Studio" },
                     { id: "enotes", label: "E-Notes" },
                 ],
             },
@@ -776,6 +778,7 @@ export function TeacherDashboard({
                     },
                     { id: "scores", label: "Upload Scores" },
                     { id: "cbt", label: "Assessment Hub" },
+                    { id: "lesson_notes", label: "Lesson Note Studio" },
                     { id: "enotes", label: "E-Notes" },
                 ],
             },
@@ -1393,6 +1396,20 @@ export function TeacherDashboard({
                         <InAppAssessmentHub
                             session={session}
                             campusId={session.activeCampusId || undefined}
+                            onOpenDocument={(doc, fn) => {
+                                setViewerFetchFn(() => fn);
+                                setViewerDoc(doc);
+                            }}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="lesson_notes" activeTab={keepAliveKey} visitedIds={visitedIds}>
+                        <InAppLessonNoteStudio
+                            session={session}
+                            mode="teacher"
+                            campusId={session.activeCampusId || undefined}
+                            isOnline={isOnline}
                             onOpenDocument={(doc, fn) => {
                                 setViewerFetchFn(() => fn);
                                 setViewerDoc(doc);

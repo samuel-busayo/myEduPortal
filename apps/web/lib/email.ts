@@ -1343,3 +1343,69 @@ export async function sendSaaSInvoiceIssuedEmail({
     )
   );
 }
+
+export async function sendLessonNoteStatusEmail({
+  recipients,
+  schoolName,
+  topic,
+  subjectName,
+  className,
+  weekNumber,
+  statusLabel,
+  actorName,
+  comment,
+}: {
+  recipients: Array<{ email: string; name: string }>;
+  schoolName: string;
+  topic: string;
+  subjectName: string;
+  className: string;
+  weekNumber: number;
+  statusLabel: string;
+  actorName: string;
+  comment?: string | null;
+}): Promise<void> {
+  if (!recipients.length) return;
+  const resend = getResend();
+  if (!resend) return;
+
+  await Promise.allSettled(
+    recipients.slice(0, 8).map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `Lesson Note ${statusLabel}: ${subjectName} (Week ${weekNumber}) — ${schoolName}`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Lesson Note Update</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;">
+        <tr><td style="background:#092957;padding:24px 32px;">
+          <p style="color:#F8C21A;margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Lesson Note Studio</p>
+          <h1 style="color:#ffffff;margin:0;font-size:18px;font-weight:800;">${escapeHtml(statusLabel)} — Week ${weekNumber}</h1>
+        </td></tr>
+        <tr><td style="padding:28px 32px;color:#334155;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 12px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin:0 0 16px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;">Subject &amp; Class</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(subjectName)} (${escapeHtml(className)})</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Topic</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(topic)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Updated By</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(actorName)}</td></tr>
+          </table>
+          ${
+            comment
+              ? `<div style="background:#fff7ed;border-left:4px solid #f59e0b;padding:12px 14px;border-radius:6px;margin:0 0 16px;font-size:13px;"><strong>Reviewer Feedback:</strong><br/>${formatPlainTextAsHtml(comment)}</div>`
+              : ""
+          }
+          <p style="margin:0;color:#64748b;font-size:12px;">Sign in to SchMgt UniPort or your school portal to review full details and export.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}

@@ -17,10 +17,10 @@ export const CBT_RELEASE = {
         certificate: "/downloads/genalpha-codesign.cer",
     },
     checksums: {
-        x64Exe: "824d3b2f86e48a35ed04adb3f9c2433dab767a5600c5f8cd151df414c5883ac6",
-        x64Msi: "1d6a52e75611f56f58311622e31b8e2be6e530b196e48e2a3cce7ee84c537c65",
-        x86Exe: "9cda567cf11e125c22e49bb4c44425e4aa86a5cab527c6d51fae9573d2dc7547",
-        x86Msi: "8f19aae86dfae0455143e9981ede38496d6f98fb0a753b5c84e83a8740a23620",
+        x64Exe: "024e278c32b2d0bf12cc1112a4d27432c96f9a13933d056bb796c8c3ff37d735",
+        x64Msi: "723614aacdf124e0e77aea9d418e120f3fd81194a00dc0238087ffd0ea145ac3",
+        x86Exe: "64c677bb9c1b3238dddc75efe8c9383c04473b39a99ab8da42208205d6bedb18",
+        x86Msi: "3dee190c66d871bfba18ada8d041bb8cb9ad575b8027ed956916eccfe7e33a20",
         android: "5a18521291bc504c42a0c0b781c62342686d11ba0ca9b911bfa1aa1a27a09a83",
     },
     changelog: [

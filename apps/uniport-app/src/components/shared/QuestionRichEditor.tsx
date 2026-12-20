@@ -180,6 +180,7 @@ interface QuestionRichEditorProps {
     placeholder?: string;
     compact?: boolean;
     onErrorToast?: (msg: string) => void;
+    onUploadImage?: (file: File) => Promise<string | null>;
 }
 
 export function QuestionRichEditor({
@@ -188,6 +189,7 @@ export function QuestionRichEditor({
     placeholder = "Type question or answer content...",
     compact = false,
     onErrorToast,
+    onUploadImage,
 }: QuestionRichEditorProps) {
     const [symbolOpen, setSymbolOpen] = useState(false);
     const [equationOpen, setEquationOpen] = useState(false);
@@ -239,11 +241,26 @@ export function QuestionRichEditor({
         const input = document.createElement("input");
         input.type = "file";
         input.accept = "image/png,image/jpeg,image/jpg,image/webp";
-        input.onchange = () => {
+        input.onchange = async () => {
             const file = input.files?.[0];
             if (!file) return;
+            if (file.size > 10 * 1024 * 1024) {
+                onErrorToast?.("Image too large. Maximum size is 10MB.");
+                return;
+            }
+            if (onUploadImage) {
+                try {
+                    const uploadedUrl = await onUploadImage(file);
+                    if (uploadedUrl && editor) {
+                        editor.chain().focus().setImage({ src: uploadedUrl }).run();
+                        return;
+                    }
+                } catch {
+                    // Fallback cleanly below if offline
+                }
+            }
             if (file.size > 2 * 1024 * 1024) {
-                onErrorToast?.("Image too large. Maximum size is 2MB.");
+                onErrorToast?.("Offline diagram embeds must be under 2MB. Connect online for automatic compression.");
                 return;
             }
             const reader = new FileReader();

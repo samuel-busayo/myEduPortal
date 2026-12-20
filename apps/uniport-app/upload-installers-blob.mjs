@@ -129,7 +129,7 @@ async function prunePreviousInstallers({ token, keepPathnames }) {
     let cursor;
 
     do {
-        const res = await list({ token, prefix: "releases/", cursor, limit: 100 });
+        const res = await list({ token, prefix: "releases/uniport/", cursor, limit: 100 });
         for (const blob of res.blobs) {
             if (!/\.(apk|msi|exe)$/i.test(blob.pathname)) continue;
             if (keepPathnames.has(blob.pathname)) continue;

@@ -1147,7 +1147,37 @@ async function executeExtendedMutation(
         );
     }
 
-    // 3. E-Notes
+    // 3. E-Notes & Lesson Note Studio
+    if (action.startsWith("LESSON_NOTE_")) {
+        if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
+            throw new Error("Unauthorized for Lesson Note mutation");
+        }
+        const actionMap: Record<string, string> = {
+            LESSON_NOTE_SAVE: "SAVE_DRAFT",
+            LESSON_NOTE_SUBMIT: "SUBMIT_NOTE",
+            LESSON_NOTE_DUPLICATE: "DUPLICATE_NOTE",
+            LESSON_NOTE_REVIEW: "REVIEW_NOTE",
+            LESSON_NOTE_BATCH_APPROVE: "BATCH_APPROVE",
+            LESSON_NOTE_PUSH_ENOTES: "PUSH_TO_ENOTES",
+            LESSON_NOTE_SETTINGS_UPDATE: "SAVE_SETTINGS",
+            LESSON_NOTE_DEPARTMENT_SAVE: "SAVE_DEPARTMENT",
+            LESSON_NOTE_DEPARTMENT_DELETE: "DELETE_DEPARTMENT",
+            LESSON_NOTE_TEMPLATE_SAVE: "SAVE_TEMPLATE",
+            LESSON_NOTE_TEMPLATE_DELETE: "DELETE_TEMPLATE",
+        };
+        const subAction = actionMap[action] || action.replace(/^LESSON_NOTE_/, "");
+        const mod = await import("../lesson-notes/route");
+        return unwrapRouteResponse(
+            await mod.POST(
+                makeReq("POST", {
+                    ...p,
+                    action: subAction,
+                    campusId: item.campusId || p.campusId || schoolId,
+                })
+            )
+        );
+    }
+
     if (action === "ENOTE_CREATE") {
         if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
             throw new Error("Unauthorized to upload E-Notes");

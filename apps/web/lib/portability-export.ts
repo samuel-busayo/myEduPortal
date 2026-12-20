@@ -79,6 +79,12 @@ async function collectSchoolArchiveDataset(schoolId: string) {
         parentalConsentEvents,
         auditLogs,
         welfare,
+        academicDepartments,
+        lessonNoteSettings,
+        lessonNoteTemplates,
+        lessonNotes,
+        lessonNoteReviews,
+        lessonNoteRevisions,
     ] = await Promise.all([
         prisma.user.findMany({
             where: { schoolId },
@@ -161,6 +167,12 @@ async function collectSchoolArchiveDataset(schoolId: string) {
             ]);
             return { health, notes };
         }),
+        prisma.academicDepartment.findMany({ where: { schoolId } }),
+        prisma.lessonNoteSettings.findMany({ where: { schoolId } }),
+        prisma.lessonNoteTemplate.findMany({ where: { schoolId } }),
+        prisma.lessonNote.findMany({ where: { schoolId } }),
+        prisma.lessonNoteReview.findMany({ where: { schoolId } }),
+        prisma.lessonNoteRevision.findMany({ where: { schoolId } }),
     ]);
 
     const decryptedHealth = welfare.health.map((h) => ({
@@ -245,6 +257,12 @@ async function collectSchoolArchiveDataset(schoolId: string) {
         auditLogs,
         decryptedHealth,
         decryptedDisciplinaryNotes,
+        academicDepartments,
+        lessonNoteSettings,
+        lessonNoteTemplates,
+        lessonNotes,
+        lessonNoteReviews,
+        lessonNoteRevisions,
     };
 
     const manifest = {

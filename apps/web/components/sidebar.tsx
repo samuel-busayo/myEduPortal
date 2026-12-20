@@ -60,6 +60,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BookOpen,
             children: [
                 { name: "Exams & CBT Hub", href: "/director/exams" },
+                { name: "Lesson Notes", href: "/director/lesson-notes" },
                 { name: "E-Notes Oversight", href: "/director/e-notes" },
                 { name: "Master Broadsheets", href: "/director/broadsheet" },
                 { name: "Report Cards", href: "/director/report-cards" },
@@ -104,6 +105,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             children: [
                 { name: "Academic Setup", href: "/admin/academics" },
                 { name: "Assessment Hub", href: "/admin/cbt" },
+                { name: "Lesson Notes", href: "/admin/lesson-notes" },
                 { name: "E-Notes", href: "/admin/e-notes" },
             ]
         },
@@ -148,6 +150,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "My Classes", href: "/teacher/classes" },
                 { name: "Upload Scores", href: "/teacher/scores" },
                 { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "Lesson Notes", href: "/teacher/lesson-notes" },
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
         },
@@ -162,6 +165,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "My Classes", href: "/teacher/classes" },
                 { name: "Upload Scores", href: "/teacher/scores" },
                 { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "Lesson Notes", href: "/teacher/lesson-notes" },
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
         },

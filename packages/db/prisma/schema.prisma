@@ -152,6 +152,12 @@ model School {
   studentDisciplinaryNotes StudentDisciplinaryNote[]
   parentalConsentEvents   ParentalConsentEvent[]
   saasInvoices            SaaSInvoice[]
+  academicDepartments     AcademicDepartment[]
+  lessonNoteSettings      LessonNoteSettings?
+  lessonNoteTemplates     LessonNoteTemplate[]
+  lessonNotes             LessonNote[]
+  lessonNoteReviews       LessonNoteReview[]
+  lessonNoteRevisions     LessonNoteRevision[]
   group                   SchoolGroup?             @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@index([groupId])
@@ -207,6 +213,8 @@ model TeacherProfile {
   school             School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   subjectAssignments TeacherSubject[]
+  hodDepartments     AcademicDepartment[] @relation("DepartmentHodTeacher")
+  lessonNotes        LessonNote[]
 
   @@index([schoolId])
 }
@@ -328,6 +336,7 @@ model AcademicSession {
   studentReportStatuses   StudentReportStatus[]
   termlyReportSubmissions TermlyReportSubmission[]
   schoolBills             SchoolBill[]
+  lessonNotes             LessonNote[]
 
   @@unique([name, schoolId])
 }
@@ -353,6 +362,7 @@ model AcademicTerm {
   studentReportStatuses   StudentReportStatus[]
   termlyReportSubmissions TermlyReportSubmission[]
   schoolBills             SchoolBill[]
+  lessonNotes             LessonNote[]
 
   @@unique([name, sessionId])
 }
@@ -374,6 +384,7 @@ model Class {
   subjectAssignments      TeacherSubject[]
   termlyReportSubmissions TermlyReportSubmission[]
   schoolBills             SchoolBill[]
+  lessonNotes             LessonNote[]
 
   @@unique([name, schoolId])
   @@index([schoolId])
@@ -396,6 +407,7 @@ model ClassArm {
   subjectAssignments      TeacherSubject[]
   termlyReportSubmissions TermlyReportSubmission[]
   schoolBills             SchoolBill[]
+  lessonNotes             LessonNote[]
 
   @@unique([name, classId])
   @@index([classId])
@@ -407,10 +419,12 @@ model Subject {
   name               String
   classId            String
   classArmId         String?
+  departmentId       String?
   schoolId           String
   status             String                    @default("ACTIVE")
   eNotes             ENote[]
   exams              Exam[]
+  lessonNotes        LessonNote[]
   mockScores         MockScore[]
   mockSubmissions    MockSubmission[]
   scores             Score[]
@@ -418,11 +432,13 @@ model Subject {
   studentExclusions  StudentSubjectExclusion[]
   classArm           ClassArm?                 @relation(fields: [classArmId], references: [id], onDelete: Cascade)
   class              Class                     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  department         AcademicDepartment?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   school             School                    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacherAssignments TeacherSubject[]
 
   @@index([classId])
   @@index([classArmId])
+  @@index([departmentId])
   @@index([schoolId])
 }
 
@@ -1442,6 +1458,152 @@ model SaaSInvoice {
   @@index([schoolId, createdAt(sort: Desc)])
   @@index([groupId, createdAt(sort: Desc)])
   @@index([status, dueDate])
+}
+
+enum LessonNoteStatus {
+  DRAFT
+  SUBMITTED_HOD
+  RETURNED
+  SUBMITTED_ADMIN
+  APPROVED
+}
+
+enum LessonNoteApprovalMode {
+  DIRECT_TO_ADMIN
+  HOD_THEN_ADMIN
+  HOD_FINAL
+}
+
+model AcademicDepartment {
+  id           String               @id @default(cuid())
+  schoolId     String
+  name         String
+  hodTeacherId String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  school       School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  hodTeacher   TeacherProfile?      @relation("DepartmentHodTeacher", fields: [hodTeacherId], references: [id], onDelete: SetNull)
+  subjects     Subject[]
+  templates    LessonNoteTemplate[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+  @@index([hodTeacherId])
+}
+
+model LessonNoteSettings {
+  id                             String                 @id @default(cuid())
+  schoolId                       String                 @unique
+  approvalMode                   LessonNoteApprovalMode @default(HOD_THEN_ADMIN)
+  defaultWeeksPerTerm            Int                    @default(12)
+  preventDuplicateWeekNote       Boolean                @default(false)
+  autoLockAfterApproval          Boolean                @default(true)
+  useStructuredPresentationTable Boolean                @default(true)
+  updatedAt                      DateTime               @updatedAt
+  school                         School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+}
+
+model LessonNoteTemplate {
+  id           String              @id @default(cuid())
+  schoolId     String
+  name         String
+  description  String?
+  departmentId String?
+  isDefault    Boolean             @default(false)
+  sectionsJson Json
+  createdById  String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  school       School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  department   AcademicDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  lessonNotes  LessonNote[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+  @@index([departmentId])
+}
+
+model LessonNote {
+  id                String               @id @default(cuid())
+  schoolId          String
+  teacherId         String
+  sessionId         String
+  termId            String
+  classId           String
+  classArmId        String?
+  targetArmIds      String[]             @default([])
+  subjectId         String
+  templateId        String?
+  weekNumber        Int
+  lessonDate        DateTime?
+  durationMinutes   Int                  @default(40)
+  periodLabel       String?
+  topic             String
+  subtopic          String?
+  sectionsContent   Json
+  schemaVersion     Int                  @default(1)
+  status            LessonNoteStatus     @default(DRAFT)
+  currentVersion    Int                  @default(1)
+  submittedAt       DateTime?
+  hodReviewedById   String?
+  hodReviewedAt     DateTime?
+  adminReviewedById String?
+  adminReviewedAt   DateTime?
+  approvedAt        DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  school            School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacher           TeacherProfile       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  session           AcademicSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  term              AcademicTerm         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  class             Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classArm          ClassArm?            @relation(fields: [classArmId], references: [id], onDelete: SetNull)
+  subject           Subject              @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  template          LessonNoteTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  reviews           LessonNoteReview[]
+  revisions         LessonNoteRevision[]
+
+  @@index([schoolId, sessionId, termId])
+  @@index([schoolId, teacherId, status])
+  @@index([schoolId, subjectId, classId, weekNumber])
+  @@index([schoolId, status, submittedAt])
+}
+
+model LessonNoteReview {
+  id                String     @id @default(cuid())
+  lessonNoteId      String
+  schoolId          String
+  reviewerUserId    String
+  reviewerName      String
+  reviewerRoleLabel String
+  action            String
+  comment           String?
+  sectionKey        String?
+  versionNumber     Int        @default(1)
+  createdAt         DateTime   @default(now())
+  lessonNote        LessonNote @relation(fields: [lessonNoteId], references: [id], onDelete: Cascade)
+  school            School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([lessonNoteId, createdAt])
+  @@index([schoolId, createdAt])
+}
+
+model LessonNoteRevision {
+  id              String     @id @default(cuid())
+  lessonNoteId    String
+  schoolId        String
+  versionNumber   Int
+  topic           String
+  subtopic        String?
+  sectionsContent Json
+  savedByUserId   String
+  changeNote      String?
+  createdAt       DateTime   @default(now())
+  lessonNote      LessonNote @relation(fields: [lessonNoteId], references: [id], onDelete: Cascade)
+  school          School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonNoteId, versionNumber])
+  @@index([schoolId])
 }
 
 

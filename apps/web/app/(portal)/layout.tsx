@@ -9,6 +9,7 @@ import { getCachedSession, getCachedPortalRole, getPortalBranding } from "@/lib/
 import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
+import { FeatureAwarenessModal } from "@/components/FeatureAwarenessModal";
 import { canUserAccessBilling } from "@/lib/saas-billing";
 import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
 import { cn, hexToHsl } from "@/lib/utils";
@@ -263,6 +264,10 @@ export default async function PortalLayout({
 
             {(userRole === "admin" || userRole === "student") && (
                 <CbtDownloadButton />
+            )}
+
+            {!isSuspended && !mustChangePassword && !mustSetup2FA && user.id && (
+                <FeatureAwarenessModal userId={user.id} role={userRole} />
             )}
         </div>
     );
