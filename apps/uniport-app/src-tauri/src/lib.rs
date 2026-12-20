@@ -1,6 +1,4 @@
 use base64::Engine as _;
-#[cfg(target_os = "windows")]
-use futures_util::StreamExt;
 use serde::Serialize;
 #[cfg(not(mobile))]
 use std::collections::HashSet;
@@ -212,6 +210,260 @@ async fn open_in_app_browser(
     }
 }
 
+fn parse_content_range_total(value: &str) -> Option<u64> {
+    let total_part = value.rsplit('/').next()?.trim();
+    if total_part == "*" || total_part.is_empty() {
+        return None;
+    }
+    total_part.parse::<u64>().ok()
+}
+
+#[cfg(target_os = "windows")]
+async fn download_installer_resilient(
+    app: &AppHandle,
+    url: &str,
+    installer_path: &std::path::Path,
+    expected_hash_norm: Option<&str>,
+) -> Result<(u64, u64), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::{BufReader, Seek, SeekFrom};
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    const MAX_ATTEMPTS: usize = 8;
+
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .read(true)
+        .open(installer_path)
+        .map_err(|e| format!("Unable to create temporary installer file: {}", e))?;
+
+    let mut downloaded: u64 = 0;
+    let mut total_bytes: u64 = 0;
+
+    for attempt in 1..=MAX_ATTEMPTS {
+        let force_http1 = attempt <= 6;
+        let mut client_builder = reqwest::Client::builder()
+            .user_agent(concat!("SchMgt-UniPort-Updater/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(std::time::Duration::from_secs(20))
+            .read_timeout(std::time::Duration::from_secs(30));
+        if force_http1 {
+            client_builder = client_builder.http1_only();
+        }
+        let client = client_builder
+            .build()
+            .map_err(|e| format!("HTTP client error: {}", e))?;
+
+        let mut req = client.get(url).header("Accept-Encoding", "identity");
+        if downloaded > 0 {
+            req = req.header("Range", format!("bytes={}-", downloaded));
+        }
+
+        let attempt_res: Result<(), String> = async {
+            let mut response = req
+                .send()
+                .await
+                .map_err(|e| format!("Failed to reach update server: {}", e))?;
+
+            let status = response.status();
+            if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE
+                && total_bytes > 0
+                && downloaded >= total_bytes
+            {
+                return Ok(());
+            }
+            if !status.is_success() {
+                return Err(format!("Update server returned HTTP {}", status));
+            }
+
+            if status == reqwest::StatusCode::PARTIAL_CONTENT {
+                if let Some(cr) = response
+                    .headers()
+                    .get(reqwest::header::CONTENT_RANGE)
+                    .and_then(|v| v.to_str().ok())
+                {
+                    if let Some(parsed_total) = parse_content_range_total(cr) {
+                        total_bytes = parsed_total;
+                    }
+                } else if total_bytes == 0 {
+                    if let Some(cl) = response.content_length() {
+                        total_bytes = downloaded.saturating_add(cl);
+                    }
+                }
+                file.seek(SeekFrom::Start(downloaded))
+                    .map_err(|e| format!("Seek error: {}", e))?;
+            } else {
+                downloaded = 0;
+                total_bytes = response.content_length().unwrap_or(0);
+                file.set_len(0)
+                    .map_err(|e| format!("Failed to reset partial installer: {}", e))?;
+                file.seek(SeekFrom::Start(0))
+                    .map_err(|e| format!("Seek error: {}", e))?;
+            }
+
+            let mut last_percent: u8 = if total_bytes > 0 {
+                ((downloaded.saturating_mul(100) / total_bytes).min(99)) as u8
+            } else {
+                0
+            };
+            let mut last_emit = std::time::Instant::now();
+            let status_msg = if attempt > 1 {
+                format!(
+                    "Resuming SchMgt UniPort installer (attempt {}/{})...",
+                    attempt, MAX_ATTEMPTS
+                )
+            } else {
+                "Downloading SchMgt UniPort installer...".to_string()
+            };
+            emit_update_progress(app, "downloading", downloaded, total_bytes, last_percent, &status_msg);
+
+            while let Some(chunk) = response
+                .chunk()
+                .await
+                .map_err(|e| format!("Download interrupted: {}", e))?
+            {
+                file.write_all(&chunk)
+                    .map_err(|e| format!("Failed saving installer bytes: {}", e))?;
+                downloaded += chunk.len() as u64;
+
+                let pct = if total_bytes > 0 {
+                    ((downloaded.saturating_mul(100) / total_bytes).min(98)) as u8
+                } else {
+                    (downloaded / 262_144).min(95) as u8
+                };
+
+                if pct > last_percent || last_emit.elapsed() >= std::time::Duration::from_millis(120) {
+                    last_percent = pct;
+                    last_emit = std::time::Instant::now();
+                    emit_update_progress(app, "downloading", downloaded, total_bytes, pct, &status_msg);
+                }
+            }
+
+            file.flush().map_err(|e| e.to_string())?;
+            if total_bytes > 0 && downloaded < total_bytes {
+                return Err(format!(
+                    "Incomplete download ({} / {} bytes received)",
+                    downloaded, total_bytes
+                ));
+            }
+            Ok(())
+        }
+        .await;
+
+        match attempt_res {
+            Ok(()) => break,
+            Err(err) => {
+                if attempt == MAX_ATTEMPTS {
+                    drop(file);
+                    emit_update_progress(
+                        app,
+                        "downloading",
+                        downloaded,
+                        total_bytes,
+                        if total_bytes > 0 { ((downloaded.saturating_mul(100) / total_bytes).min(95)) as u8 } else { 10 },
+                        "Retrying installer download via system transport...",
+                    );
+                    let curl_path = std::env::var("SystemRoot")
+                        .ok()
+                        .map(|r| PathBuf::from(r).join("System32").join("curl.exe"))
+                        .filter(|p| p.exists())
+                        .unwrap_or_else(|| PathBuf::from("curl.exe"));
+
+                    let curl_ok = Command::new(curl_path)
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .args([
+                            "-L",
+                            "-C",
+                            "-",
+                            "--retry",
+                            "3",
+                            "--retry-delay",
+                            "2",
+                            "--connect-timeout",
+                            "20",
+                            "--max-time",
+                            "300",
+                            "-f",
+                            "-s",
+                            "-S",
+                            "-o",
+                            installer_path
+                                .to_str()
+                                .ok_or("Invalid temporary installer path")?,
+                            url,
+                        ])
+                        .status()
+                        .map(|s| s.success())
+                        .unwrap_or(false);
+
+                    if !curl_ok {
+                        let _ = std::fs::remove_file(installer_path);
+                        return Err(err);
+                    }
+                    downloaded = std::fs::metadata(installer_path).map(|m| m.len()).unwrap_or(0);
+                    break;
+                }
+                let delay_ms = (attempt as u64 * 1200).min(4800);
+                tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+            }
+        }
+    }
+
+    let reported = if total_bytes > 0 { total_bytes } else { downloaded };
+    emit_update_progress(
+        app,
+        "verifying",
+        downloaded,
+        reported,
+        99,
+        "Verifying downloaded installer package...",
+    );
+
+    if downloaded < 1_000_000 {
+        let _ = std::fs::remove_file(installer_path);
+        return Err("Downloaded update package appears incomplete. Please try again.".to_string());
+    }
+
+    let verify_file = std::fs::File::open(installer_path)
+        .map_err(|e| format!("Unable to verify downloaded installer: {}", e))?;
+    let mut reader = BufReader::new(verify_file);
+    let mut magic = [0u8; 2];
+    if reader.read_exact(&mut magic).is_err() || magic != *b"MZ" {
+        let _ = std::fs::remove_file(installer_path);
+        return Err("Downloaded file is not a valid Windows installer.".to_string());
+    }
+
+    let mut hasher = Sha256::new();
+    hasher.update(&magic);
+    let mut buf = [0u8; 65_536];
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("Unable to checksum installer: {}", e))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+
+    if let Some(expected) = expected_hash_norm {
+        let actual = format!("{:x}", hasher.finalize());
+        if actual != expected {
+            let _ = std::fs::remove_file(installer_path);
+            return Err(format!(
+                "Security check failed: installer SHA-256 mismatch (expected {}..., got {}...).",
+                &expected[..12],
+                &actual[..12]
+            ));
+        }
+    }
+
+    Ok((downloaded, reported))
+}
+
 #[tauri::command]
 async fn download_and_install_update(
     app: AppHandle,
@@ -220,7 +472,6 @@ async fn download_and_install_update(
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use sha2::{Digest, Sha256};
         use std::os::windows::process::CommandExt;
         use std::process::Command;
 
@@ -239,104 +490,17 @@ async fn download_and_install_update(
             "Connecting to SchMgt UniPort release server...",
         );
 
-        let client = reqwest::Client::builder()
-            .user_agent(concat!("SchMgt-UniPort-Updater/", env!("CARGO_PKG_VERSION")))
-            .build()
-            .map_err(|e| format!("HTTP client error: {}", e))?;
-
-        let response = client
-            .get(&url)
-            .send()
-            .await
-            .map_err(|e| format!("Failed to reach update server: {}", e))?;
-
-        if !response.status().is_success() {
-            return Err(format!("Update server returned HTTP {}", response.status()));
-        }
-
-        let total_bytes = response.content_length().unwrap_or(0);
         let temp_dir = std::env::temp_dir();
         let installer_path = temp_dir.join("schmgt-uniport-update-setup.exe");
         let _ = std::fs::remove_file(&installer_path);
 
-        let (downloaded_bytes, reported_total) = {
-            let file = std::fs::File::create(&installer_path)
-                .map_err(|e| format!("Unable to create temporary installer file: {}", e))?;
-            let mut writer = std::io::BufWriter::new(file);
-            let mut hasher = Sha256::new();
-            let mut stream = response.bytes_stream();
-            let mut downloaded: u64 = 0;
-            let mut last_emit = std::time::Instant::now();
-
-            while let Some(chunk_res) = stream.next().await {
-                let chunk = chunk_res.map_err(|e| format!("Download interrupted: {}", e))?;
-                writer
-                    .write_all(&chunk)
-                    .map_err(|e| format!("Failed saving installer bytes: {}", e))?;
-                hasher.update(&chunk);
-                downloaded += chunk.len() as u64;
-
-                if last_emit.elapsed() >= std::time::Duration::from_millis(120) {
-                    let pct = if total_bytes > 0 {
-                        ((downloaded * 100) / total_bytes).min(98) as u8
-                    } else {
-                        0
-                    };
-                    emit_update_progress(
-                        &app,
-                        "downloading",
-                        downloaded,
-                        total_bytes,
-                        pct,
-                        "Downloading SchMgt UniPort installer...",
-                    );
-                    last_emit = std::time::Instant::now();
-                }
-            }
-
-            writer.flush().map_err(|e| e.to_string())?;
-            let reported = if total_bytes > 0 { total_bytes } else { downloaded };
-            emit_update_progress(
-                &app,
-                "verifying",
-                downloaded,
-                reported,
-                99,
-                "Verifying downloaded installer package...",
-            );
-
-            if downloaded < 1_000_000 {
-                drop(writer);
-                let _ = std::fs::remove_file(&installer_path);
-                return Err("Downloaded update package appears incomplete. Please try again.".to_string());
-            }
-
-            if let Some(ref expected) = expected_hash_norm {
-                let actual = format!("{:x}", hasher.finalize());
-                if actual != *expected {
-                    drop(writer);
-                    let _ = std::fs::remove_file(&installer_path);
-                    return Err(format!(
-                        "Security check failed: installer SHA-256 mismatch (expected {}..., got {}...).",
-                        &expected[..12],
-                        &actual[..12]
-                    ));
-                }
-            }
-
-            (downloaded, reported)
-        };
-
-        {
-            let mut f = std::fs::File::open(&installer_path)
-                .map_err(|e| format!("Unable to verify downloaded installer: {}", e))?;
-            let mut magic = [0u8; 2];
-            if f.read_exact(&mut magic).is_err() || magic != *b"MZ" {
-                drop(f);
-                let _ = std::fs::remove_file(&installer_path);
-                return Err("Downloaded file is not a valid Windows installer.".to_string());
-            }
-        }
+        let (downloaded_bytes, reported_total) = download_installer_resilient(
+            &app,
+            &url,
+            &installer_path,
+            expected_hash_norm.as_deref(),
+        )
+        .await?;
 
         let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let pid = std::process::id();
@@ -902,5 +1066,18 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running SchMgt UniPort application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_content_range_total;
+
+    #[test]
+    fn parses_content_range_totals() {
+        assert_eq!(parse_content_range_total("bytes 0-1023/6678664"), Some(6678664));
+        assert_eq!(parse_content_range_total("bytes */6678664"), Some(6678664));
+        assert_eq!(parse_content_range_total("bytes 0-10/*"), None);
+        assert_eq!(parse_content_range_total(""), None);
+    }
 }
 

@@ -19,8 +19,8 @@ export const UNIPORT_RELEASE = {
         android: "https://zq8vpt2omanjhknh.public.blob.vercel-storage.com/releases/uniport/schmgt-uniport-android-0.1.0.apk",
     },
     checksums: {
-        x64: "5776cbd7ade806b5debbee775d05f8494844712c45936b7852c49fcb9960606c",
-        x86: "010a3e95aba170d388cfa8df333aad26965c4bb7d0576ac430e9129af535aeb3",
+        x64: "750bf17ec190ed9a9626c0cbb4661e966232c51311d0f2bd2049533ec02d5245",
+        x86: "ae28a1a095c62fe814f95d9b8eeba6f18931e34bbbc910fc2dab0d8e2643f793",
         android: "34d9bed7a02dbba47c5fd67ee6c4f14bda3f1f3ae265d495e12aa7e49efb1aea",
     },
     changelog: [

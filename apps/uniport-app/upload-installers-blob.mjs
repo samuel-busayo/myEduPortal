@@ -156,6 +156,10 @@ async function main() {
     const token = resolveBlobToken();
     const version = resolveReleaseVersion();
     const onlyAndroid = process.argv.includes("--only-android");
+    const onlyDesktop = process.argv.includes("--only-desktop");
+    if (onlyAndroid && onlyDesktop) {
+        throw new Error("Pass at most one of --only-android or --only-desktop");
+    }
 
     const allArtifacts = [
         {
@@ -177,9 +181,11 @@ async function main() {
 
     const artifacts = onlyAndroid
         ? allArtifacts.filter((item) => item.key === "android")
-        : allArtifacts;
+        : onlyDesktop
+          ? allArtifacts.filter((item) => item.key !== "android")
+          : allArtifacts;
 
-    const manifest = { version, onlyAndroid, uploadedAt: new Date().toISOString(), downloads: {} };
+    const manifest = { version, onlyAndroid, onlyDesktop, uploadedAt: new Date().toISOString(), downloads: {} };
 
     for (const item of artifacts) {
         const localPath = path.join(DOWNLOADS_DIR, item.file);

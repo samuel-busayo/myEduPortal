@@ -198,8 +198,25 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
                     )}
 
                     {status === "error" && (
-                        <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-4 text-rose-700 dark:text-rose-300">
-                            {errorMessage}
+                        <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-4 text-rose-700 dark:text-rose-300 space-y-2.5">
+                            <p>{errorMessage}</p>
+                            {!isAndroid && versionInfo && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const fallbackUrl =
+                                            arch === "x86"
+                                                ? versionInfo.downloads.x86
+                                                : versionInfo.downloads.x64;
+                                        void openUrl(fallbackUrl).catch(() => {
+                                            window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+                                        });
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+                                >
+                                    Download {arch} Installer in Browser
+                                </button>
+                            )}
                         </div>
                     )}
 
@@ -252,6 +269,29 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
                                 </div>
                             )}
 
+                            {errorMessage && (
+                                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+                                    <p>{errorMessage}</p>
+                                    {!isAndroid && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const fallbackUrl =
+                                                    arch === "x86"
+                                                        ? versionInfo.downloads.x86
+                                                        : versionInfo.downloads.x64;
+                                                void openUrl(fallbackUrl).catch(() => {
+                                                    window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+                                                });
+                                            }}
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white"
+                                        >
+                                            Download {arch} Installer in Browser
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+
                             <button
                                 type="button"
                                 disabled={isDownloading}
@@ -261,8 +301,8 @@ export function UpdateChecker({ isOnline }: { isOnline: boolean }) {
                                 {isDownloading
                                     ? "Downloading & Installing..."
                                     : isAndroid
-                                      ? "Download Update in Browser"
-                                      : "Download & Install Update"}
+                                        ? "Download Update in Browser"
+                                        : "Download & Install Update"}
                             </button>
                         </div>
                     )}
