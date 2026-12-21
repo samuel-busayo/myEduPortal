@@ -10,9 +10,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import {
     extractCbeScores,
+    filterAssessmentsByAcademicWindow,
     getAssessmentWindowState,
     isManualGradingRequired,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
 } from "@/lib/cbt-category";
 import { FileText, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +22,7 @@ import { resetBulkAttempts } from "@/app/actions/cbt";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import type { ExamPaperData } from "@/components/cbt/exam-pdf-export-modal";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { TargetAudienceCell } from "@/components/cbt/target-audience-cell";
 
 const ExamPdfExportModal = dynamic(
     () => import("@/components/cbt/exam-pdf-export-modal").then((m) => m.ExamPdfExportModal),
@@ -407,16 +410,27 @@ export function AssessmentHubClient({
         return initialTab;
     });
 
-    // Multi-dimensional filter states
+    // Multi-dimensional filter states (defaulting cleanly to the active Session & Term)
+    const defaultAcademicWindow = useMemo(
+        () => resolveDefaultAcademicWindow(sessions, terms),
+        [sessions, terms]
+    );
+
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedClassId, setSelectedClassId] = useState(
         searchParams.get("classId") || "all"
     );
     const [selectedSessionId, setSelectedSessionId] = useState(
-        searchParams.get("sessionId") || initialSessionId || "all"
+        () =>
+            searchParams.get("sessionId") ||
+            initialSessionId ||
+            defaultAcademicWindow.defaultSessionId
     );
     const [selectedTermId, setSelectedTermId] = useState(
-        searchParams.get("termId") || initialTermId || "all"
+        () =>
+            searchParams.get("termId") ||
+            initialTermId ||
+            defaultAcademicWindow.defaultTermId
     );
     const [selectedStatus, setSelectedStatus] = useState<string>("all");
     const [selectedType, setSelectedType] = useState<string>("all");
@@ -468,14 +482,59 @@ export function AssessmentHubClient({
         return terms.filter((t) => t.sessionId === selectedSessionId);
     }, [terms, selectedSessionId]);
 
-    // Global summary across all assessments in both hubs
-    const overallAssignmentStats = useMemo(
-        () => computeDatasetStats(assignments),
-        [assignments]
+    // Term/Session-scoped collections so top executive KPIs and sub-hub summaries
+    // always reflect the active (or selected) term rather than being over-populated
+    // by prior terms.
+    const termScopedAssignments = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(assignments, {
+                sessions,
+                terms,
+                selectedSessionId,
+                selectedTermId,
+                activeTermId: defaultAcademicWindow.activeTermId,
+            }),
+        [
+            assignments,
+            sessions,
+            terms,
+            selectedSessionId,
+            selectedTermId,
+            defaultAcademicWindow.activeTermId,
+        ]
     );
-    const overallExamStats = useMemo(() => computeDatasetStats(testExams), [testExams]);
 
-    const portalTotalAssessments = assignments.length + testExams.length;
+    const termScopedTestExams = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(testExams, {
+                sessions,
+                terms,
+                selectedSessionId,
+                selectedTermId,
+                activeTermId: defaultAcademicWindow.activeTermId,
+            }),
+        [
+            testExams,
+            sessions,
+            terms,
+            selectedSessionId,
+            selectedTermId,
+            defaultAcademicWindow.activeTermId,
+        ]
+    );
+
+    // Scoped summary across assessments in the selected Session & Term
+    const overallAssignmentStats = useMemo(
+        () => computeDatasetStats(termScopedAssignments),
+        [termScopedAssignments]
+    );
+    const overallExamStats = useMemo(
+        () => computeDatasetStats(termScopedTestExams),
+        [termScopedTestExams]
+    );
+
+    const portalTotalAssessments =
+        termScopedAssignments.length + termScopedTestExams.length;
     const portalLiveNow =
         overallAssignmentStats.activeCount + overallExamStats.activeCount;
     const portalTotalScripts =
@@ -486,30 +545,13 @@ export function AssessmentHubClient({
 
     // Filter active dataset in memory (including Session & Term date windows)
     const activeDataset = activeHub === "ASSIGNMENT" ? assignments : testExams;
+    const termScopedActiveDataset =
+        activeHub === "ASSIGNMENT" ? termScopedAssignments : termScopedTestExams;
 
     const filteredItems = useMemo(() => {
-        let windowStart: Date | null = null;
-        let windowEnd: Date | null = null;
-
-        if (selectedTermId !== "all") {
-            const term = terms.find((t) => t.id === selectedTermId);
-            if (term?.startDate && term?.endDate) {
-                windowStart = new Date(term.startDate);
-                windowEnd = new Date(term.endDate);
-                windowEnd.setHours(23, 59, 59, 999);
-            }
-        } else if (selectedSessionId !== "all") {
-            const sess = sessions.find((s) => s.id === selectedSessionId);
-            if (sess?.startDate && sess?.endDate) {
-                windowStart = new Date(sess.startDate);
-                windowEnd = new Date(sess.endDate);
-                windowEnd.setHours(23, 59, 59, 999);
-            }
-        }
-
         const now = new Date();
 
-        return activeDataset.filter((item) => {
+        return termScopedActiveDataset.filter((item) => {
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase().trim();
                 const titleMatch = item.title.toLowerCase().includes(q);
@@ -535,25 +577,14 @@ export function AssessmentHubClient({
                 if (itemCat !== selectedType.toUpperCase()) return false;
             }
 
-            if (windowStart && windowEnd) {
-                const itemStart = new Date(item.startAt);
-                if (itemStart < windowStart || itemStart > windowEnd) {
-                    return false;
-                }
-            }
-
             return true;
         });
     }, [
-        activeDataset,
+        termScopedActiveDataset,
         searchQuery,
         selectedClassId,
-        selectedSessionId,
-        selectedTermId,
         selectedStatus,
         selectedType,
-        sessions,
-        terms,
     ]);
 
     // Live statistical insights computed strictly on the filtered dataset
@@ -783,7 +814,7 @@ export function AssessmentHubClient({
                         {portalTotalAssessments}
                     </p>
                     <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                        {assignments.length} assignments • {testExams.length} exams
+                        {termScopedAssignments.length} assignments • {termScopedTestExams.length} exams
                     </p>
                 </div>
                 <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm p-4">
@@ -1102,7 +1133,7 @@ export function AssessmentHubClient({
                             <option value="all">All Sessions</option>
                             {sessions.map((s) => (
                                 <option key={s.id} value={s.id}>
-                                    {s.name}
+                                    {s.name}{s.isActive ? " (Active)" : ""}
                                 </option>
                             ))}
                         </select>
@@ -1120,7 +1151,7 @@ export function AssessmentHubClient({
                             <option value="all">All Terms</option>
                             {availableTerms.map((t) => (
                                 <option key={t.id} value={t.id}>
-                                    {t.name}
+                                    {t.name}{t.isActive ? " (Active)" : ""}
                                 </option>
                             ))}
                         </select>
@@ -1186,8 +1217,7 @@ export function AssessmentHubClient({
                         </span>
                         <span>•</span>
                         <span>
-                            Showing {filteredItems.length} of {activeDataset.length} record
-                            {activeDataset.length === 1 ? "" : "s"}
+                            Showing {filteredItems.length} of {termScopedActiveDataset.length} in selected period ({activeDataset.length} total)
                         </span>
                     </div>
 
@@ -1309,18 +1339,6 @@ export function AssessmentHubClient({
                                             ).length
                                             : 0;
 
-                                        const activeArmNames =
-                                            item.targetArmIds &&
-                                                item.targetArmIds.length > 0 &&
-                                                item.class.arms
-                                                ? item.class.arms
-                                                    .filter((a) =>
-                                                        item.targetArmIds!.includes(a.id)
-                                                    )
-                                                    .map((a) => a.name)
-                                                    .join(", ")
-                                                : item.classArm?.name || "All Arms";
-
                                         const closeDateStr = new Date(
                                             item.endAt
                                         ).toLocaleDateString("en-GB", {
@@ -1350,12 +1368,19 @@ export function AssessmentHubClient({
                                                 </TableCell>
 
                                                 <TableCell className="px-4 py-3.5">
-                                                    <span className="text-sm font-semibold text-slate-800 block">
-                                                        {item.subject.name}
-                                                    </span>
-                                                    <span className="text-xs text-slate-500">
-                                                        {item.class.name} ({activeArmNames})
-                                                    </span>
+                                                    <TargetAudienceCell
+                                                        assessmentTitle={item.title}
+                                                        subjectName={item.subject.name}
+                                                        category={cat}
+                                                        classNameLabel={item.class.name}
+                                                        arms={item.class.arms}
+                                                        targetArmIds={item.targetArmIds}
+                                                        singleArmName={item.classArm?.name}
+                                                        enrolledCount={enrolled}
+                                                        submissionsCount={subs}
+                                                        manageHref={`${baseUrl}/${item.id}`}
+                                                        resultsHref={`${baseUrl}/${item.id}/results`}
+                                                    />
                                                 </TableCell>
 
                                                 <TableCell className="px-4 py-3.5 text-xs text-slate-700">

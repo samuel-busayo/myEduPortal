@@ -15,8 +15,6 @@ import {
     ChevronUp,
     Calendar,
     AlertTriangle,
-    Trophy,
-    Target,
     BarChart3,
     Download,
     BookOpenCheck,
@@ -40,9 +38,13 @@ import { CbtInstallGuideModal } from "@/components/cbt/cbt-install-guide-modal";
 import { UNIPORT_RELEASE } from "@/lib/uniport-releases";
 import { CBT_RELEASE } from "@/lib/cbt-releases";
 import {
+    filterAssessmentsByAcademicWindow,
     getAssessmentWindowState,
     isPracticalAnswerItem,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
+    type AcademicSessionWindow,
+    type AcademicTermWindow,
 } from "@/lib/cbt-category";
 import { getSubmissionScriptDetail } from "@/app/actions/cbt";
 import { cn } from "@/lib/utils";
@@ -1294,38 +1296,87 @@ function AnalyticsCard({
 export function StudentCBTClient({
     exams,
     submissions,
+    sessions = [],
+    terms = [],
     studentName,
     className,
     schoolName,
 }: {
     exams: ExamForStudent[];
     submissions: SubmissionData[];
+    sessions?: AcademicSessionWindow[];
+    terms?: AcademicTermWindow[];
     studentName: string;
     className?: string;
     schoolName?: string;
 }) {
     const searchParams = useSearchParams();
+    const defaultWindow = useMemo(
+        () => resolveDefaultAcademicWindow(sessions, terms),
+        [sessions, terms]
+    );
+    const [sessionFilter, setSessionFilter] = useState<string>(() => defaultWindow.defaultSessionId);
+    const [termFilter, setTermFilter] = useState<string>(() => defaultWindow.defaultTermId);
+
+    const availableTerms = useMemo(
+        () =>
+            sessionFilter === "all"
+                ? defaultWindow.allTerms
+                : defaultWindow.allTerms.filter((t) => t.sessionId === sessionFilter),
+        [defaultWindow.allTerms, sessionFilter]
+    );
 
     const isAssignment = (itemType?: string | null) => {
         const t = (itemType || "CBT").toUpperCase();
         return t === "ASSIGNMENT" || t.startsWith("ASSIGNMENT");
     };
 
+    const termScopedExams = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(exams, {
+                sessions,
+                terms: defaultWindow.allTerms,
+                selectedSessionId: sessionFilter,
+                selectedTermId: termFilter,
+                activeTermId: defaultWindow.activeTermId,
+                now: Date.now(),
+            }),
+        [exams, sessions, defaultWindow.allTerms, defaultWindow.activeTermId, sessionFilter, termFilter]
+    );
+
+    const termScopedSubmissions = useMemo(() => {
+        const wrapped = submissions.map((s) => ({
+            ...s,
+            status: (s.exam as any)?.status || "PUBLISHED",
+            startAt: (s.exam as any)?.startAt || s.submittedAt || null,
+            endAt: (s.exam as any)?.endAt || s.submittedAt || null,
+            createdAt: (s.exam as any)?.createdAt || s.submittedAt || null,
+        }));
+        return filterAssessmentsByAcademicWindow(wrapped, {
+            sessions,
+            terms: defaultWindow.allTerms,
+            selectedSessionId: sessionFilter,
+            selectedTermId: termFilter,
+            activeTermId: defaultWindow.activeTermId,
+            now: Date.now(),
+        }) as unknown as SubmissionData[];
+    }, [submissions, sessions, defaultWindow.allTerms, defaultWindow.activeTermId, sessionFilter, termFilter]);
+
     const assignments = useMemo(() => {
-        return exams.filter((e) => isAssignment(e.assessmentType));
-    }, [exams]);
+        return termScopedExams.filter((e) => isAssignment(e.assessmentType));
+    }, [termScopedExams]);
 
     const testExams = useMemo(() => {
-        return exams.filter((e) => !isAssignment(e.assessmentType));
-    }, [exams]);
+        return termScopedExams.filter((e) => !isAssignment(e.assessmentType));
+    }, [termScopedExams]);
 
     const assignmentSubmissions = useMemo(() => {
-        return submissions.filter((s) => isAssignment((s.exam as any)?.assessmentType));
-    }, [submissions]);
+        return termScopedSubmissions.filter((s) => isAssignment((s.exam as any)?.assessmentType));
+    }, [termScopedSubmissions]);
 
     const testExamSubmissions = useMemo(() => {
-        return submissions.filter((s) => !isAssignment((s.exam as any)?.assessmentType));
-    }, [submissions]);
+        return termScopedSubmissions.filter((s) => !isAssignment((s.exam as any)?.assessmentType));
+    }, [termScopedSubmissions]);
 
     const [activeHub, setActiveHub] = useState<"assignments" | "tests" | "all-results">(
         () => {
@@ -1403,7 +1454,7 @@ export function StudentCBTClient({
     }, [testExams, searchQuery, statusFilter]);
 
     const filteredUnifiedSubmissions = useMemo(() => {
-        return submissions.filter((sub) => {
+        return termScopedSubmissions.filter((sub) => {
             const isAssn = isAssignment((sub.exam as any)?.assessmentType);
             if (unifiedTypeFilter === "ASSIGNMENTS" && !isAssn) return false;
             if (unifiedTypeFilter === "TESTS" && isAssn) return false;
@@ -1418,67 +1469,7 @@ export function StudentCBTClient({
             }
             return true;
         });
-    }, [submissions, unifiedTypeFilter, searchQuery]);
-
-    // Metrics for Assignment Hub
-    const assignmentStats = useMemo(() => {
-        const total = assignments.length;
-        const submitted = assignments.filter((a) => !!a.submission).length;
-        const pending = total - submitted;
-        const avgScore =
-            assignmentSubmissions.length > 0
-                ? assignmentSubmissions.reduce((acc, s) => {
-                    const m = computeSubmissionMetrics(s);
-                    return acc + m.effectivePercentage;
-                }, 0) / assignmentSubmissions.length
-                : 0;
-        return { total, submitted, pending, avgScore };
-    }, [assignments, assignmentSubmissions]);
-
-    // Metrics for Test/Exam Hub
-    const testStats = useMemo(() => {
-        const total = testExams.length;
-        const completed = testExamSubmissions.length;
-        const passedCount = testExamSubmissions.filter((s) => {
-            const m = computeSubmissionMetrics(s);
-            return m.isPassed;
-        }).length;
-        const passRate = completed > 0 ? (passedCount / completed) * 100 : 0;
-        const avgScore =
-            completed > 0
-                ? testExamSubmissions.reduce((acc, s) => {
-                    const m = computeSubmissionMetrics(s);
-                    return acc + m.effectivePercentage;
-                }, 0) / completed
-                : 0;
-        return { total, completed, passRate, avgScore };
-    }, [testExams, testExamSubmissions]);
-
-    // Metrics for Unified Analytics
-    const unifiedStats = useMemo(() => {
-        const totalCompleted = submissions.length;
-        const passedCount = submissions.filter((s) => {
-            const m = computeSubmissionMetrics(s);
-            return m.isPassed;
-        }).length;
-        const passRate = totalCompleted > 0 ? (passedCount / totalCompleted) * 100 : 0;
-        const avgScore =
-            totalCompleted > 0
-                ? submissions.reduce((acc, s) => {
-                    const m = computeSubmissionMetrics(s);
-                    return acc + m.effectivePercentage;
-                }, 0) / totalCompleted
-                : 0;
-        const highestPct =
-            totalCompleted > 0
-                ? Math.max(
-                    ...submissions.map(
-                        (s) => computeSubmissionMetrics(s).effectivePercentage
-                    )
-                )
-                : 0;
-        return { totalCompleted, passedCount, passRate, avgScore, highestPct };
-    }, [submissions]);
+    }, [termScopedSubmissions, unifiedTypeFilter, searchQuery]);
 
     return (
         <div className="space-y-6">
@@ -1528,7 +1519,7 @@ export function StudentCBTClient({
                         )}
                     >
                         <BarChart3 className="h-4 w-4" />
-                        Unified Result Analytics ({submissions.length})
+                        Unified Result Analytics
                     </Button>
 
                     <Button
@@ -1597,45 +1588,9 @@ export function StudentCBTClient({
                         )}
                     </div>
 
-                    {/* Live Assignment Metrics */}
-                    <div className="grid grid-cols-4 gap-2 py-3 border-y border-emerald-100 mb-4 bg-emerald-50/40 rounded-xl px-3">
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-slate-700 uppercase">
-                                Total
-                            </p>
-                            <p className="text-lg font-black text-slate-900">
-                                {assignmentStats.total}
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-emerald-700 uppercase">
-                                Submitted
-                            </p>
-                            <p className="text-lg font-black text-emerald-800">
-                                {assignmentStats.submitted}
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-amber-700 uppercase">
-                                Pending
-                            </p>
-                            <p className="text-lg font-black text-amber-800">
-                                {assignmentStats.pending}
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-slate-700 uppercase">
-                                Avg Score
-                            </p>
-                            <p className="text-lg font-black text-slate-900">
-                                {assignmentStats.avgScore.toFixed(0)}%
-                            </p>
-                        </div>
-                    </div>
-
                     {/* In-Card Sub-Tabs */}
                     <div
-                        className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-emerald-100"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button
@@ -1649,7 +1604,7 @@ export function StudentCBTClient({
                             )}
                         >
                             <BookOpenCheck className="h-3.5 w-3.5" />
-                            Assignments ({assignments.length})
+                            Assignments
                         </button>
                         <button
                             type="button"
@@ -1662,7 +1617,7 @@ export function StudentCBTClient({
                             )}
                         >
                             <BarChart3 className="h-3.5 w-3.5" />
-                            Results ({assignmentSubmissions.length})
+                            Results
                         </button>
                     </div>
                 </div>
@@ -1716,45 +1671,9 @@ export function StudentCBTClient({
                         )}
                     </div>
 
-                    {/* Live Test/Exam Metrics */}
-                    <div className="grid grid-cols-4 gap-2 py-3 border-y border-indigo-100 mb-4 bg-indigo-50/40 rounded-xl px-3">
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-slate-700 uppercase">
-                                Scheduled
-                            </p>
-                            <p className="text-lg font-black text-slate-900">
-                                {testStats.total}
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-indigo-700 uppercase">
-                                Completed
-                            </p>
-                            <p className="text-lg font-black text-indigo-800">
-                                {testStats.completed}
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-emerald-700 uppercase">
-                                Pass Rate
-                            </p>
-                            <p className="text-lg font-black text-emerald-800">
-                                {testStats.passRate.toFixed(0)}%
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <p className="text-[11px] font-bold text-slate-700 uppercase">
-                                Avg Score
-                            </p>
-                            <p className="text-lg font-black text-slate-900">
-                                {testStats.avgScore.toFixed(0)}%
-                            </p>
-                        </div>
-                    </div>
-
                     {/* In-Card Sub-Tabs */}
                     <div
-                        className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-indigo-100"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button
@@ -1768,7 +1687,7 @@ export function StudentCBTClient({
                             )}
                         >
                             <Monitor className="h-3.5 w-3.5" />
-                            Tests &amp; Exams ({testExams.length})
+                            Tests &amp; Exams
                         </button>
                         <button
                             type="button"
@@ -1781,14 +1700,14 @@ export function StudentCBTClient({
                             )}
                         >
                             <BarChart3 className="h-3.5 w-3.5" />
-                            Results ({testExamSubmissions.length})
+                            Results
                         </button>
                     </div>
                 </div>
             </div>
 
             {/* ─── FILTER & SEARCH BAR ────────────────────────────────────────── */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
                 <div className="relative flex-1 w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                     <Input
@@ -1804,6 +1723,40 @@ export function StudentCBTClient({
                         className="pl-10 h-10 rounded-xl bg-white border-slate-200 text-xs sm:text-sm font-medium text-slate-900"
                     />
                 </div>
+
+                {sessions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <select
+                            value={sessionFilter}
+                            onChange={(e) => {
+                                setSessionFilter(e.target.value);
+                                setTermFilter("all");
+                            }}
+                            aria-label="Academic session filter"
+                            className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700"
+                        >
+                            <option value="all">All Sessions</option>
+                            {sessions.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}{s.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            value={termFilter}
+                            onChange={(e) => setTermFilter(e.target.value)}
+                            aria-label="Academic term filter"
+                            className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700"
+                        >
+                            <option value="all">All Terms</option>
+                            {availableTerms.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.name}{t.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
 
                 {activeHub === "all-results" ? (
                     <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1906,55 +1859,6 @@ export function StudentCBTClient({
 
                     {activeSubTab === "results" && (
                         <div className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
-                                        <Trophy className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Assignments Submitted
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {assignmentSubmissions.length}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-teal-600 p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 border border-teal-200">
-                                        <Target className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Average Score
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {assignmentStats.avgScore.toFixed(1)}%
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                                        <CheckCircle2 className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Passing Submissions
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {
-                                                assignmentSubmissions.filter(
-                                                    (s) =>
-                                                        computeSubmissionMetrics(s).isPassed
-                                                ).length
-                                            }
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
                             {assignmentSubmissions.length === 0 ? (
                                 <div className="bg-white border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
                                     <div className="h-14 w-14 bg-slate-100 text-slate-500 rounded-2xl flex items-center justify-center mx-auto mb-3">
@@ -2103,53 +2007,9 @@ export function StudentCBTClient({
                         </div>
                     )}
 
-                    {/* View: Test & Exam Results Analytics */}
+                    {/* View: Test & Exam Results */}
                     {activeSubTab === "results" && (
                         <div className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 border border-indigo-200">
-                                        <Trophy className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Exams Completed
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {testStats.completed}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200">
-                                        <Target className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Average Score
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {testStats.avgScore.toFixed(1)}%
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 p-4 flex items-center gap-3.5 shadow-sm">
-                                    <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
-                                        <CheckCircle2 className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                                            Pass Rate
-                                        </p>
-                                        <p className="text-2xl font-black text-slate-900">
-                                            {testStats.passRate.toFixed(0)}%
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
                             {testExamSubmissions.length === 0 ? (
                                 <div className="bg-white border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
                                     <div className="h-14 w-14 bg-slate-100 text-slate-500 rounded-2xl flex items-center justify-center mx-auto mb-3">
@@ -2183,56 +2043,6 @@ export function StudentCBTClient({
             {/* ─── ACTIVE SUB-HUB VIEW: UNIFIED RESULT ANALYTICS ──────────────── */}
             {activeHub === "all-results" && (
                 <div className="space-y-4 animate-in fade-in duration-300">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-primary p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                Total Completed
-                            </p>
-                            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">
-                                {unifiedStats.totalCompleted}
-                            </p>
-                            <p className="text-xs font-semibold text-primary mt-1">
-                                Assignments &amp; Exams
-                            </p>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-                                Overall Mean Score
-                            </p>
-                            <p className="text-2xl sm:text-3xl font-black text-indigo-900 mt-1 tabular-nums">
-                                {unifiedStats.avgScore.toFixed(1)}%
-                            </p>
-                            <p className="text-xs font-semibold text-slate-700 mt-1">
-                                Combined average
-                            </p>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-600 p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                                Overall Pass Rate
-                            </p>
-                            <p className="text-2xl sm:text-3xl font-black text-emerald-900 mt-1 tabular-nums">
-                                {unifiedStats.passRate.toFixed(0)}%
-                            </p>
-                            <p className="text-xs font-semibold text-slate-700 mt-1">
-                                {unifiedStats.passedCount} passed assessments
-                            </p>
-                        </div>
-
-                        <div className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 p-4 shadow-sm">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                                Best Performance
-                            </p>
-                            <p className="text-2xl sm:text-3xl font-black text-amber-900 mt-1 tabular-nums">
-                                {unifiedStats.highestPct.toFixed(1)}%
-                            </p>
-                            <p className="text-xs font-semibold text-slate-700 mt-1">
-                                Highest recorded percentage
-                            </p>
-                        </div>
-                    </div>
-
                     {filteredUnifiedSubmissions.length === 0 ? (
                         <div className="bg-white border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
                             <div className="h-14 w-14 bg-slate-100 text-slate-500 rounded-2xl flex items-center justify-center mx-auto mb-3">

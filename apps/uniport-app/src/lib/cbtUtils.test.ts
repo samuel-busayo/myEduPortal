@@ -12,6 +12,8 @@ import {
     parseCombinedTxtContent,
     parsePracticalTxtContent,
     parseTxtContent,
+    resolveDefaultAcademicWindow,
+    resolveUniPortTargetArms,
     validateMcqOptionSetDraft,
 } from "./cbtUtils";
 
@@ -218,6 +220,105 @@ File: Upload workbook as .xlsx`;
             selectedType: "all",
         });
         expect(activeFiltered.map((x) => x.id)).toEqual(["live-1"]);
+    });
+
+    it("resolves and compacts multi-arm assessment targets naturally", () => {
+        const all = resolveUniPortTargetArms({
+            arms: [{ id: "1", name: "Gold" }],
+            targetArmIds: [],
+        });
+        expect(all).toEqual({
+            isAllArms: true,
+            armNames: [],
+            inlineText: "All Arms",
+            countLabel: null,
+        });
+
+        const multi = resolveUniPortTargetArms({
+            arms: [
+                { id: "1", name: "Ruby" },
+                { id: "2", name: "Emerald" },
+                { id: "3", name: "Diamond" },
+            ],
+            targetArmIds: ["1", "2", "3"],
+        });
+        expect(multi).toEqual({
+            isAllArms: false,
+            armNames: ["Diamond", "Emerald", "Ruby"],
+            inlineText: "Diamond, Emerald +1",
+            countLabel: "3",
+        });
+    });
+
+    it("resolves active term default and filters assessment records by term date window", () => {
+        const sessions = [
+            {
+                id: "s-curr",
+                name: "2026/2027",
+                isActive: true,
+                terms: [
+                    {
+                        id: "t-curr",
+                        name: "First Term",
+                        sessionId: "s-curr",
+                        startDate: "2026-09-01T00:00:00Z",
+                        endDate: "2026-12-20T00:00:00Z",
+                        isActive: true,
+                    },
+                ],
+            },
+            {
+                id: "s-prev",
+                name: "2025/2026",
+                isActive: false,
+                terms: [
+                    {
+                        id: "t-prev",
+                        name: "Third Term",
+                        sessionId: "s-prev",
+                        startDate: "2026-04-20T00:00:00Z",
+                        endDate: "2026-07-25T00:00:00Z",
+                        isActive: false,
+                    },
+                ],
+            },
+        ];
+
+        const win = resolveDefaultAcademicWindow(sessions);
+        expect(win.defaultSessionId).toBe("s-curr");
+        expect(win.defaultTermId).toBe("t-curr");
+
+        const items = [
+            {
+                id: "curr-exam",
+                title: "Bio Test",
+                classId: "c1",
+                status: "PUBLISHED",
+                startAt: "2026-10-12T09:00:00Z",
+                endAt: "2026-10-13T09:00:00Z",
+            },
+            {
+                id: "prev-exam",
+                title: "Old Term Bio",
+                classId: "c1",
+                status: "CLOSED",
+                startAt: "2026-06-05T09:00:00Z",
+                endAt: "2026-06-06T09:00:00Z",
+            },
+        ];
+
+        const activeOnly = filterAssessmentRecords(items, {
+            searchQuery: "",
+            selectedClassId: "all",
+            selectedSessionId: win.defaultSessionId,
+            selectedTermId: win.defaultTermId,
+            activeTermId: win.activeTermId,
+            selectedStatus: "all",
+            selectedType: "all",
+            sessions,
+            terms: win.allTerms,
+        });
+        expect(activeOnly.map((x) => x.id)).toEqual(["curr-exam"]);
     });
 });
 

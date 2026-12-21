@@ -6,7 +6,6 @@ import {
     Download,
     Eye,
     FileText,
-    RefreshCw,
     Search,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
@@ -153,8 +152,8 @@ export function InAppNotificationCenter({
                                 type="button"
                                 onClick={() => setFilter(tab.id)}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${filter === tab.id
-                                        ? "bg-primary text-white border-primary"
-                                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                    ? "bg-primary text-white border-primary"
+                                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                                     }`}
                             >
                                 {tab.label}
@@ -170,14 +169,6 @@ export function InAppNotificationCenter({
                                 Mark All Read
                             </button>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => void refreshUniPortNotificationsNow(true)}
-                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                            title="Refresh"
-                        >
-                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                        </button>
                     </div>
                 </div>
 
@@ -208,8 +199,8 @@ export function InAppNotificationCenter({
                         <div
                             key={item.id}
                             className={`rounded-2xl border p-4 sm:p-5 space-y-2.5 transition ${!item.isRead
-                                    ? "border-primary/40 dark:border-sky-400/40 bg-primary/[0.03] dark:bg-sky-500/10"
-                                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224]"
+                                ? "border-primary/40 dark:border-sky-400/40 bg-primary/[0.03] dark:bg-sky-500/10"
+                                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224]"
                                 }`}
                         >
                             <div className="flex items-start justify-between gap-3 flex-wrap">

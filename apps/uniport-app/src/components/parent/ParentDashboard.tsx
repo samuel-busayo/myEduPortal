@@ -31,6 +31,11 @@ import {
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import {
+    filterAssessmentsByAcademicWindow,
+    resolveDefaultAcademicWindow,
+    summarizeParentAssessments,
+} from "../../lib/cbtUtils";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
 import { buildCsvBlob, prepareBlobDownload } from "../../lib/csvExport";
 import { uniportSyncEngine } from "../../lib/offlineSync";
@@ -84,6 +89,9 @@ export function ParentDashboard({
     const [perfData, setPerfData] = useState<any>(null);
     const [perfLoading, setPerfLoading] = useState(false);
     const [perfTermFilter, setPerfTermFilter] = useState("ALL");
+    const [assessmentSessionFilter, setAssessmentSessionFilter] = useState("all");
+    const [assessmentTermFilter, setAssessmentTermFilter] = useState("all");
+    const assessmentWindowChildRef = useRef<string | null>(null);
     const [assessmentKindFilter, setAssessmentKindFilter] = useState<
         "ALL" | "TEST_EXAM" | "ASSIGNMENT"
     >("ALL");
@@ -209,17 +217,66 @@ export function ParentDashboard({
         return groups.filter((g) => g.key === perfTermFilter);
     }, [perfData?.termGroups, perfTermFilter]);
 
-    const filteredAssessments = useMemo(() => {
+    const assessmentSessions: any[] = useMemo(
+        () => perfData?.assessmentAnalytics?.sessions || [],
+        [perfData?.assessmentAnalytics?.sessions]
+    );
+    const assessmentWindow = useMemo(
+        () => resolveDefaultAcademicWindow(assessmentSessions),
+        [assessmentSessions]
+    );
+    const availableAssessmentTerms = useMemo(
+        () =>
+            assessmentSessionFilter === "all"
+                ? assessmentWindow.allTerms
+                : assessmentWindow.allTerms.filter((t) => t.sessionId === assessmentSessionFilter),
+        [assessmentWindow.allTerms, assessmentSessionFilter]
+    );
+
+    useEffect(() => {
+        if (activeChild?.id && assessmentSessions.length > 0 && assessmentWindowChildRef.current !== activeChild.id) {
+            setAssessmentSessionFilter(assessmentWindow.defaultSessionId);
+            setAssessmentTermFilter(assessmentWindow.defaultTermId);
+            assessmentWindowChildRef.current = activeChild.id;
+        }
+    }, [activeChild?.id, assessmentSessions.length, assessmentWindow.defaultSessionId, assessmentWindow.defaultTermId]);
+
+    const termScopedParentAssessments = useMemo(() => {
         const list: any[] = perfData?.assessmentAnalytics?.assessments || [];
+        return filterAssessmentsByAcademicWindow(
+            list.map((a) => ({ ...a, status: a.examStatus })),
+            {
+                sessions: assessmentSessions,
+                terms: assessmentWindow.allTerms,
+                selectedSessionId: assessmentSessionFilter,
+                selectedTermId: assessmentTermFilter,
+                activeTermId: assessmentWindow.activeTermId,
+            }
+        );
+    }, [
+        perfData?.assessmentAnalytics?.assessments,
+        assessmentSessions,
+        assessmentWindow.allTerms,
+        assessmentWindow.activeTermId,
+        assessmentSessionFilter,
+        assessmentTermFilter,
+    ]);
+
+    const parentAssessmentComputed = useMemo(
+        () => summarizeParentAssessments(termScopedParentAssessments),
+        [termScopedParentAssessments]
+    );
+
+    const filteredAssessments = useMemo(() => {
         const q = assessmentSearch.trim().toLowerCase();
-        return list.filter((item) => {
+        return termScopedParentAssessments.filter((item) => {
             if (assessmentKindFilter === "TEST_EXAM" && item.isAssignment) return false;
             if (assessmentKindFilter === "ASSIGNMENT" && !item.isAssignment) return false;
             if (!q) return true;
             const hay = `${item.title || ""} ${item.subjectName || ""} ${item.category || ""}`.toLowerCase();
             return hay.includes(q);
         });
-    }, [assessmentKindFilter, assessmentSearch, perfData?.assessmentAnalytics?.assessments]);
+    }, [assessmentKindFilter, assessmentSearch, termScopedParentAssessments]);
 
     const activeChildBills: any[] = activeChild?.bills || [];
     const filteredBills = useMemo(() => {
@@ -673,7 +730,7 @@ export function ParentDashboard({
                                                         : "border-slate-200 dark:border-slate-800 hover:border-primary/40"
                                                         }`}
                                                 >
-                                                    <div className="bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800 p-5 flex items-center justify-between gap-3">
+                                                    <div className="bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800 p-5 flex flex-wrap items-center justify-between gap-3">
                                                         <div className="flex items-center gap-3 min-w-0">
                                                             <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary dark:bg-sky-500/15 dark:text-sky-300 flex items-center justify-center font-black overflow-hidden shrink-0 border border-primary/20 dark:border-sky-400/30">
                                                                 {child.passportPhoto ? (
@@ -810,11 +867,12 @@ export function ParentDashboard({
                     <KeepAlivePanel id="performance" activeTab={activeTab} visitedIds={visitedIds}>
                         {activeChild && (() => {
                         const analytics = perfData?.assessmentAnalytics;
-                        const summary = analytics?.summary;
-                        const insights: any[] = analytics?.insights || [];
-                        const subjectBreakdown: any[] = analytics?.subjectBreakdown || [];
+                        const allAssessmentsCount = analytics?.assessments?.length || 0;
+                        const summary = parentAssessmentComputed.summary;
+                        const insights: any[] = parentAssessmentComputed.insights || [];
+                        const subjectBreakdown: any[] = parentAssessmentComputed.subjectBreakdown || [];
                         const hasTermScores = Boolean(perfData?.termGroups?.length);
-                        const hasAssessments = Boolean(summary && summary.totalAssessments > 0);
+                        const hasAssessments = allAssessmentsCount > 0;
                         const avgDelta =
                             summary?.overallWardAvgPct !== null &&
                                 summary?.overallWardAvgPct !== undefined &&
@@ -901,6 +959,42 @@ export function ParentDashboard({
                                         {/* Assessments Analytics & Insights */}
                                         {hasAssessments && (
                                             <div className="space-y-4">
+                                                {assessmentSessions.length > 0 && (
+                                                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                        <span className="font-bold text-slate-600 dark:text-slate-300">
+                                                            Assessment Period Filter
+                                                        </span>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <select
+                                                                value={assessmentSessionFilter}
+                                                                onChange={(e) => {
+                                                                    setAssessmentSessionFilter(e.target.value);
+                                                                    setAssessmentTermFilter("all");
+                                                                }}
+                                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                                            >
+                                                                <option value="all">All Sessions</option>
+                                                                {assessmentSessions.map((s) => (
+                                                                    <option key={s.id} value={s.id}>
+                                                                        {s.name}{s.isActive ? " (Active)" : ""}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                            <select
+                                                                value={assessmentTermFilter}
+                                                                onChange={(e) => setAssessmentTermFilter(e.target.value)}
+                                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                                            >
+                                                                <option value="all">All Terms</option>
+                                                                {availableAssessmentTerms.map((t) => (
+                                                                    <option key={t.id} value={t.id}>
+                                                                        {t.name}{t.isActive ? " (Active)" : ""}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                )}
                                                 {/* 4-Card KPI Strip */}
                                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                                                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary dark:border-t-sky-400 bg-white dark:bg-[#0b1224] p-4">

@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { prisma as db } from "@/lib/db";
 import { formatStudentListName } from "@/lib/utils";
+import { filterAssessmentsByAcademicWindow } from "@/lib/cbt-category";
 import { getCachedSession } from "@/lib/server-session";
 import { redirect } from "next/navigation";
 import { UniPortTryoutSection } from "@/components/uniport-tryout-section";
@@ -60,11 +61,11 @@ export default async function AdminDashboardPage() {
         classCount,
         armCount,
         parentCount,
-        activeExamsCount,
+        publishedOrActiveExams,
         latestStudents,
         activeSessionData,
         pendingSubmissions,
-        recentExams,
+        recentExamsRaw,
         schoolInfo,
         dbUser,
         genderStats
@@ -73,9 +74,10 @@ export default async function AdminDashboardPage() {
         db.class.count({ where: { schoolId } }).catch(() => 0),
         (db as any).classArm.count({ where: { class: { schoolId } } }).catch(() => 0),
         db.parentProfile.count({ where: { schoolId } }).catch(() => 0),
-        (db as any).exam.count({
-            where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } }
-        }).catch(() => 0),
+        (db as any).exam.findMany({
+            where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } },
+            select: { id: true, status: true, startAt: true, endAt: true, createdAt: true },
+        }).catch(() => []),
         db.studentProfile.findMany({
             where: { schoolId },
             take: 5,
@@ -95,7 +97,24 @@ export default async function AdminDashboardPage() {
         }).catch(() => []),
         (db as any).academicSession.findFirst({
             where: { schoolId, isActive: true },
-            include: { terms: { where: { isActive: true } } }
+            select: {
+                id: true,
+                name: true,
+                startDate: true,
+                endDate: true,
+                isActive: true,
+                terms: {
+                    where: { isActive: true },
+                    select: {
+                        id: true,
+                        name: true,
+                        sessionId: true,
+                        startDate: true,
+                        endDate: true,
+                        isActive: true,
+                    },
+                },
+            },
         }).catch(() => null),
         db.scoreSubmission.findMany({
             where: {
@@ -119,7 +138,7 @@ export default async function AdminDashboardPage() {
         }).catch(() => []),
         (db as any).exam.findMany({
             where: { schoolId },
-            take: 4,
+            take: 24,
             orderBy: { startAt: "desc" },
             include: {
                 subject: { select: { name: true } },
@@ -146,6 +165,28 @@ export default async function AdminDashboardPage() {
     const studentCount = Array.isArray(genderStats)
         ? (genderStats as any[]).reduce((acc: number, curr: any) => acc + (curr._count?._all || 0), 0)
         : 0;
+
+    const activeTermObj = activeSessionData?.terms?.[0] || null;
+    const activeExamsCount = activeTermObj
+        ? filterAssessmentsByAcademicWindow(publishedOrActiveExams as any[], {
+              sessions: activeSessionData ? [activeSessionData] : [],
+              terms: [activeTermObj],
+              selectedSessionId: activeSessionData?.id,
+              selectedTermId: activeTermObj.id,
+              activeTermId: activeTermObj.id,
+          }).length
+        : publishedOrActiveExams.length;
+    const recentExams = (
+        activeTermObj
+            ? filterAssessmentsByAcademicWindow(recentExamsRaw as any[], {
+                  sessions: activeSessionData ? [activeSessionData] : [],
+                  terms: [activeTermObj],
+                  selectedSessionId: activeSessionData?.id,
+                  selectedTermId: activeTermObj.id,
+                  activeTermId: activeTermObj.id,
+              })
+            : recentExamsRaw
+    ).slice(0, 4);
 
     const activeSession = activeSessionData ? activeSessionData.name : "Not Set";
     const activeTerm = activeSessionData?.terms?.[0] ? activeSessionData.terms[0].name : "Not Set";
@@ -503,13 +544,13 @@ export default async function AdminDashboardPage() {
                 {/* Column 1 (4/7): Pending Score Approvals */}
                 <Card className="lg:col-span-4 border-slate-200/90 shadow-sm rounded-3xl overflow-hidden bg-white">
                     <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
                                     <FileCheck2 className="h-5 w-5" />
                                 </div>
-                                <div>
-                                    <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                                <div className="min-w-0">
+                                    <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
                                         Score Approval Queue
                                         {pendingSubmissions.length > 0 && (
                                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
@@ -522,7 +563,7 @@ export default async function AdminDashboardPage() {
                                     </CardDescription>
                                 </div>
                             </div>
-                            <Button variant="ghost" size="sm" className="text-primary font-bold text-xs hover:bg-primary/10 rounded-xl" asChild>
+                            <Button variant="ghost" size="sm" className="self-start sm:self-auto text-primary font-bold text-xs hover:bg-primary/10 rounded-xl shrink-0" asChild>
                                 <Link href="/admin/submissions">
                                     View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
                                 </Link>
@@ -583,17 +624,17 @@ export default async function AdminDashboardPage() {
                 {/* Column 2 (3/7): Recent Student Admissions */}
                 <Card className="lg:col-span-3 border-slate-200/90 shadow-sm rounded-3xl overflow-hidden bg-white">
                     <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="h-9 w-9 rounded-xl bg-indigo-500/10 text-indigo-700 flex items-center justify-center">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-9 w-9 rounded-xl bg-indigo-500/10 text-indigo-700 flex items-center justify-center shrink-0">
                                     <GraduationCap className="h-5 w-5" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <CardTitle className="text-base font-black text-slate-900 tracking-tight">Recent Admissions</CardTitle>
                                     <CardDescription className="text-xs text-slate-500 font-medium">Latest enrolled students.</CardDescription>
                                 </div>
                             </div>
-                            <Button variant="ghost" size="sm" className="text-primary font-bold text-xs hover:bg-primary/10 rounded-xl" asChild>
+                            <Button variant="ghost" size="sm" className="self-start sm:self-auto text-primary font-bold text-xs hover:bg-primary/10 rounded-xl shrink-0" asChild>
                                 <Link href="/admin/students">
                                     View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
                                 </Link>
@@ -651,12 +692,12 @@ export default async function AdminDashboardPage() {
             {/* ── ACTIVE EXAMINATIONS & CBT MONITOR ───────────────────────── */}
             <Card className="border-slate-200/90 shadow-sm rounded-3xl overflow-hidden bg-white">
                 <CardHeader className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-xl bg-purple-500/10 text-purple-700 flex items-center justify-center">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-9 w-9 rounded-xl bg-purple-500/10 text-purple-700 flex items-center justify-center shrink-0">
                                 <Laptop className="h-5 w-5" />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <CardTitle className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
                                     Assessments & Examinations Overview
                                 </CardTitle>
@@ -665,7 +706,7 @@ export default async function AdminDashboardPage() {
                                 </CardDescription>
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" className="text-primary font-bold text-xs hover:bg-primary/10 rounded-xl" asChild>
+                        <Button variant="ghost" size="sm" className="self-start sm:self-auto text-primary font-bold text-xs hover:bg-primary/10 rounded-xl shrink-0" asChild>
                             <Link href="/admin/cbt">
                                 View Examination Center <ChevronRight className="h-3.5 w-3.5 ml-1" />
                             </Link>

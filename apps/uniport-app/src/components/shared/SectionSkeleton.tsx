@@ -1,4 +1,4 @@
-import { CloudOff, RefreshCw } from "lucide-react";
+import { CloudOff, Loader2, RefreshCw } from "lucide-react";
 
 export type SectionSkeletonVariant =
     | "overview"
@@ -13,6 +13,49 @@ interface SectionSkeletonProps {
     label?: string;
 }
 
+export function CircularLoadingSpinner({
+    label = "Loading...",
+    compact = false,
+}: {
+    label?: string;
+    compact?: boolean;
+}) {
+    if (compact) {
+        return (
+            <div
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1224] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs"
+            >
+                <span
+                    className="h-3.5 w-3.5 rounded-full border-2 border-primary/25 border-t-primary animate-spin shrink-0"
+                    aria-hidden="true"
+                />
+                <span>{label}</span>
+            </div>
+        );
+    }
+
+    return (
+        <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center py-10 px-4 gap-3 text-center"
+        >
+            <div className="relative h-11 w-11 flex items-center justify-center">
+                <span
+                    className="absolute inset-0 rounded-full border-[3px] border-primary/20 dark:border-sky-400/20 border-t-primary dark:border-t-sky-400 animate-spin"
+                    aria-hidden="true"
+                />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary/40 dark:bg-sky-400/50 animate-pulse" />
+            </div>
+            <p className="text-xs font-bold tracking-wide text-slate-600 dark:text-slate-300">
+                {label}
+            </p>
+        </div>
+    );
+}
+
 function ShimmerBar({ className }: { className: string }) {
     return (
         <div
@@ -22,14 +65,27 @@ function ShimmerBar({ className }: { className: string }) {
 }
 
 /**
- * Branded cold-load skeleton placeholder shown ONLY when a section has zero local SQLite/RAM
- * cache on first visit. Cached revisits skip this completely and render in 0ms.
+ * Branded cold-load circular loader + skeleton placeholder shown when a section is still
+ * fetching its first offline/cloud snapshot. Cached revisits skip this completely and render in 0ms.
  */
 export function SectionSkeleton({ variant = "directory", label }: SectionSkeletonProps) {
     return (
         <div className="space-y-4 sm:space-y-5" aria-busy="true" aria-label={label || "Loading section"}>
+            {/* Live Circular Loading Banner */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] px-4 py-3 shadow-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                    <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                        <Loader2 className="h-5 w-5 animate-spin text-primary dark:text-sky-400" />
+                    </span>
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                        {label ? `${label}...` : "Loading workspace data..."}
+                    </span>
+                </div>
+                <span className="h-2 w-12 rounded-full bg-primary/20 dark:bg-sky-400/25 animate-pulse shrink-0" />
+            </div>
+
             {/* Hero Header Skeleton */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 sm:p-6 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="space-y-2.5 flex-1">
                         <ShimmerBar className="h-5 w-28 rounded-full" />
@@ -49,7 +105,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
                         {[0, 1, 2, 3].map((idx) => (
                             <div
                                 key={idx}
-                                className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3"
+                                className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-4 space-y-3"
                             >
                                 <div className="flex items-center justify-between">
                                     <ShimmerBar className="h-3.5 w-20" />
@@ -61,10 +117,10 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
                         ))}
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-5 space-y-3">
+                        <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 space-y-3">
                             <ShimmerBar className="h-5 w-44" />
                             {[0, 1, 2, 3].map((row) => (
-                                <div key={row} className="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
+                                <div key={row} className="flex items-center gap-3 py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
                                     <ShimmerBar className="h-10 w-10 rounded-xl shrink-0" />
                                     <div className="space-y-1.5 flex-1">
                                         <ShimmerBar className="h-4 w-48 max-w-full" />
@@ -74,7 +130,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
                                 </div>
                             ))}
                         </div>
-                        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-3">
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 space-y-3">
                             <ShimmerBar className="h-5 w-36" />
                             {[0, 1, 2].map((card) => (
                                 <ShimmerBar key={card} className="h-16 w-full rounded-xl" />
@@ -85,7 +141,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
             )}
 
             {variant === "directory" && (
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <ShimmerBar className="h-10 w-72 max-w-full rounded-xl" />
                         <div className="flex items-center gap-2">
@@ -97,7 +153,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
                         {[0, 1, 2, 3, 4, 5].map((row) => (
                             <div
                                 key={row}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"
+                                className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 dark:border-slate-800 p-3"
                             >
                                 <div className="flex items-center gap-3 min-w-0 flex-1">
                                     <ShimmerBar className="h-10 w-10 rounded-full shrink-0" />
@@ -119,7 +175,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
                     {[0, 1, 2, 3, 4, 5].map((card) => (
                         <div
                             key={card}
-                            className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-3"
+                            className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 space-y-3"
                         >
                             <div className="flex items-center justify-between">
                                 <ShimmerBar className="h-5 w-20 rounded-full" />
@@ -137,7 +193,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
             )}
 
             {variant === "matrix" && (
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-4 sm:p-5 space-y-4">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {[0, 1, 2, 3].map((f) => (
                             <ShimmerBar key={f} className="h-10 w-full rounded-xl" />
@@ -172,7 +228,7 @@ export function SectionSkeleton({ variant = "directory", label }: SectionSkeleto
             )}
 
             {variant === "detail" && (
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 space-y-4">
                     <div className="flex items-center gap-4">
                         <ShimmerBar className="h-16 w-16 rounded-2xl shrink-0" />
                         <div className="space-y-2 flex-1">
@@ -205,12 +261,12 @@ export function OfflineColdNotice({
     isOnline = false,
 }: OfflineColdNoticeProps) {
     return (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 sm:p-8 text-center max-w-xl mx-auto my-6 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/25 p-6 sm:p-8 text-center max-w-xl mx-auto my-6 space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
                 <CloudOff className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{message}</p>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">{title}</h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{message}</p>
             {onRetry && (
                 <button
                     type="button"

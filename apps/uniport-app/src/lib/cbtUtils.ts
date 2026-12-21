@@ -1,13 +1,30 @@
 import {
+    buildDirectorAcademicPeriodOptions,
+    computeDirectorExamSummaries,
     extractCbeScores,
+    filterAssessmentsByAcademicWindow,
+    filterDirectorExamsByPeriod,
     getAssessmentWindowState,
     injectCbeScores,
     isManualGradingRequired,
     isPracticalAnswerItem,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
     stripCbeConfig,
+    type AcademicSessionWindow,
+    type AcademicTermWindow,
     type AssessmentCategory,
+    type DirectorCampusPeriodConfig,
+    type DirectorPeriodOption,
+    type ResolvedAcademicWindow,
 } from "../../../web/lib/cbt-category";
+import {
+    summarizeParentAssessments,
+    type ParentAssessmentComputedStats,
+    type ParentAssessmentInsight,
+    type ParentAssessmentSubjectStat,
+    type ParentAssessmentSummary,
+} from "../../../web/lib/parent-analytics-utils";
 import {
     parseCombinedTxtContent,
     parsePracticalTxtContent,
@@ -18,7 +35,11 @@ import {
 } from "../../../web/lib/cbt-txt-parser";
 
 export {
+    buildDirectorAcademicPeriodOptions,
+    computeDirectorExamSummaries,
     extractCbeScores,
+    filterAssessmentsByAcademicWindow,
+    filterDirectorExamsByPeriod,
     getAssessmentWindowState,
     injectCbeScores,
     isManualGradingRequired,
@@ -27,9 +48,25 @@ export {
     parsePracticalTxtContent,
     parseTxtContent,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
     stripCbeConfig,
+    summarizeParentAssessments,
 };
-export type { AssessmentCategory, ParsedOption, ParsedQuestion, ParseResult };
+export type {
+    AcademicSessionWindow,
+    AcademicTermWindow,
+    AssessmentCategory,
+    DirectorCampusPeriodConfig,
+    DirectorPeriodOption,
+    ParentAssessmentComputedStats,
+    ParentAssessmentInsight,
+    ParentAssessmentSubjectStat,
+    ParentAssessmentSummary,
+    ParsedOption,
+    ParsedQuestion,
+    ParseResult,
+    ResolvedAcademicWindow,
+};
 
 export function isAssignmentType(assessmentType?: string | null): boolean {
     return (assessmentType || "").toUpperCase().startsWith("ASSIGNMENT");
@@ -380,35 +417,26 @@ export interface AssessmentFilterParams {
     selectedType: string;
     sessions?: any[];
     terms?: any[];
+    activeTermId?: string | null;
 }
 
 export function filterAssessmentRecords<T extends Record<string, any>>(
     items: T[],
     params: AssessmentFilterParams
 ): T[] {
-    let windowStart: Date | null = null;
-    let windowEnd: Date | null = null;
-
-    if (params.selectedTermId !== "all" && params.terms?.length) {
-        const term = params.terms.find((t) => t.id === params.selectedTermId);
-        if (term?.startDate && term?.endDate) {
-            windowStart = new Date(term.startDate);
-            windowEnd = new Date(term.endDate);
-            windowEnd.setHours(23, 59, 59, 999);
-        }
-    } else if (params.selectedSessionId !== "all" && params.sessions?.length) {
-        const sess = params.sessions.find((s) => s.id === params.selectedSessionId);
-        if (sess?.startDate && sess?.endDate) {
-            windowStart = new Date(sess.startDate);
-            windowEnd = new Date(sess.endDate);
-            windowEnd.setHours(23, 59, 59, 999);
-        }
-    }
-
-    const now = new Date();
+    const now = Date.now();
     const q = params.searchQuery.trim().toLowerCase();
 
-    return items.filter((item) => {
+    const windowed = filterAssessmentsByAcademicWindow(items as any[], {
+        sessions: params.sessions,
+        terms: params.terms,
+        selectedSessionId: params.selectedSessionId,
+        selectedTermId: params.selectedTermId,
+        activeTermId: params.activeTermId,
+        now,
+    }) as T[];
+
+    return windowed.filter((item) => {
         if (q) {
             const hay = [item.title, item.subject?.name, item.class?.name]
                 .filter(Boolean)
@@ -423,7 +451,7 @@ export function filterAssessmentRecords<T extends Record<string, any>>(
 
         if (params.selectedStatus !== "all") {
             if (params.selectedStatus === "ACTIVE") {
-                if (!getAssessmentWindowState(item, now.getTime()).isLive) return false;
+                if (!getAssessmentWindowState(item, now).isLive) return false;
             } else if (item.status !== params.selectedStatus) {
                 return false;
             }
@@ -432,11 +460,6 @@ export function filterAssessmentRecords<T extends Record<string, any>>(
         if (params.selectedType !== "all") {
             const cat = resolveAssessmentCategory(item);
             if (cat !== params.selectedType.toUpperCase()) return false;
-        }
-
-        if (windowStart && windowEnd && item.startAt) {
-            const itemStart = new Date(item.startAt);
-            if (itemStart < windowStart || itemStart > windowEnd) return false;
         }
 
         return true;
@@ -644,4 +667,84 @@ export function getOptionDisplayLetter(index: number): string {
         n = Math.floor(n / 26) - 1;
     }
     return label;
+}
+
+export interface UniPortTargetAudienceArmOption {
+    id?: string;
+    name: string;
+}
+
+const naturalArmSort = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+export function resolveUniPortTargetArms(params: {
+    arms?: UniPortTargetAudienceArmOption[];
+    targetArmIds?: string[];
+    singleArmName?: string | null;
+    explicitTargetArmsLabel?: string | null;
+}): {
+    isAllArms: boolean;
+    armNames: string[];
+    inlineText: string;
+    countLabel: string | null;
+} {
+    const selectedIds = Array.isArray(params.targetArmIds)
+        ? params.targetArmIds.filter(Boolean)
+        : [];
+    const availableArms = Array.isArray(params.arms) ? params.arms : [];
+
+    let armNames: string[] = [];
+    if (selectedIds.length > 0 && availableArms.length > 0) {
+        armNames = availableArms
+            .filter((a) => a.id && selectedIds.includes(a.id))
+            .map((a) => a.name)
+            .filter(Boolean);
+    } else if (params.singleArmName) {
+        armNames = [params.singleArmName];
+    } else if (
+        params.explicitTargetArmsLabel &&
+        !/^all(\s+class)?\s+arms$/i.test(params.explicitTargetArmsLabel.trim())
+    ) {
+        armNames = params.explicitTargetArmsLabel
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s) => Boolean(s) && !/^selected arms$/i.test(s));
+    }
+
+    armNames = Array.from(new Set(armNames)).sort(naturalArmSort);
+
+    const isAllArms = armNames.length === 0 && selectedIds.length === 0;
+    if (isAllArms) {
+        return {
+            isAllArms: true,
+            armNames: [],
+            inlineText: "All Arms",
+            countLabel: null,
+        };
+    }
+
+    if (armNames.length === 0 && selectedIds.length > 0) {
+        return {
+            isAllArms: false,
+            armNames: [],
+            inlineText: `${selectedIds.length} Selected`,
+            countLabel: String(selectedIds.length),
+        };
+    }
+
+    if (armNames.length <= 2) {
+        return {
+            isAllArms: false,
+            armNames,
+            inlineText: armNames.join(", "),
+            countLabel: null,
+        };
+    }
+
+    return {
+        isAllArms: false,
+        armNames,
+        inlineText: `${armNames.slice(0, 2).join(", ")} +${armNames.length - 2}`,
+        countLabel: String(armNames.length),
+    };
 }

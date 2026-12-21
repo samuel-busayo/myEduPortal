@@ -2,7 +2,12 @@ import { prisma as db } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { encryptPassword, decryptPassword } from "@/lib/password-vault";
-import { getAssessmentWindowState, resolveAssessmentCategory } from "@/lib/cbt-category";
+import {
+    buildDirectorAcademicPeriodOptions,
+    computeDirectorExamSummaries,
+    filterDirectorExamsByPeriod,
+    resolveAssessmentCategory,
+} from "@/lib/cbt-category";
 import { resolveNoteArmNames } from "@/lib/enotes-targeting";
 import { attachAnswerPresenceFlags, LIGHTWEIGHT_ANSWER_SELECT } from "@/lib/cbt-results-query";
 import { deduplicateOpenAnswerAttachment, signEmbeddedCbtMediaUrls } from "@/lib/cbt-storage";
@@ -200,6 +205,27 @@ export async function fetchDirectorTeachersDirectory(group: DirectorGroupContext
             name: true,
             campusName: true,
             status: true,
+            sessions: {
+                select: {
+                    id: true,
+                    name: true,
+                    startDate: true,
+                    endDate: true,
+                    isActive: true,
+                    terms: {
+                        select: {
+                            id: true,
+                            name: true,
+                            sessionId: true,
+                            startDate: true,
+                            endDate: true,
+                            isActive: true,
+                        },
+                        orderBy: { startDate: "asc" },
+                    },
+                },
+                orderBy: { startDate: "desc" },
+            },
         },
     });
 
@@ -383,6 +409,27 @@ export async function fetchDirectorExamsHub(
             name: true,
             campusName: true,
             status: true,
+            sessions: {
+                select: {
+                    id: true,
+                    name: true,
+                    startDate: true,
+                    endDate: true,
+                    isActive: true,
+                    terms: {
+                        select: {
+                            id: true,
+                            name: true,
+                            sessionId: true,
+                            startDate: true,
+                            endDate: true,
+                            isActive: true,
+                        },
+                        orderBy: { startDate: "asc" },
+                    },
+                },
+                orderBy: { startDate: "desc" },
+            },
         },
     });
 
@@ -522,50 +569,19 @@ export async function fetchDirectorExamsHub(
         };
     });
 
-    const campusSummaries = campuses.map((c) => {
-        const cExams = allExams.filter((e) => e.campusId === c.id);
-        const cWithGraded = cExams.filter((e) => e.gradedCount > 0);
-        const totalSubs = cExams.reduce((acc, e) => acc + e.submissionsCount, 0);
-        const totalGraded = cExams.reduce((acc, e) => acc + e.gradedCount, 0);
-        const totalPassed = cExams.reduce((acc, e) => acc + e.passCount, 0);
-        const meanPct = cWithGraded.length
-            ? parseFloat(
-                (
-                    cWithGraded.reduce((acc, e) => acc + e.avgPercentage, 0) /
-                    cWithGraded.length
-                ).toFixed(1)
-            )
-            : 0;
-        const passRate = totalGraded > 0
-            ? parseFloat(((totalPassed / totalGraded) * 100).toFixed(1))
-            : 0;
-
-        return {
-            campusId: c.id,
-            campusName: c.campusName || "Main Campus",
-            totalExams: cExams.length,
-            activeExams: cExams.filter((e) => getAssessmentWindowState(e).isLive).length,
-            totalQuestions: cExams.reduce((acc, e) => acc + e.questionCount, 0),
-            totalSubmissions: totalSubs,
-            meanPercentage: meanPct,
-            passRate,
-        };
-    });
-
-    const totalGradedAll = allExams.reduce((acc, e) => acc + e.gradedCount, 0);
-    const totalPassedAll = allExams.reduce((acc, e) => acc + e.passCount, 0);
-    const examsWithResults = allExams.filter((e) => e.gradedCount > 0);
-    const overallMeanPct = examsWithResults.length
-        ? parseFloat(
-            (
-                examsWithResults.reduce((acc, e) => acc + e.avgPercentage, 0) /
-                examsWithResults.length
-            ).toFixed(1)
-        )
-        : 0;
-    const overallPassRate = totalGradedAll > 0
-        ? parseFloat(((totalPassedAll / totalGradedAll) * 100).toFixed(1))
-        : 0;
+    const campusPeriods = campuses.map((c) => ({
+        id: c.id,
+        campusName: c.campusName || "Main Campus",
+        status: c.status,
+        sessions: c.sessions,
+    }));
+    const periodMeta = buildDirectorAcademicPeriodOptions(campusPeriods);
+    const defaultPeriodExams = filterDirectorExamsByPeriod(
+        allExams,
+        campusPeriods,
+        periodMeta.defaultPeriodKey
+    );
+    const defaultComputed = computeDirectorExamSummaries(defaultPeriodExams, campusPeriods);
 
     let exams = allExams;
     if (filters?.campusId && filters.campusId !== "all") {
@@ -577,21 +593,12 @@ export async function fetchDirectorExamsHub(
 
     return {
         institutionName: group.name,
-        campuses: campuses.map((c) => ({
-            id: c.id,
-            campusName: c.campusName || "Main Campus",
-            status: c.status,
-        })),
-        campusSummaries,
+        campuses: campusPeriods,
+        periodOptions: periodMeta.options,
+        defaultPeriodKey: periodMeta.defaultPeriodKey,
+        campusSummaries: defaultComputed.campusSummaries,
         exams,
-        kpis: {
-            totalExams: allExams.length,
-            activeOrPublished: allExams.filter((e) => getAssessmentWindowState(e).isLive).length,
-            totalQuestions: allExams.reduce((acc, e) => acc + e.questionCount, 0),
-            totalSubmissions: allExams.reduce((acc, e) => acc + e.submissionsCount, 0),
-            overallMeanPct,
-            overallPassRate,
-        },
+        kpis: defaultComputed.kpis,
     };
 }
 

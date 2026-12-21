@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { parseAnnouncementContent } from "@/lib/announcements";
+import { filterAssessmentsByAcademicWindow } from "@/lib/cbt-category";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { requireCampusPortalAuth } from "@/lib/portal-token";
 import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
@@ -204,11 +205,10 @@ export async function GET(req: Request) {
             termlySubmissions,
             studentReportStatuses,
             bills,
-            examsCount,
+            schoolExamsMeta,
             mockExams,
             allSubjects,
-            activeExamsCount,
-            recentExams,
+            recentExamsRaw,
             currentAdminProfile,
         ] = await Promise.all([
             effectiveTermId && effectiveSessionId
@@ -269,7 +269,10 @@ export async function GET(req: Request) {
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            prisma.exam.count({ where: { schoolId } }),
+            prisma.exam.findMany({
+                where: { schoolId },
+                select: { id: true, status: true, startAt: true, endAt: true, createdAt: true },
+            }),
             effectiveTermId && effectiveSessionId
                 ? prisma.mockExam.findMany({
                     where: { schoolId, termId: effectiveTermId, sessionId: effectiveSessionId },
@@ -285,12 +288,9 @@ export async function GET(req: Request) {
                 },
                 orderBy: { name: "asc" },
             }),
-            prisma.exam.count({
-                where: { schoolId, status: { in: ["PUBLISHED", "ACTIVE"] } },
-            }),
             prisma.exam.findMany({
                 where: { schoolId },
-                take: 4,
+                take: 24,
                 orderBy: { startAt: "desc" },
                 select: {
                     id: true,
@@ -299,6 +299,7 @@ export async function GET(req: Request) {
                     status: true,
                     startAt: true,
                     endAt: true,
+                    createdAt: true,
                     subject: { select: { name: true } },
                     class: { select: { name: true } },
                     classArm: { select: { name: true } },
@@ -312,6 +313,31 @@ export async function GET(req: Request) {
                 })
                 : Promise.resolve(null),
         ]);
+
+        const scopedExamsMeta = effectiveTermId
+            ? filterAssessmentsByAcademicWindow(schoolExamsMeta as any[], {
+                  sessions,
+                  terms: sessions.flatMap((s) => s.terms || []),
+                  selectedSessionId: effectiveSessionId || "all",
+                  selectedTermId: effectiveTermId,
+                  activeTermId: activeTermObj?.id || null,
+              })
+            : schoolExamsMeta;
+        const examsCount = scopedExamsMeta.length;
+        const activeExamsCount = scopedExamsMeta.filter(
+            (e) => e.status === "PUBLISHED" || e.status === "ACTIVE"
+        ).length;
+        const recentExams = (
+            effectiveTermId
+                ? filterAssessmentsByAcademicWindow(recentExamsRaw as any[], {
+                      sessions,
+                      terms: sessions.flatMap((s) => s.terms || []),
+                      selectedSessionId: effectiveSessionId || "all",
+                      selectedTermId: effectiveTermId,
+                      activeTermId: activeTermObj?.id || null,
+                  })
+                : recentExamsRaw
+        ).slice(0, 4);
 
         const announcements = rawAnnouncements.map((m) => {
             const parsed = parseAnnouncementContent(m.content);

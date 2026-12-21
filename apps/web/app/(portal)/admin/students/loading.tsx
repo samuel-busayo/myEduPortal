@@ -1,8 +1,17 @@
 export default function StudentsLoading() {
     return (
-        <div className="w-full space-y-6 animate-pulse pb-12 select-none">
+        <div className="w-full space-y-6 pb-12 select-none" aria-busy="true" aria-label="Loading students">
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+                <span
+                    className="h-5 w-5 rounded-full border-[2.5px] border-primary/20 border-t-primary animate-spin shrink-0"
+                    aria-hidden="true"
+                />
+                <span className="text-xs font-bold tracking-wide text-slate-700">
+                    Loading student directory...
+                </span>
+            </div>
             {/* Header outline skeleton */}
-            <div className="h-32 rounded-3xl bg-slate-100 border-2 border-slate-200" />
+            <div className="h-32 rounded-3xl bg-slate-100 border-2 border-slate-200 animate-pulse" />
 
             {/* Filter controls skeleton */}
             <div className="h-16 rounded-2xl bg-slate-100 border border-slate-200" />

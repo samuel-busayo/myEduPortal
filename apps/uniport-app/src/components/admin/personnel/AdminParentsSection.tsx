@@ -6,7 +6,6 @@ import {
     Link2,
     Loader2,
     Megaphone,
-    RefreshCw,
     Search,
     Trash2,
     X,
@@ -376,15 +375,6 @@ export function AdminParentsSection({
                                     );
                                 })}
                             </div>
-
-                            <button
-                                type="button"
-                                onClick={() => void loadParentsDirectory()}
-                                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                                title="Refresh Parents Directory"
-                            >
-                                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                            </button>
                         </div>
                     </div>
 

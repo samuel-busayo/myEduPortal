@@ -21,13 +21,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getAssessmentWindowState } from "@/lib/cbt-category";
+import {
+    computeDirectorExamSummaries,
+    filterDirectorExamsByPeriod,
+    getAssessmentWindowState,
+    type AcademicSessionWindow,
+    type DirectorPeriodOption,
+} from "@/lib/cbt-category";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import { TargetAudienceCell } from "@/components/cbt/target-audience-cell";
 
 interface CampusOption {
     id: string;
     campusName: string;
     status: string;
+    sessions?: AcademicSessionWindow[];
 }
 
 interface CampusExamSummary {
@@ -78,6 +86,8 @@ interface ExamRow {
 interface Props {
     institutionName: string;
     campuses: CampusOption[];
+    periodOptions?: DirectorPeriodOption[];
+    defaultPeriodKey?: string;
     campusSummaries: CampusExamSummary[];
     exams: ExamRow[];
     kpis: {
@@ -93,18 +103,33 @@ interface Props {
 export function ExamsHubClient({
     institutionName,
     campuses,
-    campusSummaries,
+    periodOptions = [],
+    defaultPeriodKey = "ALL",
+    campusSummaries: _initialCampusSummaries,
     exams,
-    kpis,
+    kpis: _initialKpis,
 }: Props) {
+    const [selectedPeriod, setSelectedPeriod] = useState<string>(defaultPeriodKey || "ALL");
     const [selectedCampus, setSelectedCampus] = useState<string>("ALL");
     const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
     const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
     const [searchQuery, setSearchQuery] = useState<string>("");
 
+    const periodExams = useMemo(
+        () => filterDirectorExamsByPeriod(exams, campuses, selectedPeriod),
+        [exams, campuses, selectedPeriod]
+    );
+
+    const { campusSummaries, kpis } = useMemo(() => {
+        if (periodOptions.length === 0 && campuses.every((c) => !c.sessions?.length)) {
+            return { campusSummaries: _initialCampusSummaries, kpis: _initialKpis };
+        }
+        return computeDirectorExamSummaries(periodExams, campuses);
+    }, [periodOptions.length, campuses, periodExams, _initialCampusSummaries, _initialKpis]);
+
     const filteredExams = useMemo(() => {
         const nowMs = Date.now();
-        return exams.filter((ex) => {
+        return periodExams.filter((ex) => {
             if (selectedCampus !== "ALL" && ex.campusId !== selectedCampus) return false;
             if (selectedCategory !== "ALL" && ex.category !== selectedCategory) return false;
             if (selectedStatus !== "ALL") {
@@ -122,7 +147,7 @@ export function ExamsHubClient({
             }
             return true;
         });
-    }, [exams, selectedCampus, selectedCategory, selectedStatus, searchQuery]);
+    }, [periodExams, selectedCampus, selectedCategory, selectedStatus, searchQuery]);
 
     const exportCsv = () => {
         const headers = [
@@ -325,6 +350,20 @@ export function ExamsHubClient({
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mr-1">
                         <Filter className="h-3.5 w-3.5" /> Filters:
                     </div>
+                    {periodOptions.length > 0 && (
+                        <select
+                            value={selectedPeriod}
+                            onChange={(e) => setSelectedPeriod(e.target.value)}
+                            aria-label="Academic period filter"
+                            className="h-9 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-xs font-bold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                            {periodOptions.map((p) => (
+                                <option key={p.key} value={p.key}>
+                                    {p.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                     <select
                         value={selectedCampus}
                         onChange={(e) => setSelectedCampus(e.target.value)}
@@ -381,7 +420,7 @@ export function ExamsHubClient({
                             Campus Examination Papers &amp; Performance Ledger
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Showing {filteredExams.length} of {exams.length} examination{exams.length !== 1 ? "s" : ""}
+                            Showing {filteredExams.length} of {periodExams.length} examination{periodExams.length !== 1 ? "s" : ""} in selected period ({exams.length} total)
                         </p>
                     </div>
                 </div>
@@ -447,10 +486,16 @@ export function ExamsHubClient({
                                         </td>
 
                                         <td className="py-4 px-4">
-                                            <p className="font-extrabold text-slate-800">{ex.subjectName}</p>
-                                            <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                                {ex.className} • <span className="text-indigo-600">{ex.targetArmsLabel}</span>
-                                            </p>
+                                            <TargetAudienceCell
+                                                assessmentTitle={ex.title}
+                                                subjectName={ex.subjectName}
+                                                category={ex.category}
+                                                classNameLabel={ex.className}
+                                                explicitTargetArmsLabel={ex.targetArmsLabel}
+                                                submissionsCount={ex.submissionsCount}
+                                                manageHref={`/director/exams/${ex.id}?tab=questions`}
+                                                resultsHref={`/director/exams/${ex.id}?tab=analytics`}
+                                            />
                                         </td>
 
                                         <td className="py-4 px-4">

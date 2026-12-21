@@ -14,11 +14,13 @@ import {
 import {
     computeAssessmentStats,
     computeLetterGrade,
+    filterAssessmentsByAcademicWindow,
     isAssignmentType,
     isManualGradingRequired,
     isPracticalAnswerItem,
     parsePracticalOpenAnswer,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
 } from "../../../lib/cbtUtils";
 import { buildCsvBlob } from "../../../lib/csvExport";
 import type { PortalSessionState } from "../../../lib/auth";
@@ -1228,37 +1230,66 @@ export function AssessmentResultsDetailView({
 export function UnifiedAssessmentResultsView({
     assessments,
     classes,
+    sessions = [],
     onOpenExamResults,
     onBack,
 }: {
     assessments: any[];
     classes: any[];
+    sessions?: any[];
     onOpenExamResults: (examId: string) => void;
     onBack: () => void;
 }) {
+    const defaultWindow = useMemo(() => resolveDefaultAcademicWindow(sessions), [sessions]);
     const [search, setSearch] = useState("");
+    const [sessionFilter, setSessionFilter] = useState(() => defaultWindow.defaultSessionId);
+    const [termFilter, setTermFilter] = useState(() => defaultWindow.defaultTermId);
     const [hubFilter, setHubFilter] = useState<"ALL" | "EXAM" | "ASSIGNMENT">("ALL");
     const [formatFilter, setFormatFilter] = useState<"ALL" | "CBT" | "CBP" | "CBE">("ALL");
     const [classFilter, setClassFilter] = useState("all");
 
-    const filtered = useMemo(
+    const availableTerms = useMemo(
         () =>
-            assessments.filter((it) => {
-                const isAsg = isAssignmentType(it.assessmentType);
-                if (hubFilter === "EXAM" && isAsg) return false;
-                if (hubFilter === "ASSIGNMENT" && !isAsg) return false;
-                if (formatFilter !== "ALL" && resolveAssessmentCategory(it) !== formatFilter)
-                    return false;
-                if (classFilter !== "all" && it.classId !== classFilter) return false;
-                if (search.trim()) {
-                    const q = search.trim().toLowerCase();
-                    const hay = `${it.title} ${it.subject?.name || ""} ${it.class?.name || ""}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
-            }),
-        [assessments, hubFilter, formatFilter, classFilter, search]
+            sessionFilter === "all"
+                ? defaultWindow.allTerms
+                : defaultWindow.allTerms.filter((t) => t.sessionId === sessionFilter),
+        [defaultWindow.allTerms, sessionFilter]
     );
+
+    const filtered = useMemo(() => {
+        const windowed = filterAssessmentsByAcademicWindow(assessments, {
+            sessions,
+            terms: defaultWindow.allTerms,
+            selectedSessionId: sessionFilter,
+            selectedTermId: termFilter,
+            activeTermId: defaultWindow.activeTermId,
+        });
+        return windowed.filter((it) => {
+            const isAsg = isAssignmentType(it.assessmentType);
+            if (hubFilter === "EXAM" && isAsg) return false;
+            if (hubFilter === "ASSIGNMENT" && !isAsg) return false;
+            if (formatFilter !== "ALL" && resolveAssessmentCategory(it) !== formatFilter)
+                return false;
+            if (classFilter !== "all" && it.classId !== classFilter) return false;
+            if (search.trim()) {
+                const q = search.trim().toLowerCase();
+                const hay = `${it.title} ${it.subject?.name || ""} ${it.class?.name || ""}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }, [
+        assessments,
+        sessions,
+        defaultWindow.allTerms,
+        defaultWindow.activeTermId,
+        sessionFilter,
+        termFilter,
+        hubFilter,
+        formatFilter,
+        classFilter,
+        search,
+    ]);
 
     return (
         <div className="space-y-5 text-xs">
@@ -1280,13 +1311,44 @@ export function UnifiedAssessmentResultsView({
                 </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5 grid sm:grid-cols-4 gap-2.5">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-3.5 grid sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
                 <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search title, subject, class..."
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
                 />
+                {sessions.length > 0 && (
+                    <>
+                        <select
+                            value={sessionFilter}
+                            onChange={(e) => {
+                                setSessionFilter(e.target.value);
+                                setTermFilter("all");
+                            }}
+                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                        >
+                            <option value="all">All Sessions</option>
+                            {sessions.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}{s.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            value={termFilter}
+                            onChange={(e) => setTermFilter(e.target.value)}
+                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                        >
+                            <option value="all">All Terms</option>
+                            {availableTerms.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.name}{t.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </>
+                )}
                 <select
                     value={hubFilter}
                     onChange={(e) => setHubFilter(e.target.value as any)}

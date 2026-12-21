@@ -6,7 +6,6 @@ import {
     FileText,
     Loader2,
     Plus,
-    RefreshCw,
     RotateCcw,
     Search,
 } from "lucide-react";
@@ -14,9 +13,11 @@ import {
     computeAssessmentStats,
     extractCbeScores,
     filterAssessmentRecords,
+    filterAssessmentsByAcademicWindow,
     getAssessmentStatusBadge,
     isManualGradingRequired,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
 } from "../../lib/cbtUtils";
 import type { PortalSessionState } from "../../lib/auth";
 import { getSharedModuleVaultScope } from "../../lib/backgroundSyncService";
@@ -42,8 +43,9 @@ import {
     UnifiedAssessmentResultsView,
 } from "./cbt/AssessmentResultsDetailView";
 import { ExamBuilderDetailView } from "./cbt/ExamBuilderDetailView";
+import { UniPortTargetAudienceCell } from "./cbt/TargetAudienceCell";
 import { PortalHeroHeader } from "./PortalHeroHeader";
-import { OfflineColdNotice, SectionSkeleton } from "./SectionSkeleton";
+import { CircularLoadingSpinner, OfflineColdNotice, SectionSkeleton } from "./SectionSkeleton";
 
 interface InAppAssessmentHubProps {
     session: PortalSessionState;
@@ -110,14 +112,23 @@ export function InAppAssessmentHub({
     );
     const cbtKey = `cbt:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
     const tempExamMutationIdsRef = useRef<Record<string, string>>({});
+    const initializedWindowScopeRef = useRef<string | null>(null);
 
     const applyHubPayload = useCallback((res: any) => {
         if (!res) return;
         setAssignments(res?.assignments || []);
         setTestExams(res?.testExams || []);
         if (Array.isArray(res?.classes)) setClasses(res.classes);
-        if (Array.isArray(res?.sessions)) setSessions(res.sessions);
-    }, []);
+        if (Array.isArray(res?.sessions)) {
+            setSessions(res.sessions);
+            if (initializedWindowScopeRef.current !== cbtKey && res.sessions.length > 0) {
+                const win = resolveDefaultAcademicWindow(res.sessions);
+                setSelectedSessionId(res.activeSessionId || win.defaultSessionId);
+                setSelectedTermId(res.activeTermId || win.defaultTermId);
+                initializedWindowScopeRef.current = cbtKey;
+            }
+        }
+    }, [cbtKey]);
 
     const loadHub = useCallback(async () => {
         const hasLoaded = assignments.length > 0 || testExams.length > 0;
@@ -290,9 +301,9 @@ export function InAppAssessmentHub({
                 const nextPatch =
                     actionName === "TOGGLE_EXAM_STATUS"
                         ? {
-                              status:
-                                  examDetail?.exam?.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
-                          }
+                            status:
+                                examDetail?.exam?.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
+                        }
                         : { ...payload };
                 delete (nextPatch as any).action;
                 delete (nextPatch as any).campusId;
@@ -390,12 +401,12 @@ export function InAppAssessmentHub({
                             actionName === "SAVE_QUESTION"
                                 ? 1
                                 : actionName === "DELETE_QUESTION"
-                                  ? -1
-                                  : actionName === "BULK_IMPORT_QUESTIONS"
-                                    ? Array.isArray(payload.questions)
-                                        ? payload.questions.length
-                                        : 0
-                                    : 0;
+                                    ? -1
+                                    : actionName === "BULK_IMPORT_QUESTIONS"
+                                        ? Array.isArray(payload.questions)
+                                            ? payload.questions.length
+                                            : 0
+                                        : 0;
                         const nextQCount = Math.max(0, Number(it._count?.questions || 0) + delta);
                         return { ...it, _count: { ...(it._count || {}), questions: nextQCount } };
                     })
@@ -516,6 +527,10 @@ export function InAppAssessmentHub({
         () => sessions.flatMap((s) => (s.terms || []).map((t: any) => ({ ...t, sessionId: s.id }))),
         [sessions]
     );
+    const defaultWindow = useMemo(
+        () => resolveDefaultAcademicWindow(sessions, allTerms),
+        [sessions, allTerms]
+    );
     const availableTerms = useMemo(
         () =>
             selectedSessionId === "all"
@@ -524,9 +539,38 @@ export function InAppAssessmentHub({
         [allTerms, selectedSessionId]
     );
 
-    const assignmentStats = useMemo(() => computeAssessmentStats(assignments), [assignments]);
-    const examStats = useMemo(() => computeAssessmentStats(testExams), [testExams]);
-    const portalTotal = assignments.length + testExams.length;
+    const termScopedAssignments = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(assignments, {
+                sessions,
+                terms: allTerms,
+                selectedSessionId,
+                selectedTermId,
+                activeTermId: defaultWindow.activeTermId,
+            }),
+        [assignments, sessions, allTerms, selectedSessionId, selectedTermId, defaultWindow.activeTermId]
+    );
+    const termScopedTestExams = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(testExams, {
+                sessions,
+                terms: allTerms,
+                selectedSessionId,
+                selectedTermId,
+                activeTermId: defaultWindow.activeTermId,
+            }),
+        [testExams, sessions, allTerms, selectedSessionId, selectedTermId, defaultWindow.activeTermId]
+    );
+
+    const assignmentStats = useMemo(
+        () => computeAssessmentStats(termScopedAssignments),
+        [termScopedAssignments]
+    );
+    const examStats = useMemo(
+        () => computeAssessmentStats(termScopedTestExams),
+        [termScopedTestExams]
+    );
+    const portalTotal = termScopedAssignments.length + termScopedTestExams.length;
     const portalLive = assignmentStats.activeCount + examStats.activeCount;
     const portalScripts = assignmentStats.totalSubmissions + examStats.totalSubmissions;
     const portalPending = assignmentStats.pendingManualGrading + examStats.pendingManualGrading;
@@ -539,6 +583,7 @@ export function InAppAssessmentHub({
                 selectedClassId,
                 selectedSessionId,
                 selectedTermId,
+                activeTermId: defaultWindow.activeTermId,
                 selectedStatus,
                 selectedType,
                 sessions,
@@ -550,6 +595,7 @@ export function InAppAssessmentHub({
             selectedClassId,
             selectedSessionId,
             selectedTermId,
+            defaultWindow.activeTermId,
             selectedStatus,
             selectedType,
             sessions,
@@ -626,6 +672,7 @@ export function InAppAssessmentHub({
             <UnifiedAssessmentResultsView
                 assessments={[...testExams, ...assignments]}
                 classes={classes}
+                sessions={sessions}
                 onOpenExamResults={(examId) =>
                     void loadExamDetail(examId, "EXAM_RESULTS", "UNIFIED_RESULTS")
                 }
@@ -648,14 +695,6 @@ export function InAppAssessmentHub({
                 }
                 actions={
                     <>
-                        <button
-                            type="button"
-                            onClick={() => void loadHub()}
-                            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                            title="Refresh Hub"
-                        >
-                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                        </button>
                         <button
                             type="button"
                             onClick={() => setViewMode("UNIFIED_RESULTS")}
@@ -691,7 +730,7 @@ export function InAppAssessmentHub({
                         {portalTotal}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                        {assignments.length} assignments · {testExams.length} exams
+                        {termScopedAssignments.length} assignments · {termScopedTestExams.length} exams
                     </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-4 space-y-1">
@@ -754,8 +793,8 @@ export function InAppAssessmentHub({
                             key={card.id}
                             onClick={() => setHub(card.id)}
                             className={`rounded-2xl border bg-white dark:bg-[#090f24] p-4 space-y-3 cursor-pointer transition ${selected
-                                    ? card.activeBorder
-                                    : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                                ? card.activeBorder
+                                : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
                                 }`}
                         >
                             <div className="flex items-center justify-between">
@@ -812,8 +851,8 @@ export function InAppAssessmentHub({
                                             setSubTab("MANAGE");
                                         }}
                                         className={`px-3 py-1 rounded-lg font-bold ${selected && subTab === "MANAGE"
-                                                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                                                : "text-slate-500"
+                                            ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                                            : "text-slate-500"
                                             }`}
                                     >
                                         Manage
@@ -826,8 +865,8 @@ export function InAppAssessmentHub({
                                             setSubTab("RESULTS");
                                         }}
                                         className={`px-3 py-1 rounded-lg font-bold ${selected && subTab === "RESULTS"
-                                                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                                                : "text-slate-500"
+                                            ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                                            : "text-slate-500"
                                             }`}
                                     >
                                         Statistical Insights
@@ -872,7 +911,7 @@ export function InAppAssessmentHub({
                         <option value="all">All Sessions</option>
                         {sessions.map((s) => (
                             <option key={s.id} value={s.id}>
-                                {s.name}
+                                {s.name}{s.isActive ? " (Active)" : ""}
                             </option>
                         ))}
                     </select>
@@ -884,7 +923,7 @@ export function InAppAssessmentHub({
                         <option value="all">All Terms</option>
                         {availableTerms.map((t) => (
                             <option key={t.id} value={t.id}>
-                                {t.name}
+                                {t.name}{t.isActive ? " (Active)" : ""}
                             </option>
                         ))}
                     </select>
@@ -965,9 +1004,7 @@ export function InAppAssessmentHub({
             {loading && assignments.length === 0 && testExams.length === 0 ? (
                 <SectionSkeleton variant="cards" label="Loading Assessment Hub" />
             ) : loadingDetail ? (
-                <div className="py-12 flex justify-center">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                </div>
+                <CircularLoadingSpinner label="Opening assessment workspace..." />
             ) : subTab === "RESULTS" ? (
                 <AssessmentInsightsPanel
                     items={filteredItems}
@@ -1005,13 +1042,6 @@ export function InAppAssessmentHub({
                                 const pendingManual = manual
                                     ? (item.submissions || []).filter((s: any) => s.status === "SUBMITTED").length
                                     : 0;
-                                const armNames =
-                                    Array.isArray(item.targetArmIds) && item.targetArmIds.length > 0 && item.class?.arms
-                                        ? item.class.arms
-                                            .filter((a: any) => item.targetArmIds.includes(a.id))
-                                            .map((a: any) => a.name)
-                                            .join(", ") || "Selected Arms"
-                                        : item.classArm?.name || "All Arms";
 
                                 return (
                                     <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
@@ -1026,10 +1056,10 @@ export function InAppAssessmentHub({
                                             <div className="flex items-center gap-1.5 mt-1">
                                                 <span
                                                     className={`px-2 py-0.5 rounded font-bold text-[10px] ${cat === "CBP"
-                                                            ? "bg-purple-100 text-purple-700"
-                                                            : cat === "CBE"
-                                                                ? "bg-indigo-100 text-indigo-700"
-                                                                : "bg-blue-100 text-blue-700"
+                                                        ? "bg-purple-100 text-purple-700"
+                                                        : cat === "CBE"
+                                                            ? "bg-indigo-100 text-indigo-700"
+                                                            : "bg-blue-100 text-blue-700"
                                                         }`}
                                                 >
                                                     {cat}
@@ -1044,12 +1074,21 @@ export function InAppAssessmentHub({
                                             </div>
                                         </td>
                                         <td className="p-3.5">
-                                            <p className="font-bold text-slate-800 dark:text-slate-200">
-                                                {item.subject?.name}
-                                            </p>
-                                            <p className="text-[11px] text-slate-500">
-                                                {item.class?.name} ({armNames})
-                                            </p>
+                                            <UniPortTargetAudienceCell
+                                                assessmentTitle={item.title}
+                                                subjectName={item.subject?.name || "General Subject"}
+                                                category={cat}
+                                                classNameLabel={item.class?.name || "All Classes"}
+                                                arms={item.class?.arms}
+                                                targetArmIds={item.targetArmIds}
+                                                singleArmName={item.classArm?.name}
+                                                enrolledCount={enrolled}
+                                                submissionsCount={subs}
+                                                onViewResults={() =>
+                                                    void loadExamDetail(item.id, "EXAM_RESULTS", "HUB")
+                                                }
+                                                onManage={() => void loadExamDetail(item.id, "DETAIL")}
+                                            />
                                         </td>
                                         <td className="p-3.5">
                                             <p className="font-bold">
@@ -1084,12 +1123,12 @@ export function InAppAssessmentHub({
                                         <td className="p-3.5">
                                             <span
                                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${stBadge.tone === "live"
-                                                        ? "bg-emerald-100 text-emerald-700"
-                                                        : stBadge.tone === "published"
-                                                            ? "bg-blue-100 text-blue-700"
-                                                            : stBadge.tone === "closed"
-                                                                ? "bg-rose-100 text-rose-700"
-                                                                : "bg-slate-100 text-slate-600"
+                                                    ? "bg-emerald-100 text-emerald-700"
+                                                    : stBadge.tone === "published"
+                                                        ? "bg-blue-100 text-blue-700"
+                                                        : stBadge.tone === "closed"
+                                                            ? "bg-rose-100 text-rose-700"
+                                                            : "bg-slate-100 text-slate-600"
                                                     }`}
                                             >
                                                 {stBadge.tone === "live" ? (

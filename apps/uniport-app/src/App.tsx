@@ -395,15 +395,24 @@ export default function App() {
 
     if (screen === "booting") {
         return (
-            <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col items-center justify-center gap-4">
-                <img
-                    src="/schmgt_logo.png"
-                    alt="SchMgt UniPort"
-                    className="w-16 h-16 rounded-2xl bg-white p-2 animate-pulse"
-                />
-                <div className="text-center">
-                    <p className="text-sm font-bold tracking-wide">SchMgt UniPort</p>
-                    <p className="text-xs text-slate-400">Restoring offline workspace...</p>
+            <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col items-center justify-center gap-5 px-6">
+                <div className="relative flex items-center justify-center w-24 h-24">
+                    <span
+                        className="absolute inset-0 rounded-full border-[3.5px] border-slate-800 border-t-indigo-400 border-r-indigo-400/50 animate-spin"
+                        aria-hidden="true"
+                    />
+                    <img
+                        src="/schmgt_logo.png"
+                        alt="SchMgt UniPort"
+                        className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-lg"
+                    />
+                </div>
+                <div className="text-center space-y-1">
+                    <p className="text-sm font-black tracking-wide">SchMgt UniPort</p>
+                    <p className="text-xs text-slate-400 inline-flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-ping" />
+                        Restoring offline workspace...
+                    </p>
                 </div>
             </div>
         );

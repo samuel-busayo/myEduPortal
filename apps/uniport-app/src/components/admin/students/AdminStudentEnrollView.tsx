@@ -7,7 +7,6 @@ import {
     Info,
     ListFilter,
     Loader2,
-    RefreshCw,
     ShieldCheck,
     UserPlus,
     Users,
@@ -530,7 +529,7 @@ export function AdminStudentEnrollView({
                                                 className="h-full w-full object-cover"
                                             />
                                         ) : (
-                                            <RefreshCw className="h-5 w-5" />
+                                            <GraduationCap className="h-5 w-5" />
                                         )}
                                     </div>
                                     <input

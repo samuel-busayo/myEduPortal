@@ -9,7 +9,6 @@ import {
     KeyRound,
     Mail,
     Phone,
-    RefreshCw,
     Shield,
     TableProperties,
     UserCheck,
@@ -133,15 +132,6 @@ export function DirectorAnalyticsSection({
                 badgeIcon={<BarChart3 className="w-3.5 h-3.5" />}
                 title="Institutional Analytics"
                 subtitle={tabMeta.subtitle}
-                actions={
-                    <button
-                        type="button"
-                        onClick={() => void fetchTab(activeSubTab, true)}
-                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Data
-                    </button>
-                }
             >
                 <div className="flex flex-wrap gap-2">
                     {ANALYTICS_TABS.map((t) => {

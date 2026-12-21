@@ -305,14 +305,14 @@ function StaffCredentialCell({
                         <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                             <button
                                 type="button"
-                                disabled={saving}
                                 onClick={() => void handleSavePassword(true)}
+                                disabled={saving}
                                 className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
                             >
                                 {saving ? (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
-                                    <RefreshCw className="w-3.5 h-3.5" />
+                                    <KeyRound className="w-3.5 h-3.5" />
                                 )}
                                 Auto-Generate Strong Password
                             </button>
@@ -548,15 +548,6 @@ export function DirectorAdminsDirectorySection({
                 badgeIcon={<Shield className="w-3.5 h-3.5" />}
                 title="Campus Administrators Directory"
                 subtitle={`Complete profiles, official designations, login emails, and passwords for all administrators across ${institutionName}.`}
-                actions={
-                    <button
-                        type="button"
-                        onClick={() => void loadDirectory()}
-                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
-                    </button>
-                }
             />
 
             {/* KPIs */}
@@ -1035,15 +1026,6 @@ export function DirectorTeachersDirectorySection({
                 badgeIcon={<GraduationCap className="w-3.5 h-3.5" />}
                 title="Teachers & Class Teachers Directory"
                 subtitle={`Full profiles, class teacher roles, subject assignments, login emails, and passwords across every campus of ${institutionName}.`}
-                actions={
-                    <button
-                        type="button"
-                        onClick={() => void loadDirectory()}
-                        className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
-                    >
-                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync Directory
-                    </button>
-                }
             />
 
             {/* KPIs */}

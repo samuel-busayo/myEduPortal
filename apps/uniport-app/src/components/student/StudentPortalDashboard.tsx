@@ -24,10 +24,12 @@ import {
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import {
+    filterAssessmentsByAcademicWindow,
     formatExamScheduleDate,
     formatExamStartCountdown,
     getAssessmentWindowState,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
 } from "../../lib/cbtUtils";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
 import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
@@ -77,10 +79,13 @@ export function StudentPortalDashboard({
 
     // CBT Hub state (matching Web /student/cbt)
     const [cbtSubTab, setCbtSubTab] = useState<"TEST_EXAM" | "ASSIGNMENT">("TEST_EXAM");
+    const [cbtSessionFilter, setCbtSessionFilter] = useState("all");
+    const [cbtTermFilter, setCbtTermFilter] = useState("all");
+    const cbtWindowInitRef = useRef(false);
     const [cbtCategoryFilter, setCbtCategoryFilter] = useState<"ALL" | "CBT" | "CBP" | "CBE">("ALL");
     const [cbtStatusFilter, setCbtStatusFilter] = useState<"ALL" | "ACTIVE" | "UPCOMING" | "COMPLETED" | "CLOSED">("ALL");
     const [cbtSearch, setCbtSearch] = useState("");
-    const [cbtData, setCbtData] = useState<{ assignments: any[]; testExams: any[] } | null>(null);
+    const [cbtData, setCbtData] = useState<{ assignments: any[]; testExams: any[]; sessions?: any[] } | null>(null);
     const [cbtLoading, setCbtLoading] = useState(false);
     const [nowTick, setNowTick] = useState<number>(() => Date.now());
     useEffect(() => {
@@ -194,7 +199,22 @@ export function StudentPortalDashboard({
     const pendingReportsCount = reports.length - publishedReportsCount;
     const mockExams: any[] = data?.mockExams || [];
     const subjectsList: any[] = data?.subjects || [];
-    const sessions: any[] = data?.sessions || [];
+    const sessions: any[] = cbtData?.sessions || data?.sessions || [];
+    const cbtWindow = useMemo(() => resolveDefaultAcademicWindow(sessions), [sessions]);
+    const availableCbtTerms = useMemo(
+        () =>
+            cbtSessionFilter === "all"
+                ? cbtWindow.allTerms
+                : cbtWindow.allTerms.filter((t) => t.sessionId === cbtSessionFilter),
+        [cbtWindow.allTerms, cbtSessionFilter]
+    );
+    useEffect(() => {
+        if (!cbtWindowInitRef.current && sessions.length > 0) {
+            setCbtSessionFilter(cbtWindow.defaultSessionId);
+            setCbtTermFilter(cbtWindow.defaultTermId);
+            cbtWindowInitRef.current = true;
+        }
+    }, [sessions, cbtWindow.defaultSessionId, cbtWindow.defaultTermId]);
     const eNotes: any[] = data?.eNotes || [];
     const examsSummary: any[] = data?.exams || [];
     const announcements: any[] = data?.announcements || [];
@@ -260,7 +280,6 @@ export function StudentPortalDashboard({
                 {
                     id: "cbt",
                     label: "Assessment / CBT",
-                    badge: examsSummary.length || undefined,
                 },
                 {
                     id: "enotes",
@@ -299,12 +318,33 @@ export function StudentPortalDashboard({
         return true;
     });
 
-    const baseAssessmentsList =
-        cbtSubTab === "ASSIGNMENT"
-            ? cbtData?.assignments ||
-            examsSummary.filter((e) => (e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT"))
-            : cbtData?.testExams ||
-            examsSummary.filter((e) => !(e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT"));
+    const baseAssessmentsList = useMemo(() => {
+        const rawList =
+            cbtSubTab === "ASSIGNMENT"
+                ? cbtData?.assignments ||
+                  examsSummary.filter((e) => (e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT"))
+                : cbtData?.testExams ||
+                  examsSummary.filter((e) => !(e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT"));
+        return filterAssessmentsByAcademicWindow(rawList, {
+            sessions,
+            terms: cbtWindow.allTerms,
+            selectedSessionId: cbtSessionFilter,
+            selectedTermId: cbtTermFilter,
+            activeTermId: cbtWindow.activeTermId,
+            now: nowTick,
+        });
+    }, [
+        cbtSubTab,
+        cbtData?.assignments,
+        cbtData?.testExams,
+        examsSummary,
+        sessions,
+        cbtWindow.allTerms,
+        cbtWindow.activeTermId,
+        cbtSessionFilter,
+        cbtTermFilter,
+        nowTick,
+    ]);
 
     const activeAssessmentsList = useMemo(() => {
         const q = cbtSearch.trim().toLowerCase();
@@ -326,33 +366,6 @@ export function StudentPortalDashboard({
             return true;
         });
     }, [baseAssessmentsList, cbtCategoryFilter, cbtSearch, cbtStatusFilter, nowTick]);
-
-    const cbtStats = useMemo(() => {
-        const total = baseAssessmentsList.length;
-        const activeNow = baseAssessmentsList.filter(
-            (ex: any) => getAssessmentWindowState(ex, nowTick).isLive && (!ex.submission || ex.submission.rejectionReason)
-        ).length;
-        const completed = baseAssessmentsList.filter(
-            (ex: any) => ex.submission && !(ex.submission.rejectionReason && !ex.submission.submittedAt)
-        ).length;
-        const scored = baseAssessmentsList.filter(
-            (ex: any) =>
-                ex.submission &&
-                ex.submission.score !== null &&
-                ex.submission.score !== undefined &&
-                ex.totalScore > 0
-        );
-        const meanPct = scored.length
-            ? Math.round(
-                scored.reduce(
-                    (acc: number, ex: any) =>
-                        acc + (Number(ex.submission.score) / Number(ex.totalScore)) * 100,
-                    0
-                ) / scored.length
-            )
-            : null;
-        return { total, activeNow, completed, meanPct };
-    }, [baseAssessmentsList]);
 
     return (
         <UnifiedShellLayout
@@ -386,18 +399,6 @@ export function StudentPortalDashboard({
                         {(() => {
                         const hour = new Date().getHours();
                         const timeGreeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
-                        const assignmentsList = examsSummary.filter((e) =>
-                            (e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
-                        );
-                        const testExamsList = examsSummary.filter(
-                            (e) => !(e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
-                        );
-                        const liveExamsCount = testExamsList.filter(
-                            (e) => !e.submission && getAssessmentWindowState(e, nowTick).isLive
-                        ).length;
-                        const liveAssignCount = assignmentsList.filter(
-                            (e) => !e.submission && getAssessmentWindowState(e, nowTick).isLive
-                        ).length;
 
                         return (
                             <div className="space-y-6">
@@ -503,7 +504,7 @@ export function StudentPortalDashboard({
                                                     <BookOpenCheck className="w-5 h-5" />
                                                 </div>
                                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                                    {liveAssignCount > 0 ? `${liveAssignCount} Pending` : "Homework"}
+                                                    Coursework
                                                 </span>
                                             </div>
                                             <div>
@@ -531,7 +532,7 @@ export function StudentPortalDashboard({
                                                     <Monitor className="w-5 h-5" />
                                                 </div>
                                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                                    {liveExamsCount > 0 ? `${liveExamsCount} Live` : "CBT Engine"}
+                                                    CBT Engine
                                                 </span>
                                             </div>
                                             <div>
@@ -613,22 +614,22 @@ export function StudentPortalDashboard({
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                             Assignments
                                         </p>
-                                        <p className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
-                                            {assignmentsList.length}
+                                        <p className="text-lg font-black text-emerald-700 dark:text-emerald-300 mt-1">
+                                            Coursework
                                         </p>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                            {liveAssignCount} pending submission
+                                            Homework &amp; practical tasks
                                         </p>
                                     </div>
                                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-l-4 border-l-indigo-500 bg-white dark:bg-[#0b1224] p-4 shadow-sm">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                             Tests &amp; Exams
                                         </p>
-                                        <p className="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-1 tabular-nums">
-                                            {testExamsList.length}
+                                        <p className="text-lg font-black text-indigo-700 dark:text-indigo-300 mt-1">
+                                            CBT Portal
                                         </p>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                            {liveExamsCount} scheduled / live
+                                            CBT, CBP &amp; CBE schedules
                                         </p>
                                     </div>
                                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 bg-white dark:bg-[#0b1224] p-4 shadow-sm">
@@ -840,28 +841,6 @@ export function StudentPortalDashboard({
 
                     <KeepAlivePanel id="cbt" activeTab={activeTab} visitedIds={visitedIds}>
                         <div className="space-y-4">
-                            {/* KPI Strip matching Web /student/cbt */}
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-primary bg-white dark:bg-[#090f24] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase text-slate-500">Total Listed</p>
-                                    <p className="text-2xl font-black mt-1">{cbtStats.total}</p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-emerald-600 bg-white dark:bg-[#090f24] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase text-slate-500">Active Windows</p>
-                                    <p className="text-2xl font-black text-emerald-600 mt-1">{cbtStats.activeNow}</p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-indigo-600 bg-white dark:bg-[#090f24] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase text-slate-500">Submitted</p>
-                                    <p className="text-2xl font-black mt-1">{cbtStats.completed}</p>
-                                </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 border-t-4 border-t-amber-500 bg-white dark:bg-[#090f24] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase text-slate-500">Mean Score</p>
-                                    <p className="text-2xl font-black mt-1">
-                                        {cbtStats.meanPct !== null ? `${cbtStats.meanPct}%` : "—"}
-                                    </p>
-                                </div>
-                            </div>
-
                             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
@@ -906,6 +885,37 @@ export function StudentPortalDashboard({
                                             className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                                         />
                                     </div>
+                                    {sessions.length > 0 && (
+                                        <>
+                                            <select
+                                                value={cbtSessionFilter}
+                                                onChange={(e) => {
+                                                    setCbtSessionFilter(e.target.value);
+                                                    setCbtTermFilter("all");
+                                                }}
+                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                            >
+                                                <option value="all">All Sessions</option>
+                                                {sessions.map((s) => (
+                                                    <option key={s.id} value={s.id}>
+                                                        {s.name}{s.isActive ? " (Active)" : ""}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <select
+                                                value={cbtTermFilter}
+                                                onChange={(e) => setCbtTermFilter(e.target.value)}
+                                                className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                            >
+                                                <option value="all">All Terms</option>
+                                                {availableCbtTerms.map((t) => (
+                                                    <option key={t.id} value={t.id}>
+                                                        {t.name}{t.isActive ? " (Active)" : ""}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </>
+                                    )}
                                     <select
                                         value={cbtCategoryFilter}
                                         onChange={(e) => setCbtCategoryFilter(e.target.value as any)}

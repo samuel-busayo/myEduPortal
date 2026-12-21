@@ -50,12 +50,12 @@ export default async function TeacherCBTPage({
         }),
         (prisma as any).academicSession.findMany({
             where: { schoolId: user.schoolId },
-            select: { id: true, name: true, startDate: true, endDate: true },
+            select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
             orderBy: { startDate: "desc" }
         }),
         (prisma as any).academicTerm.findMany({
             where: { schoolId: user.schoolId },
-            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true },
+            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true, isActive: true },
             orderBy: { startDate: "desc" }
         })
     ]);
@@ -189,6 +189,8 @@ export default async function TeacherCBTPage({
             testExams={testExams}
             initialHub={initialHub}
             initialTab={initialTab}
+            initialSessionId={sessionId}
+            initialTermId={termId}
         />
     );
 }

@@ -16,23 +16,35 @@ export default async function TeacherCBTResultsPage() {
     const isTeacher = user.role === "TEACHER" || user.role === "CLASS_TEACHER";
     if (!isTeacher) redirect("/login");
 
-    const teacherProfile = await (prisma as any).teacherProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-            subjectAssignments: {
-                include: {
-                    subject: true,
-                    class: {
-                        include: {
-                            arms: { select: { id: true, name: true } },
-                            _count: { select: { students: true } },
+    const [teacherProfile, sessions, terms] = await Promise.all([
+        (prisma as any).teacherProfile.findUnique({
+            where: { userId: user.id },
+            include: {
+                subjectAssignments: {
+                    include: {
+                        subject: true,
+                        class: {
+                            include: {
+                                arms: { select: { id: true, name: true } },
+                                _count: { select: { students: true } },
+                            },
                         },
+                        classArm: true,
                     },
-                    classArm: true,
                 },
             },
-        },
-    });
+        }),
+        (prisma as any).academicSession.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
+            orderBy: { startDate: "desc" },
+        }),
+        (prisma as any).academicTerm.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true, isActive: true },
+            orderBy: { startDate: "desc" },
+        }),
+    ]);
 
     if (!teacherProfile) redirect("/teacher");
 
@@ -123,6 +135,8 @@ export default async function TeacherCBTResultsPage() {
         <UnifiedResultsClient
             assessments={formattedAssessments}
             classes={classesForFilter}
+            sessions={sessions}
+            terms={terms}
             baseUrl="/teacher/cbt"
         />
     );

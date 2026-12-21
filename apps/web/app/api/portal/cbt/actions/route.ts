@@ -387,11 +387,17 @@ export async function GET(req: Request) {
             (e) => !(e.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
         );
 
+        const activeSess = sessions.find((s) => s.isActive) || null;
+        const activeTerm =
+            sessions.flatMap((s) => s.terms || []).find((t) => t.isActive) || null;
+
         return portalJson({
             assignments,
             testExams,
             classes,
             sessions,
+            activeSessionId: activeSess?.id || null,
+            activeTermId: activeTerm?.id || null,
         });
     } catch (error) {
         console.error("[portal/cbt/actions GET] Error:", error);

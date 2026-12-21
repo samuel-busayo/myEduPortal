@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   BookOpen, Play, History, Power, AlertTriangle, LogOut, ArrowLeftRight,
-  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2, RefreshCw, Lock
+  BookOpenCheck, Monitor, FlaskConical, Layers, Target, Filter, Clock, Bell, CheckCircle2, Download, Lock
 } from "lucide-react";
 import { cbtDb, isExamNotStarted, isExamWindowClosed } from "../lib/db";
 import { formatExamScheduleDate, formatExamStartCountdown } from "../lib/cbtUtils";
@@ -534,7 +534,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
               title="Check for App Updates"
               className="h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-lg sm:rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center gap-1.5 text-indigo-600 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-xs text-[10px] sm:text-[11px] font-black uppercase tracking-wider"
             >
-              <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span className="hidden md:inline">Check Update</span>
             </button>
 
@@ -589,12 +589,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
               }`}
             >
               <Monitor className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="whitespace-nowrap">Test & Exam Hub</span>
-              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
-                activeTab === "tests" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-              }`}>
-                {availableTestExams.length}
-              </span>
+              <span className="whitespace-nowrap">Test &amp; Exam Hub</span>
             </button>
 
             {/* Sub-Hub 2: Assignment Hub */}
@@ -608,11 +603,6 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
             >
               <BookOpenCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span className="whitespace-nowrap">Assignment Hub</span>
-              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
-                activeTab === "assignments" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-              }`}>
-                {availableAssignments.length}
-              </span>
             </button>
 
             {/* Sub-Hub 3: Results History */}
@@ -626,11 +616,6 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
             >
               <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span className="whitespace-nowrap">Submission History</span>
-              <span className={`px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] ${
-                activeTab === "history" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-              }`}>
-                {submissions.length}
-              </span>
             </button>
           </div>
 
@@ -655,8 +640,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
                 </p>
               </div>
               <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-xl">
-                {availableTestExams.length} Available Examination{availableTestExams.length === 1 ? "" : "s"}
-                {upcomingTestExams.length > 0 ? ` • ${upcomingTestExams.length} Scheduled` : ""}
+                CBT, CBP &amp; CBE Schedule
               </span>
             </div>
 
@@ -811,8 +795,7 @@ export function Dashboard({ student, schoolLogoUrl, onStartExam, onSignOut, onEx
                 </p>
               </div>
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">
-                {availableAssignments.length} Available Assignment{availableAssignments.length === 1 ? "" : "s"}
-                {upcomingAssignments.length > 0 ? ` • ${upcomingAssignments.length} Scheduled` : ""}
+                Coursework &amp; Homework
               </span>
             </div>
 

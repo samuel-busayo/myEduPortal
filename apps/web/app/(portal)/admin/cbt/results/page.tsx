@@ -17,7 +17,7 @@ export default async function AdminCBTResultsPage() {
         whereClause.schoolId = user.schoolId;
     }
 
-    const [classes, rawAssessments] = await Promise.all([
+    const [classes, sessions, terms, rawAssessments] = await Promise.all([
         (prisma as any).class.findMany({
             where: { schoolId: user.schoolId, status: "ACTIVE" },
             select: {
@@ -26,6 +26,16 @@ export default async function AdminCBTResultsPage() {
                 _count: { select: { students: true } },
             },
             orderBy: { name: "asc" },
+        }),
+        (prisma as any).academicSession.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
+            orderBy: { startDate: "desc" },
+        }),
+        (prisma as any).academicTerm.findMany({
+            where: { schoolId: user.schoolId },
+            select: { id: true, name: true, sessionId: true, startDate: true, endDate: true, isActive: true },
+            orderBy: { startDate: "desc" },
         }),
         (prisma as any).exam.findMany({
             where: whereClause,
@@ -80,6 +90,8 @@ export default async function AdminCBTResultsPage() {
         <UnifiedResultsClient
             assessments={formattedAssessments}
             classes={classes}
+            sessions={sessions}
+            terms={terms}
             baseUrl="/admin/cbt"
         />
     );

@@ -10,6 +10,12 @@ declare global {
                 mimeType: string,
                 base64Data: string
             ) => boolean;
+            beginNativeDownload?: (filename: string, mimeType: string) => string;
+            appendNativeDownloadChunk?: (
+                transferId: string,
+                base64Chunk: string
+            ) => boolean;
+            finishNativeDownload?: (transferId: string) => string;
         };
         AndroidAntiCheatBridge?: {
             setExamActive?: (active: boolean) => void;

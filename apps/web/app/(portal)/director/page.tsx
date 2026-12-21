@@ -237,7 +237,7 @@ export default async function DirectorDashboardPage() {
 
             {/* Campus Comparison Breakdown */}
             <Card className="rounded-2xl border-border/60 shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                     <div>
                         <CardTitle className="text-lg font-bold text-foreground">
                             Operational Campuses
@@ -246,7 +246,7 @@ export default async function DirectorDashboardPage() {
                             Individual campus performance, administrators, and academic terms.
                         </CardDescription>
                     </div>
-                    <Button asChild variant="outline" size="sm" className="rounded-xl">
+                    <Button asChild variant="outline" size="sm" className="self-start sm:self-auto rounded-xl shrink-0">
                         <Link href="/director/campuses">
                             View All Details
                             <ArrowUpRight className="w-3.5 h-3.5 ml-1" />

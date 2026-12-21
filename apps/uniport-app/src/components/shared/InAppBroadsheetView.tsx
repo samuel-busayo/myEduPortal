@@ -8,7 +8,7 @@ import {
     Download,
     Eye,
     FileText,
-    RefreshCw,
+    Loader2,
     Search,
     TrendingUp,
 } from "lucide-react";
@@ -488,10 +488,11 @@ export function InAppBroadsheetView({
                         <button
                             type="button"
                             onClick={() => void loadBroadsheet()}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            disabled={loading}
+                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                         >
-                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                            Compile
+                            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BarChart3 className="w-3.5 h-3.5" />}
+                            {loading ? "Compiling..." : "Compile"}
                         </button>
                         {compiled && (
                             <button

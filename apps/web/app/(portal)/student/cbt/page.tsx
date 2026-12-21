@@ -46,8 +46,22 @@ export default async function StudentCBTPage() {
             OR: classWideArmConditions,
         };
 
-    // Parallelize exams and lightweight submissions query (practical blobs load on demand)
-    const [exams, rawSubmissions]: [any[], any[]] = await Promise.all([
+    // Parallelize sessions, terms, exams, and lightweight submissions query
+    const [sessions, terms, exams, rawSubmissions]: [any[], any[], any[], any[]] = await Promise.all([
+        (prisma as any).academicSession
+            .findMany({
+                where: { schoolId: user.schoolId },
+                select: { id: true, name: true, startDate: true, endDate: true, isActive: true },
+                orderBy: { startDate: "desc" },
+            })
+            .catch(() => []),
+        (prisma as any).academicTerm
+            .findMany({
+                where: { schoolId: user.schoolId },
+                select: { id: true, name: true, sessionId: true, startDate: true, endDate: true, isActive: true },
+                orderBy: { startDate: "desc" },
+            })
+            .catch(() => []),
         (prisma as any).exam
             .findMany({
                 where: {
@@ -117,6 +131,8 @@ export default async function StudentCBTPage() {
             <StudentCBTClient
                 exams={examsWithStatus}
                 submissions={submissions}
+                sessions={sessions}
+                terms={terms}
                 studentName={`${studentProfile.firstName} ${studentProfile.lastName}`}
                 className={classLabel}
                 schoolName={studentProfile.school?.name || "School Portal"}

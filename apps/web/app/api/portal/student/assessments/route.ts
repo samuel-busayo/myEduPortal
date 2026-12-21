@@ -6,7 +6,10 @@ import {
 import { deduplicateOpenAnswerAttachment } from "@/lib/cbt-storage";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
-import { getAssessmentWindowState } from "@/lib/cbt-category";
+import {
+    getAssessmentWindowState,
+    resolveDefaultAcademicWindow,
+} from "@/lib/cbt-category";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -109,7 +112,7 @@ export async function GET(req: Request) {
               }
             : { OR: classWideArmConditions };
 
-        const [examsRaw, rawSubmissions] = await Promise.all([
+        const [examsRaw, rawSubmissions, sessions] = await Promise.all([
             prisma.exam.findMany({
                 where: {
                     schoolId: student.schoolId,
@@ -148,6 +151,15 @@ export async function GET(req: Request) {
                 },
                 orderBy: { submittedAt: "desc" },
             }),
+            prisma.academicSession.findMany({
+                where: { schoolId: student.schoolId },
+                include: {
+                    terms: {
+                        orderBy: { startDate: "asc" },
+                    },
+                },
+                orderBy: { startDate: "desc" },
+            }),
         ]);
 
         const submissions = await attachAnswerPresenceFlags(rawSubmissions);
@@ -174,10 +186,15 @@ export async function GET(req: Request) {
             (ex) => !(ex.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT")
         );
 
+        const win = resolveDefaultAcademicWindow(sessions);
+
         return portalJson({
             assignments,
             testExams,
             submissions,
+            sessions,
+            activeSessionId: win.activeSessionId,
+            activeTermId: win.activeTermId,
         });
     } catch (error) {
         console.error("[portal/student/assessments GET] Error:", error);

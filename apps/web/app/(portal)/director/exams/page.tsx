@@ -26,6 +26,8 @@ export default async function DirectorExamsHubPage() {
         <ExamsHubClient
             institutionName={res.institutionName || "Institution"}
             campuses={res.campuses || []}
+            periodOptions={res.periodOptions || []}
+            defaultPeriodKey={res.defaultPeriodKey || "ALL"}
             campusSummaries={res.campusSummaries || []}
             exams={res.exams || []}
             kpis={

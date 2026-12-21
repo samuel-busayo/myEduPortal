@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowLeft,
     BarChart3,
@@ -25,10 +25,13 @@ import {
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import {
+    computeDirectorExamSummaries,
+    filterDirectorExamsByPeriod,
     getAssessmentWindowState,
     isPracticalAnswerItem,
     parsePracticalOpenAnswer,
     stripCbeConfig,
+    type DirectorPeriodOption,
 } from "../../lib/cbtUtils";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { triggerCsvDownload } from "../../lib/directorUtils";
@@ -40,6 +43,7 @@ import type { DocumentViewerItem } from "../InAppDocumentViewer";
 import { RichContent } from "../RichContent";
 import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { ExportExamPaperModal } from "../shared/cbt/AssessmentModals";
+import { UniPortTargetAudienceCell } from "../shared/cbt/TargetAudienceCell";
 import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
 
 interface DirectorExamsHubSectionProps {
@@ -129,9 +133,12 @@ export function DirectorExamsHubSection({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [institutionName, setInstitutionName] = useState("Institution");
     const [campuses, setCampuses] = useState<any[]>([]);
-    const [campusSummaries, setCampusSummaries] = useState<any[]>([]);
+    const [periodOptions, setPeriodOptions] = useState<DirectorPeriodOption[]>([]);
+    const [selectedPeriod, setSelectedPeriod] = useState("ALL");
+    const initializedPeriodRef = useRef(false);
+    const [rawCampusSummaries, setRawCampusSummaries] = useState<any[]>([]);
     const [exams, setExams] = useState<any[]>([]);
-    const [kpis, setKpis] = useState<any>({
+    const [rawKpis, setRawKpis] = useState<any>({
         totalExams: 0,
         activeOrPublished: 0,
         totalQuestions: 0,
@@ -169,9 +176,16 @@ export function DirectorExamsHubSection({
                 res?.institutionName || session.school?.groupName || session.school?.schoolName || "Institution"
             );
             setCampuses(res?.campuses || []);
-            setCampusSummaries(res?.campusSummaries || []);
+            if (Array.isArray(res?.periodOptions)) {
+                setPeriodOptions(res.periodOptions);
+                if (!initializedPeriodRef.current) {
+                    setSelectedPeriod(res.defaultPeriodKey || "ALL");
+                    initializedPeriodRef.current = true;
+                }
+            }
+            setRawCampusSummaries(res?.campusSummaries || []);
             setExams(res?.exams || []);
-            setKpis(
+            setRawKpis(
                 res?.kpis || {
                     totalExams: (res?.exams || []).length,
                     activeOrPublished: 0,
@@ -298,10 +312,22 @@ export function DirectorExamsHubSection({
         [scriptCache, session.token, onToast]
     );
 
+    const periodExams = useMemo(
+        () => filterDirectorExamsByPeriod(exams, campuses, selectedPeriod),
+        [exams, campuses, selectedPeriod]
+    );
+
+    const { campusSummaries, kpis } = useMemo(() => {
+        if (periodOptions.length === 0 && campuses.every((c) => !c.sessions?.length)) {
+            return { campusSummaries: rawCampusSummaries, kpis: rawKpis };
+        }
+        return computeDirectorExamSummaries(periodExams, campuses);
+    }, [periodOptions.length, campuses, periodExams, rawCampusSummaries, rawKpis]);
+
     const filteredExams = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         const nowMs = Date.now();
-        return exams.filter((ex) => {
+        return periodExams.filter((ex) => {
             if (selectedCampus !== "ALL" && ex.campusId !== selectedCampus) return false;
             if (selectedCategory !== "ALL" && ex.category !== selectedCategory) return false;
             if (selectedStatus !== "ALL") {
@@ -318,7 +344,7 @@ export function DirectorExamsHubSection({
             }
             return true;
         });
-    }, [exams, selectedCampus, selectedCategory, selectedStatus, searchQuery]);
+    }, [periodExams, selectedCampus, selectedCategory, selectedStatus, searchQuery]);
 
     const exportSummaryCsv = () => {
         const headers = [
@@ -1369,13 +1395,6 @@ export function DirectorExamsHubSection({
                         </span>
                         <button
                             type="button"
-                            onClick={() => void loadHub()}
-                            className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
-                        >
-                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
-                        </button>
-                        <button
-                            type="button"
                             onClick={exportSummaryCsv}
                             className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-colors"
                         >
@@ -1522,6 +1541,20 @@ export function DirectorExamsHubSection({
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mr-1">
                         <Filter className="w-3.5 h-3.5" /> Filters:
                     </div>
+                    {periodOptions.length > 0 && (
+                        <select
+                            value={selectedPeriod}
+                            onChange={(e) => setSelectedPeriod(e.target.value)}
+                            aria-label="Academic period filter"
+                            className="h-9 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200 px-3 text-xs font-bold"
+                        >
+                            {periodOptions.map((p) => (
+                                <option key={p.key} value={p.key}>
+                                    {p.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                     <select
                         value={selectedCampus}
                         onChange={(e) => setSelectedCampus(e.target.value)}
@@ -1647,13 +1680,16 @@ export function DirectorExamsHubSection({
                                         </td>
 
                                         <td className="py-4 px-4">
-                                            <p className="font-extrabold text-slate-800 dark:text-slate-100">
-                                                {ex.subjectName}
-                                            </p>
-                                            <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                                                {ex.className} •{" "}
-                                                <span className="text-primary">{ex.targetArmsLabel}</span>
-                                            </p>
+                                            <UniPortTargetAudienceCell
+                                                assessmentTitle={ex.title}
+                                                subjectName={ex.subjectName}
+                                                category={ex.category}
+                                                classNameLabel={ex.className}
+                                                explicitTargetArmsLabel={ex.targetArmsLabel}
+                                                submissionsCount={ex.submissionsCount}
+                                                onManage={() => void openInspector(ex.id, "questions")}
+                                                onViewResults={() => void openInspector(ex.id, "analytics")}
+                                            />
                                         </td>
 
                                         <td className="py-4 px-4">

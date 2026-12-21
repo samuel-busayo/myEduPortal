@@ -81,6 +81,16 @@ export async function blobToBase64(blob: Blob): Promise<string> {
     });
 }
 
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+    let binary = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+        const slice = bytes.subarray(i, Math.min(i + step, bytes.length));
+        binary += String.fromCharCode(...slice);
+    }
+    return btoa(binary);
+}
+
 export async function saveDocumentInSuite(params: {
     filename: string;
     blob: Blob;
@@ -89,13 +99,53 @@ export async function saveDocumentInSuite(params: {
     const safeName = (params.filename || "document.pdf").replace(/[\\/:*?"<>|]/g, "_");
     const mimeType = params.mimeType || params.blob.type || "application/pdf";
 
-    if (isAndroidRuntime() && window.SchMgtNative?.saveBase64ToDownloads) {
-        const b64 = await blobToBase64(params.blob);
-        const ok = window.SchMgtNative.saveBase64ToDownloads(safeName, mimeType, b64);
-        if (!ok) {
-            throw new Error("Android storage write failed");
+    if (isAndroidRuntime() && window.SchMgtNative) {
+        const native = window.SchMgtNative;
+        // Prefer chunked native streaming so large .pptx / .pdf files never overflow Binder/JNI memory
+        if (
+            native.beginNativeDownload &&
+            native.appendNativeDownloadChunk &&
+            native.finishNativeDownload
+        ) {
+            const transferId = native.beginNativeDownload(safeName, mimeType);
+            if (!transferId) {
+                throw new Error("Could not initialize Android download stream");
+            }
+            const buffer = new Uint8Array(await params.blob.arrayBuffer());
+            // Keep chunks multiple of 3 bytes (384 KB) for clean Base64 encoding without padding issues
+            const chunkSize = 384 * 1024;
+            for (let offset = 0; offset < buffer.length; offset += chunkSize) {
+                const slice = buffer.subarray(offset, Math.min(offset + chunkSize, buffer.length));
+                const chunkB64 = uint8ArrayToBase64(slice);
+                const appended = native.appendNativeDownloadChunk(transferId, chunkB64);
+                if (!appended) {
+                    throw new Error("Android storage chunk write failed");
+                }
+            }
+            const rawResult = native.finishNativeDownload(transferId);
+            let parsed: { ok?: boolean; savedPath?: string; error?: string } = {};
+            try {
+                parsed = JSON.parse(rawResult || "{}");
+            } catch {
+                parsed = { ok: false, error: rawResult || "Invalid Android storage response" };
+            }
+            if (!parsed.ok) {
+                throw new Error(parsed.error || "Android storage write failed");
+            }
+            return {
+                method: "android",
+                savedPath: parsed.savedPath || `Downloads/SchMgt UniPort/${safeName}`,
+            };
         }
-        return { method: "android", savedPath: `Downloads/SchMgt UniPort/${safeName}` };
+
+        if (native.saveBase64ToDownloads) {
+            const b64 = await blobToBase64(params.blob);
+            const ok = native.saveBase64ToDownloads(safeName, mimeType, b64);
+            if (!ok) {
+                throw new Error("Android storage write failed");
+            }
+            return { method: "android", savedPath: `Downloads/SchMgt UniPort/${safeName}` };
+        }
     }
 
     if (isTauriRuntime()) {

@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
     CheckCircle2,
     Loader2,
-    RefreshCw,
     RotateCcw,
     Search,
 } from "lucide-react";
@@ -43,7 +42,6 @@ export function AdminSubmissionsSection({
     const {
         data: subsData,
         isInitialLoading: loading,
-        isBackgroundSyncing: backgroundSyncing,
         isOfflineUnavailable,
         refresh: refreshSubmissions,
         setOptimistic: setOptimisticSubs,
@@ -79,10 +77,6 @@ export function AdminSubmissionsSection({
     );
     const [reopenTarget, setReopenTarget] = useState<any | null>(null);
     const [reopening, setReopening] = useState(false);
-
-    const loadSubmissions = () => {
-        void refreshSubmissions(true);
-    };
 
     const pendingList: any[] = subsData?.pending || [];
     const approvedList: any[] = subsData?.approved || [];
@@ -536,15 +530,6 @@ export function AdminSubmissionsSection({
                                 </button>
                             </>
                         )}
-
-                        <button
-                            type="button"
-                            onClick={() => void loadSubmissions()}
-                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                            title="Refresh Queue"
-                        >
-                            <RefreshCw className={`w-4 h-4 ${loading || backgroundSyncing ? "animate-spin" : ""}`} />
-                        </button>
                     </div>
                 </div>
 

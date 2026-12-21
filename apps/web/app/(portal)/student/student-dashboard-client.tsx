@@ -61,8 +61,6 @@ export function StudentDashboardClient({
     reports,
     mockExams = [],
     subjectsCount,
-    activeExamsCount = 0,
-    activeAssignmentsCount = 0,
     eNotesCount = 0,
 }: StudentDashboardClientProps) {
     const [selectedReport, setSelectedReport] = useState<any>(null);
@@ -235,13 +233,8 @@ export function StudentDashboardClient({
                                 <div className="h-11 w-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200/70 shadow-2xs group-hover:scale-105 transition-transform">
                                     <BookOpenCheck className="h-5 w-5" />
                                 </div>
-                                <span className={cn(
-                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
-                                    activeAssignmentsCount > 0
-                                        ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                        : "bg-slate-100 text-slate-700 border-slate-200"
-                                )}>
-                                    {activeAssignmentsCount > 0 ? `${activeAssignmentsCount} Available` : "Homework"}
+                                <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs bg-emerald-100 text-emerald-800 border-emerald-300">
+                                    Coursework
                                 </span>
                             </div>
                             <div>
@@ -270,13 +263,8 @@ export function StudentDashboardClient({
                                 <div className="h-11 w-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-200/70 shadow-2xs group-hover:scale-105 transition-transform">
                                     <Monitor className="h-5 w-5" />
                                 </div>
-                                <span className={cn(
-                                    "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs",
-                                    activeExamsCount > 0
-                                        ? "bg-indigo-100 text-indigo-800 border-indigo-300"
-                                        : "bg-slate-100 text-slate-700 border-slate-200"
-                                )}>
-                                    {activeExamsCount > 0 ? `${activeExamsCount} Live Tests` : "CBT Engine"}
+                                <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs bg-indigo-100 text-indigo-800 border-indigo-300">
+                                    CBT Engine
                                 </span>
                             </div>
                             <div>
@@ -446,7 +434,7 @@ export function StudentDashboardClient({
                     </div>
                     <div>
                         <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Assignments</span>
-                        <span className="text-lg font-black text-slate-900">{activeAssignmentsCount} Available</span>
+                        <span className="text-lg font-black text-slate-900">Coursework &amp; Tasks</span>
                     </div>
                 </div>
 
@@ -455,8 +443,8 @@ export function StudentDashboardClient({
                         <Monitor className="h-5 w-5" />
                     </div>
                     <div>
-                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Tests & Exams</span>
-                        <span className="text-lg font-black text-slate-900">{activeExamsCount} Live</span>
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">Tests &amp; Exams</span>
+                        <span className="text-lg font-black text-slate-900">CBT &amp; Practicals</span>
                     </div>
                 </div>
 

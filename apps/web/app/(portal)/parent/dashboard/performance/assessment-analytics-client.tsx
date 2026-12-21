@@ -16,6 +16,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+    filterAssessmentsByAcademicWindow,
+    resolveDefaultAcademicWindow,
+} from "@/lib/cbt-category";
+import { summarizeParentAssessments } from "@/lib/parent-analytics-utils";
 import type { ParentAssessmentAnalytics, ParentAssessmentItem } from "@/lib/parent-workspace";
 
 function renderStatusBadge(item: ParentAssessmentItem) {
@@ -66,21 +71,53 @@ export function ParentAssessmentAnalyticsClient({
     studentFirstName: string;
     analytics: ParentAssessmentAnalytics;
 }) {
+    const sessions = analytics.sessions || [];
+    const defaultWindow = useMemo(() => resolveDefaultAcademicWindow(sessions), [sessions]);
+    const [sessionFilter, setSessionFilter] = useState<string>(() => defaultWindow.defaultSessionId);
+    const [termFilter, setTermFilter] = useState<string>(() => defaultWindow.defaultTermId);
     const [kindFilter, setKindFilter] = useState<"ALL" | "TEST_EXAM" | "ASSIGNMENT">("ALL");
     const [searchQuery, setSearchQuery] = useState("");
 
-    const { summary, insights, subjectBreakdown, assessments } = analytics;
+    const availableTerms = useMemo(
+        () =>
+            sessionFilter === "all"
+                ? defaultWindow.allTerms
+                : defaultWindow.allTerms.filter((t) => t.sessionId === sessionFilter),
+        [defaultWindow.allTerms, sessionFilter]
+    );
+
+    const { assessments } = analytics;
+
+    const termScopedAssessments = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(
+                assessments.map((a) => ({ ...a, status: a.examStatus })),
+                {
+                    sessions,
+                    terms: defaultWindow.allTerms,
+                    selectedSessionId: sessionFilter,
+                    selectedTermId: termFilter,
+                    activeTermId: defaultWindow.activeTermId,
+                }
+            ),
+        [assessments, sessions, defaultWindow.allTerms, defaultWindow.activeTermId, sessionFilter, termFilter]
+    );
+
+    const { summary, insights, subjectBreakdown } = useMemo(
+        () => summarizeParentAssessments(termScopedAssessments),
+        [termScopedAssessments]
+    );
 
     const filteredAssessments = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        return assessments.filter((item) => {
+        return termScopedAssessments.filter((item) => {
             if (kindFilter === "TEST_EXAM" && item.isAssignment) return false;
             if (kindFilter === "ASSIGNMENT" && !item.isAssignment) return false;
             if (!q) return true;
             const hay = `${item.title} ${item.subjectName} ${item.category} ${item.assessmentType}`.toLowerCase();
             return hay.includes(q);
         });
-    }, [assessments, kindFilter, searchQuery]);
+    }, [termScopedAssessments, kindFilter, searchQuery]);
 
     const avgDelta =
         summary.overallWardAvgPct !== null && summary.overallClassAvgPct !== null
@@ -90,7 +127,7 @@ export function ParentAssessmentAnalyticsClient({
     return (
         <div className="space-y-6">
             {/* Section Title */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-black text-slate-800 tracking-tight flex items-center gap-2">
                         <TrendingUp className="h-5 w-5 text-primary" /> Tests, Exams &amp; Assignments Analytics for{" "}
@@ -100,12 +137,50 @@ export function ParentAssessmentAnalyticsClient({
                         Real-time assessment scores, cohort benchmarks, subject mastery, and learning insights.
                     </p>
                 </div>
+
+                {sessions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <select
+                            value={sessionFilter}
+                            onChange={(e) => {
+                                setSessionFilter(e.target.value);
+                                setTermFilter("all");
+                            }}
+                            aria-label="Assessment academic session"
+                            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"
+                        >
+                            <option value="all">All Sessions</option>
+                            {sessions.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}{s.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            value={termFilter}
+                            onChange={(e) => setTermFilter(e.target.value)}
+                            aria-label="Assessment academic term"
+                            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"
+                        >
+                            <option value="all">All Terms</option>
+                            {availableTerms.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.name}{t.isActive ? " (Active)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
             </div>
 
             {summary.totalAssessments === 0 ? (
                 <div className="text-center py-14 text-slate-400 font-semibold bg-white border border-slate-100 rounded-3xl shadow-sm space-y-1">
                     <BarChart3 className="h-10 w-10 mx-auto opacity-30 text-slate-500 mb-2" />
-                    <p>No published tests, exams, or assignments recorded for {studentFirstName}&apos;s class yet.</p>
+                    <p>
+                        {assessments.length > 0
+                            ? `No assessments recorded in the selected academic term for ${studentFirstName}. Select "All Terms" to view previous records.`
+                            : `No published tests, exams, or assignments recorded for ${studentFirstName}'s class yet.`}
+                    </p>
                 </div>
             ) : (
                 <>

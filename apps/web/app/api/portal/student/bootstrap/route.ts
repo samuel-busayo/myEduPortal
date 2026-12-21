@@ -3,7 +3,7 @@ import { parseAnnouncementContent } from "@/lib/announcements";
 import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import { authenticatePortalApiRequest } from "@/lib/portal-token";
-import { getAssessmentWindowState } from "@/lib/cbt-category";
+import { filterAssessmentsByAcademicWindow, getAssessmentWindowState } from "@/lib/cbt-category";
 import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
 export async function OPTIONS() {
@@ -179,7 +179,8 @@ export async function GET(req: Request) {
             submissions.map((s: any) => [s.examId, s])
         );
         const nowMs = Date.now();
-        const exams = rawExams
+        const activeTerm = activeSession?.terms?.[0] || null;
+        const examsAll = rawExams
             .filter((ex: any) => {
                 if (excludedIds.has(ex.subject?.id)) return false;
                 if (!student.classArmId) return true;
@@ -197,6 +198,16 @@ export async function GET(req: Request) {
                     isClosed: win.isClosed,
                 };
             });
+        const exams = activeTerm
+            ? filterAssessmentsByAcademicWindow(examsAll, {
+                  sessions: activeSession ? [activeSession] : sessions,
+                  terms: [activeTerm],
+                  selectedSessionId: activeSession?.id,
+                  selectedTermId: activeTerm.id,
+                  activeTermId: activeTerm.id,
+                  now: nowMs,
+              })
+            : examsAll;
 
         const announcements = rawAnnouncements
             .map((m: any) => {
@@ -215,7 +226,6 @@ export async function GET(req: Request) {
             })
             .filter(Boolean);
 
-        const activeTerm = activeSession?.terms?.[0] || null;
         const mockExams = activeTerm
             ? await prisma.mockExam
                   .findMany({

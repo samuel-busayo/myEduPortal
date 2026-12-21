@@ -72,7 +72,7 @@ export function SyncProgressBar({
             <ShieldCheck className="h-3 w-3" /> Atomic Assessment Verification
           </span>
           <span>
-            {progress?.totalExams ? `${progress.totalExams} Available Assessment${progress.totalExams === 1 ? "" : "s"}` : "Bundling..."}
+            {progress?.totalExams ? "Bundling assessments..." : "Bundling..."}
           </span>
         </div>
       </div>
@@ -93,7 +93,7 @@ export function SyncProgressBar({
                 100% Synced & Verified
               </p>
               <p className="text-[10px] font-bold text-emerald-700">
-                {progress.totalExams} Available Assessment{progress.totalExams === 1 ? "" : "s"} Ready Offline
+                Assessments Ready Offline
               </p>
             </div>
           </div>
@@ -160,10 +160,8 @@ export function SyncProgressBar({
             <>
               <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" />
               <span>
-                {availableExamsCount > 0
-                  ? `${availableExamsCount} Available Assessment${availableExamsCount === 1 ? "" : "s"}`
-                  : lastVerifiedCount > 0
-                  ? `${lastVerifiedCount} Assessments Synced`
+                {availableExamsCount > 0 || lastVerifiedCount > 0
+                  ? "Assessments Synced & Ready"
                   : "All Assessments Synced"}
               </span>
             </>

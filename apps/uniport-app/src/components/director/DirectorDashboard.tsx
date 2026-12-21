@@ -21,7 +21,6 @@ import {
     Paperclip,
     Plus,
     Power,
-    RefreshCw,
     School,
     Search,
     Settings,
@@ -81,7 +80,6 @@ export function DirectorDashboard({
     const [activeTab, setActiveTab] = useState("overview");
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
     const [inspectCampus, setInspectCampus] = useState<{ id: string; name: string } | null>(null);
@@ -180,7 +178,6 @@ export function DirectorDashboard({
     const loadBootstrap = useCallback(
         async (forceFresh = false) => {
             if (!data) setLoading(true);
-            else if (forceFresh) setRefreshing(true);
             setError(null);
             try {
                 if (forceFresh && isOnline) {
@@ -214,7 +211,6 @@ export function DirectorDashboard({
                 setError(err?.message || "Failed to load director workspace");
             } finally {
                 setLoading(false);
-                setRefreshing(false);
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -841,15 +837,6 @@ export function DirectorDashboard({
                                         <>
                                             <button
                                                 type="button"
-                                                disabled={refreshing || !isOnline}
-                                                onClick={() => void loadBootstrap(true)}
-                                                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
-                                            >
-                                                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                                                Sync
-                                            </button>
-                                            <button
-                                                type="button"
                                                 onClick={() => setActiveTab("settings")}
                                                 className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
                                             >
@@ -1029,7 +1016,7 @@ export function DirectorDashboard({
 
                                 {/* Operational Campuses Breakdown matching Web /director */}
                                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224] shadow-sm overflow-hidden">
-                                    <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                                         <div>
                                             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                                                 Operational Campuses
@@ -1041,7 +1028,7 @@ export function DirectorDashboard({
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab("campuses")}
-                                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                            className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0"
                                         >
                                             View All Details
                                             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1448,16 +1435,6 @@ export function DirectorDashboard({
                                             </span>
                                         </>
                                     }
-                                    actions={
-                                        <button
-                                            type="button"
-                                            disabled={refreshing || !isOnline}
-                                            onClick={() => void loadBootstrap(true)}
-                                            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
-                                        >
-                                            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Sync
-                                        </button>
-                                    }
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
@@ -1812,19 +1789,6 @@ export function DirectorDashboard({
                                                 Admin Recipients: {targetAdminsList.length}
                                             </span>
                                         </>
-                                    }
-                                    actions={
-                                        <button
-                                            type="button"
-                                            disabled={refreshing || !isOnline}
-                                            onClick={() => {
-                                                void loadBootstrap(true);
-                                                void loadTargetAdmins();
-                                            }}
-                                            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors disabled:opacity-50"
-                                        >
-                                            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} /> Sync
-                                        </button>
                                     }
                                 />
                                 <form

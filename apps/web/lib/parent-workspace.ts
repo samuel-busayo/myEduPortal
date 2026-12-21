@@ -1,6 +1,13 @@
 import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
-import { isManualGradingRequired, resolveAssessmentCategory } from "@/lib/cbt-category";
+import {
+    filterAssessmentsByAcademicWindow,
+    isManualGradingRequired,
+    resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
+    type AcademicSessionWindow,
+} from "@/lib/cbt-category";
+import { summarizeParentAssessments } from "@/lib/parent-analytics-utils";
 import { calculateGrade, type GradingSystem } from "@/lib/grading";
 
 export interface ParentScopeResolution {
@@ -69,6 +76,9 @@ export interface ParentAssessmentInsight {
 }
 
 export interface ParentAssessmentAnalytics {
+    sessions?: AcademicSessionWindow[];
+    activeSessionId?: string | null;
+    activeTermId?: string | null;
     summary: {
         totalAssessments: number;
         testsExamsCount: number;
@@ -335,7 +345,7 @@ export async function compileParentAssessmentAnalytics(student: {
         }
         : { OR: classWideArmConditions };
 
-    const [exclusions, examsRaw, reportSettings, gradingSystems] = await Promise.all([
+    const [exclusions, examsRaw, sessions, reportSettings, gradingSystems] = await Promise.all([
         prisma.studentSubjectExclusion.findMany({
             where: { studentId: student.id },
             select: { subjectId: true },
@@ -353,6 +363,28 @@ export async function compileParentAssessmentAnalytics(student: {
             },
             orderBy: { startAt: "desc" },
         }),
+        prisma.academicSession.findMany({
+            where: { schoolId: student.schoolId },
+            select: {
+                id: true,
+                name: true,
+                startDate: true,
+                endDate: true,
+                isActive: true,
+                terms: {
+                    select: {
+                        id: true,
+                        name: true,
+                        sessionId: true,
+                        startDate: true,
+                        endDate: true,
+                        isActive: true,
+                    },
+                    orderBy: { startDate: "asc" },
+                },
+            },
+            orderBy: { startDate: "desc" },
+        }),
         prisma.reportSettings.findUnique({ where: { schoolId: student.schoolId } }),
         prisma.gradingSystem.findMany({
             where: { schoolId: student.schoolId },
@@ -360,6 +392,7 @@ export async function compileParentAssessmentAnalytics(student: {
         }),
     ]);
 
+    const defaultWindow = resolveDefaultAcademicWindow(sessions);
     const excludedIds = new Set(exclusions.map((e) => e.subjectId));
     const exams = examsRaw.filter((ex) => !excludedIds.has(ex.subjectId));
 
@@ -371,6 +404,9 @@ export async function compileParentAssessmentAnalytics(student: {
 
     if (exams.length === 0) {
         return {
+            sessions,
+            activeSessionId: defaultWindow.activeSessionId,
+            activeTermId: defaultWindow.activeTermId,
             summary: {
                 totalAssessments: 0,
                 testsExamsCount: 0,
@@ -584,157 +620,29 @@ export async function compileParentAssessmentAnalytics(student: {
         });
     }
 
-    const gradedItems = assessments.filter((a) => a.attemptStatus === "GRADED");
-    const pendingGradingCount = assessments.filter(
-        (a) => a.attemptStatus === "PENDING_GRADING"
-    ).length;
-    const missedCount = assessments.filter((a) => a.attemptStatus === "MISSED").length;
-    const attemptedCount = assessments.filter((a) =>
-        ["GRADED", "PENDING_GRADING", "IN_PROGRESS"].includes(a.attemptStatus)
-    ).length;
+    const defaultScopedAssessments =
+        defaultWindow.activeTermId
+            ? filterAssessmentsByAcademicWindow(
+                  assessments.map((a) => ({ ...a, status: a.examStatus })),
+                  {
+                      sessions,
+                      terms: defaultWindow.allTerms,
+                      selectedSessionId: defaultWindow.defaultSessionId,
+                      selectedTermId: defaultWindow.defaultTermId,
+                      activeTermId: defaultWindow.activeTermId,
+                  }
+              )
+            : assessments;
 
-    const avgPct = (items: ParentAssessmentItem[]): number | null => {
-        const vals = items
-            .map((x) => x.wardPercentage)
-            .filter((v): v is number => v !== null && v !== undefined);
-        if (!vals.length) return null;
-        return parseFloat((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1));
-    };
-
-    const classVals = gradedItems
-        .map((x) => x.classAveragePct)
-        .filter((v): v is number => v !== null && v !== undefined);
-
-    const overallWardAvgPct = avgPct(gradedItems);
-    const overallClassAvgPct = classVals.length
-        ? parseFloat((classVals.reduce((a, b) => a + b, 0) / classVals.length).toFixed(1))
-        : null;
-
-    const testsExamsAvgPct = avgPct(gradedItems.filter((a) => !a.isAssignment));
-    const assignmentsAvgPct = avgPct(gradedItems.filter((a) => a.isAssignment));
-    const aboveAverageCount = gradedItems.filter(
-        (a) =>
-            a.wardPercentage !== null &&
-            a.classAveragePct !== null &&
-            a.wardPercentage >= a.classAveragePct
-    ).length;
-
-    // Group per subject
-    const subjectMap = new Map<string, ParentAssessmentItem[]>();
-    for (const item of assessments) {
-        const list = subjectMap.get(item.subjectId) || [];
-        list.push(item);
-        subjectMap.set(item.subjectId, list);
-    }
-
-    const subjectBreakdown: ParentAssessmentSubjectStat[] = Array.from(subjectMap.entries())
-        .map(([subjectId, items]) => {
-            const subGraded = items.filter(
-                (i) => i.attemptStatus === "GRADED" && i.wardPercentage !== null
-            );
-            const subClassVals = subGraded
-                .map((i) => i.classAveragePct)
-                .filter((v): v is number => v !== null);
-            const subWardPcts = subGraded.map((i) => i.wardPercentage as number);
-            return {
-                subjectId,
-                subjectName: items[0]?.subjectName || "Subject",
-                gradedCount: subGraded.length,
-                totalCount: items.length,
-                wardAveragePct: subWardPcts.length
-                    ? parseFloat(
-                        (subWardPcts.reduce((a, b) => a + b, 0) / subWardPcts.length).toFixed(1)
-                    )
-                    : null,
-                classAveragePct: subClassVals.length
-                    ? parseFloat(
-                        (subClassVals.reduce((a, b) => a + b, 0) / subClassVals.length).toFixed(1)
-                    )
-                    : null,
-                highestPct: subWardPcts.length ? Math.max(...subWardPcts) : null,
-            };
-        })
-        .sort((a, b) => (b.wardAveragePct ?? -1) - (a.wardAveragePct ?? -1));
-
-    // Deterministic Coaching Insights
-    const insights: ParentAssessmentInsight[] = [];
-    if (overallWardAvgPct !== null && overallClassAvgPct !== null) {
-        const delta = parseFloat((overallWardAvgPct - overallClassAvgPct).toFixed(1));
-        if (delta >= 5) {
-            insights.push({
-                tone: "positive",
-                title: "Outperforming Class Benchmark",
-                detail: `Overall assessment average (${overallWardAvgPct}%) is ${delta}% above the class cohort mean (${overallClassAvgPct}%).`,
-            });
-        } else if (delta <= -5) {
-            insights.push({
-                tone: "warning",
-                title: "Trailing Class Mean",
-                detail: `Overall assessment average (${overallWardAvgPct}%) is ${Math.abs(delta)}% below the class cohort average (${overallClassAvgPct}%).`,
-            });
-        } else {
-            insights.push({
-                tone: "info",
-                title: "Steady With Class Pace",
-                detail: `Overall assessment average (${overallWardAvgPct}%) tracks closely alongside the class benchmark (${overallClassAvgPct}%).`,
-            });
-        }
-    }
-
-    const gradedSubjects = subjectBreakdown.filter((s) => s.wardAveragePct !== null);
-    if (gradedSubjects.length > 0) {
-        const best = gradedSubjects[0];
-        if (best) {
-            insights.push({
-                tone: "positive",
-                title: `Top Subject: ${best.subjectName}`,
-                detail: `Averaging ${best.wardAveragePct}% across ${best.gradedCount} graded assessment${best.gradedCount === 1 ? "" : "s"}${best.classAveragePct !== null ? ` (class avg ${best.classAveragePct}%)` : ""
-                    }.`,
-            });
-        }
-        const lowest = gradedSubjects[gradedSubjects.length - 1];
-        if (lowest && gradedSubjects.length > 1 && (lowest.wardAveragePct ?? 100) < 60) {
-            insights.push({
-                tone: "warning",
-                title: `Support Opportunity: ${lowest.subjectName}`,
-                detail: `Currently at ${lowest.wardAveragePct}% across graded tests/assignments — focused practice can boost upcoming term marks.`,
-            });
-        }
-    }
-
-    if (pendingGradingCount > 0) {
-        insights.push({
-            tone: "info",
-            title: `${pendingGradingCount} Submission${pendingGradingCount === 1 ? "" : "s"} Awaiting Grading`,
-            detail: "Practical/written assessments (CBP/CBE) remain hidden as Pending Grading until the subject teacher finalizes scores.",
-        });
-    }
-
-    if (missedCount > 0) {
-        insights.push({
-            tone: "warning",
-            title: `${missedCount} Closed Assessment${missedCount === 1 ? "" : "s"} Missed`,
-            detail: "Check deadlines early to prevent missing scheduled tests or assignments before the portal window closes.",
-        });
-    }
+    const computed = summarizeParentAssessments(defaultScopedAssessments);
 
     return {
-        summary: {
-            totalAssessments: assessments.length,
-            testsExamsCount: assessments.filter((a) => !a.isAssignment).length,
-            assignmentsCount: assessments.filter((a) => a.isAssignment).length,
-            attemptedCount,
-            gradedCount: gradedItems.length,
-            pendingGradingCount,
-            missedCount,
-            overallWardAvgPct,
-            overallClassAvgPct,
-            testsExamsAvgPct,
-            assignmentsAvgPct,
-            aboveAverageCount,
-        },
-        insights: insights.slice(0, 4),
-        subjectBreakdown,
+        sessions,
+        activeSessionId: defaultWindow.activeSessionId,
+        activeTermId: defaultWindow.activeTermId,
+        summary: computed.summary,
+        insights: computed.insights,
+        subjectBreakdown: computed.subjectBreakdown,
         assessments,
     };
 }

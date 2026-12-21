@@ -257,6 +257,7 @@ export function InAppDocumentViewer({
                         mimeType={doc.mimeType}
                         title={doc.title}
                         onTriggerSave={handleSave}
+                        saving={saving}
                     />
                 ) : (
                     <p className="text-sm text-slate-400">No preview available.</p>

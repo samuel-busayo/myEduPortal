@@ -14,7 +14,6 @@ import {
     FileText,
     FolderTree,
     Plus,
-    RefreshCw,
     RotateCcw,
     Save,
     Send,
@@ -864,14 +863,6 @@ export function InAppLessonNoteStudio({
                                 New Lesson Note
                             </button>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => void loadWorkspace(true)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                            Sync
-                        </button>
                     </div>
                 }
             />

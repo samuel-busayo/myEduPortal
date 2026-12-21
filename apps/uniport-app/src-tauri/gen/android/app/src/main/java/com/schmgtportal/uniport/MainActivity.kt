@@ -2,6 +2,7 @@ package com.schmgtportal.uniport
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ActivityManager
 import android.app.Dialog
 import android.content.ContentValues
@@ -25,6 +26,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -42,10 +44,20 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.json.JSONObject
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : TauriActivity() {
+  private data class PendingNativeDownload(
+    val file: File,
+    val filename: String,
+    val mimeType: String
+  )
+
   @Volatile
   private var isExamActive = false
   @Volatile
@@ -55,6 +67,10 @@ class MainActivity : TauriActivity() {
   private var appWebView: WebView? = null
   private var browserDialog: Dialog? = null
   private val notificationPermissionRequestCode = 9001
+  private val createDocumentRequestCode = 9002
+  private val pendingDownloads = ConcurrentHashMap<String, PendingNativeDownload>()
+  private var pendingSafTempFile: File? = null
+  private var pendingSafDisplayName: String? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -271,6 +287,217 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  @Deprecated("Deprecated in Java")
+  @Suppress("DEPRECATION")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == createDocumentRequestCode) {
+      val tempFile = pendingSafTempFile
+      val displayName = pendingSafDisplayName ?: "document"
+      pendingSafTempFile = null
+      pendingSafDisplayName = null
+      if (resultCode == Activity.RESULT_OK && data?.data != null && tempFile != null && tempFile.exists()) {
+        try {
+          contentResolver.openOutputStream(data.data!!)?.use { out ->
+            FileInputStream(tempFile).use { input ->
+              input.copyTo(out)
+            }
+          }
+          Toast.makeText(this, "Saved $displayName to chosen device location", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+          Toast.makeText(this, "Could not save $displayName to chosen location", Toast.LENGTH_SHORT).show()
+        } finally {
+          tempFile.delete()
+        }
+      } else {
+        tempFile?.delete()
+      }
+    }
+  }
+
+  private fun resolveCleanMimeType(filename: String, rawMime: String?): String {
+    val trimmed = (rawMime ?: "").substringBefore(";").trim().lowercase()
+    val ext = filename.substringAfterLast('.', "").lowercase()
+    val extMime = when (ext) {
+      "pdf" -> "application/pdf"
+      "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      "ppt" -> "application/vnd.ms-powerpoint"
+      "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "doc" -> "application/msword"
+      "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "xls" -> "application/vnd.ms-excel"
+      "csv" -> "text/csv"
+      "txt" -> "text/plain"
+      "png" -> "image/png"
+      "jpg", "jpeg" -> "image/jpeg"
+      "webp" -> "image/webp"
+      "mp3" -> "audio/mpeg"
+      "mp4" -> "video/mp4"
+      else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+    }
+    if (trimmed.isNotBlank() && trimmed != "application/octet-stream" && trimmed.contains("/")) {
+      return trimmed
+    }
+    return extMime ?: "application/octet-stream"
+  }
+
+  private fun withUniqueSuffix(cleanName: String): String {
+    val dot = cleanName.lastIndexOf('.')
+    val stamp = System.currentTimeMillis().toString().takeLast(5)
+    return if (dot > 0) {
+      "${cleanName.substring(0, dot)}_$stamp${cleanName.substring(dot)}"
+    } else {
+      "${cleanName}_$stamp"
+    }
+  }
+
+  private fun writeTempToMediaStore(
+    tempFile: File,
+    collection: Uri,
+    displayName: String,
+    mimeType: String,
+    relativePath: String?
+  ): Boolean {
+    var insertedUri: Uri? = null
+    return try {
+      val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          if (!relativePath.isNullOrBlank()) {
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+          }
+          put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+      }
+      insertedUri = contentResolver.insert(collection, values) ?: return false
+      val out = contentResolver.openOutputStream(insertedUri) ?: run {
+        try { contentResolver.delete(insertedUri, null, null) } catch (_: Exception) {}
+        return false
+      }
+      out.use { output ->
+        FileInputStream(tempFile).use { input ->
+          input.copyTo(output)
+        }
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val doneValues = ContentValues().apply {
+          put(MediaStore.MediaColumns.IS_PENDING, 0)
+        }
+        contentResolver.update(insertedUri, doneValues, null, null)
+      }
+      true
+    } catch (_: Exception) {
+      insertedUri?.let { uri ->
+        try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+      }
+      false
+    }
+  }
+
+  private fun persistTempFileToDownloads(
+    tempFile: File,
+    filename: String,
+    rawMimeType: String?
+  ): JSONObject {
+    val cleanName = filename.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "document.pdf" }
+    val cleanMime = resolveCleanMimeType(cleanName, rawMimeType)
+    var lastError = ""
+
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val subFolder = "${Environment.DIRECTORY_DOWNLOADS}/SchMgt UniPort"
+        val candidates = listOf(
+          Triple(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cleanName, Pair(cleanMime, subFolder)),
+          Triple(MediaStore.Downloads.EXTERNAL_CONTENT_URI, withUniqueSuffix(cleanName), Pair(cleanMime, subFolder)),
+          Triple(MediaStore.Downloads.EXTERNAL_CONTENT_URI, withUniqueSuffix(cleanName), Pair("application/octet-stream", subFolder)),
+          Triple(MediaStore.Downloads.EXTERNAL_CONTENT_URI, withUniqueSuffix(cleanName), Pair(cleanMime, Environment.DIRECTORY_DOWNLOADS)),
+          Triple(MediaStore.Files.getContentUri("external"), withUniqueSuffix(cleanName), Pair(cleanMime, Environment.DIRECTORY_DOWNLOADS))
+        )
+        for ((uri, nameAttempt, mimeAndPath) in candidates) {
+          if (writeTempToMediaStore(tempFile, uri, nameAttempt, mimeAndPath.first, mimeAndPath.second)) {
+            val displayFolder = mimeAndPath.second
+            runOnUiThread {
+              Toast.makeText(this@MainActivity, "Saved to $displayFolder/$nameAttempt", Toast.LENGTH_SHORT).show()
+            }
+            return JSONObject().apply {
+              put("ok", true)
+              put("savedPath", "$displayFolder/$nameAttempt")
+              put("method", "mediastore")
+            }
+          }
+        }
+        lastError = "MediaStore Downloads write rejected"
+      } else {
+        val hasWritePerm = ContextCompat.checkSelfPermission(
+          this,
+          Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasWritePerm) {
+          @Suppress("DEPRECATION")
+          val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+          val folder = File(downloads, "SchMgt UniPort")
+          if (folder.exists() || folder.mkdirs()) {
+            var outFile = File(folder, cleanName)
+            if (outFile.exists()) {
+              outFile = File(folder, withUniqueSuffix(cleanName))
+            }
+            FileOutputStream(outFile).use { output ->
+              FileInputStream(tempFile).use { input ->
+                input.copyTo(output)
+              }
+            }
+            runOnUiThread {
+              Toast.makeText(this@MainActivity, "Saved to Downloads/SchMgt UniPort/${outFile.name}", Toast.LENGTH_SHORT).show()
+            }
+            return JSONObject().apply {
+              put("ok", true)
+              put("savedPath", "Downloads/SchMgt UniPort/${outFile.name}")
+              put("method", "legacy-downloads")
+            }
+          }
+        }
+        lastError = "Legacy public Downloads directory unavailable"
+      }
+
+      // Universal Storage Access Framework fallback: prompt system Save picker while preserving file bytes cleanly
+      val extDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+      val safCopy = File(extDir, "saf_${System.currentTimeMillis()}_$cleanName")
+      FileOutputStream(safCopy).use { output ->
+        FileInputStream(tempFile).use { input ->
+          input.copyTo(output)
+        }
+      }
+      pendingSafTempFile?.delete()
+      pendingSafTempFile = safCopy
+      pendingSafDisplayName = cleanName
+      runOnUiThread {
+        try {
+          val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = cleanMime
+            putExtra(Intent.EXTRA_TITLE, cleanName)
+          }
+          @Suppress("DEPRECATION")
+          startActivityForResult(intent, createDocumentRequestCode)
+        } catch (_: Exception) {
+          Toast.makeText(this@MainActivity, "Saved app copy: ${safCopy.absolutePath}", Toast.LENGTH_LONG).show()
+        }
+      }
+      return JSONObject().apply {
+        put("ok", true)
+        put("savedPath", "Device Storage ($cleanName)")
+        put("method", "saf-picker")
+      }
+    } catch (e: Exception) {
+      val msg = e.message?.take(140) ?: lastError.ifBlank { "Android storage write failed" }
+      return JSONObject().apply {
+        put("ok", false)
+        put("error", msg)
+      }
+    }
+  }
+
   inner class UniPortNativeBridge {
     @JavascriptInterface
     fun requestNotificationPermission() {
@@ -333,38 +560,64 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun beginNativeDownload(filename: String, mimeType: String): String {
+      return try {
+        val cleanName = filename.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "document.pdf" }
+        val transferId = UUID.randomUUID().toString()
+        val tempDir = File(cacheDir, "native_downloads")
+        tempDir.mkdirs()
+        val tempFile = File(tempDir, "$transferId.tmp")
+        if (tempFile.exists()) tempFile.delete()
+        pendingDownloads[transferId] = PendingNativeDownload(tempFile, cleanName, mimeType)
+        transferId
+      } catch (_: Exception) {
+        ""
+      }
+    }
+
+    @JavascriptInterface
+    fun appendNativeDownloadChunk(transferId: String, base64Chunk: String): Boolean {
+      val job = pendingDownloads[transferId] ?: return false
+      return try {
+        val bytes = Base64.decode(base64Chunk.trim(), Base64.DEFAULT)
+        FileOutputStream(job.file, true).use { out ->
+          out.write(bytes)
+        }
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    @JavascriptInterface
+    fun finishNativeDownload(transferId: String): String {
+      val job = pendingDownloads.remove(transferId)
+        ?: return JSONObject().apply {
+          put("ok", false)
+          put("error", "Download session expired")
+        }.toString()
+      return try {
+        persistTempFileToDownloads(job.file, job.filename, job.mimeType).toString()
+      } finally {
+        job.file.delete()
+      }
+    }
+
+    @JavascriptInterface
     fun saveBase64ToDownloads(filename: String, mimeType: String, base64Data: String): Boolean {
+      val tempDir = File(cacheDir, "native_downloads")
+      tempDir.mkdirs()
+      val tempFile = File(tempDir, "single_${System.currentTimeMillis()}.tmp")
       return try {
         val raw = if (base64Data.contains(",")) base64Data.substringAfter(",") else base64Data
         val bytes = Base64.decode(raw.trim(), Base64.DEFAULT)
-        val cleanName = filename.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "document.pdf" }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-          val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, cleanName)
-            put(MediaStore.Downloads.MIME_TYPE, mimeType.ifBlank { "application/octet-stream" })
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SchMgt UniPort")
-          }
-          val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: return false
-          contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(bytes)
-          } ?: return false
-        } else {
-          @Suppress("DEPRECATION")
-          val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-          val folder = File(downloads, "SchMgt UniPort")
-          folder.mkdirs()
-          val file = File(folder, cleanName)
-          FileOutputStream(file).use { out -> out.write(bytes) }
-        }
-
-        runOnUiThread {
-          Toast.makeText(this@MainActivity, "Saved to Downloads/SchMgt UniPort/$cleanName", Toast.LENGTH_SHORT).show()
-        }
-        true
-      } catch (e: Exception) {
+        FileOutputStream(tempFile).use { out -> out.write(bytes) }
+        val result = persistTempFileToDownloads(tempFile, filename, mimeType)
+        result.optBoolean("ok", false)
+      } catch (_: Exception) {
         false
+      } finally {
+        tempFile.delete()
       }
     }
   }

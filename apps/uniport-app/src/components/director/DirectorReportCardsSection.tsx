@@ -358,19 +358,9 @@ export function DirectorReportCardsSection({
                 title="Student Report Cards & Statistical Analysis"
                 subtitle={`Audit individual student report cards, psychomotor & affective ratings, attendance, teacher/management remarks, and statistical class distributions across ${institutionName}.`}
                 actions={
-                    <>
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300 text-xs font-bold">
-                            <Lock className="w-3.5 h-3.5" /> Read-Only Audit &amp; PDF Export
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => void loadContext()}
-                            className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-colors"
-                        >
-                            <RefreshCw className={`w-3.5 h-3.5 ${contextLoading ? "animate-spin" : ""}`} />
-                            Sync Campuses
-                        </button>
-                    </>
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                        <Lock className="w-3.5 h-3.5" /> Read-Only Audit &amp; PDF Export
+                    </span>
                 }
             />
 

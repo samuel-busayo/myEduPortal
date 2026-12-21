@@ -466,10 +466,14 @@ export function RichFilePreviewCanvas({
                     type="button"
                     onClick={onTriggerSave}
                     disabled={saving}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-2"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2"
                 >
-                    <Download className="w-4 h-4" />
-                    Save to Device
+                    {saving ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Download className="w-4 h-4" />
+                    )}
+                    {saving ? "Saving to Device..." : "Save to Device"}
                 </button>
             )}
         </div>

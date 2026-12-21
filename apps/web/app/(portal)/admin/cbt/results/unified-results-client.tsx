@@ -9,9 +9,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+    filterAssessmentsByAcademicWindow,
     getAssessmentWindowState,
     isManualGradingRequired,
     resolveAssessmentCategory,
+    resolveDefaultAcademicWindow,
+    type AcademicSessionWindow,
+    type AcademicTermWindow,
 } from "@/lib/cbt-category";
 
 function renderWindowStatusBadge(item: UnifiedAssessmentItem, compact = false) {
@@ -77,20 +81,50 @@ export interface UnifiedAssessmentItem {
 interface UnifiedResultsClientProps {
     assessments: UnifiedAssessmentItem[];
     classes: { id: string; name: string }[];
+    sessions?: AcademicSessionWindow[];
+    terms?: AcademicTermWindow[];
     baseUrl?: string;
 }
 
 export function UnifiedResultsClient({
     assessments,
     classes,
+    sessions = [],
+    terms = [],
     baseUrl = "/admin/cbt",
 }: UnifiedResultsClientProps) {
+    const defaultWindow = useMemo(
+        () => resolveDefaultAcademicWindow(sessions, terms),
+        [sessions, terms]
+    );
     const [searchQuery, setSearchQuery] = useState("");
+    const [sessionFilter, setSessionFilter] = useState(() => defaultWindow.defaultSessionId);
+    const [termFilter, setTermFilter] = useState(() => defaultWindow.defaultTermId);
     const [hubFilter, setHubFilter] = useState<"ALL" | "EXAM" | "ASSIGNMENT">("ALL");
     const [formatFilter, setFormatFilter] = useState<"ALL" | "CBT" | "CBP" | "CBE">("ALL");
     const [classFilter, setClassFilter] = useState("all");
 
-    // Global Statistics Across All Assessments
+    const availableTerms = useMemo(
+        () =>
+            sessionFilter === "all"
+                ? defaultWindow.allTerms
+                : defaultWindow.allTerms.filter((t) => t.sessionId === sessionFilter),
+        [defaultWindow.allTerms, sessionFilter]
+    );
+
+    const termScopedAssessments = useMemo(
+        () =>
+            filterAssessmentsByAcademicWindow(assessments, {
+                sessions,
+                terms: defaultWindow.allTerms,
+                selectedSessionId: sessionFilter,
+                selectedTermId: termFilter,
+                activeTermId: defaultWindow.activeTermId,
+            }),
+        [assessments, sessions, defaultWindow.allTerms, defaultWindow.activeTermId, sessionFilter, termFilter]
+    );
+
+    // Scoped Statistics Across Selected Academic Period
     const stats = useMemo(() => {
         let totalSubmissions = 0;
         let totalEligible = 0;
@@ -98,7 +132,7 @@ export function UnifiedResultsClient({
         const allPercentages: number[] = [];
         let passedCount = 0;
 
-        for (const item of assessments) {
+        for (const item of termScopedAssessments) {
             const enrolled = item.class._count?.students || 0;
             totalEligible += enrolled;
             totalSubmissions += item._count.submissions || 0;
@@ -125,7 +159,7 @@ export function UnifiedResultsClient({
             : 0;
 
         return {
-            totalAssessments: assessments.length,
+            totalAssessments: termScopedAssessments.length,
             totalSubmissions,
             totalEligible,
             avgScore,
@@ -133,11 +167,11 @@ export function UnifiedResultsClient({
             pendingReviewCount,
             scoredCount: allPercentages.length,
         };
-    }, [assessments]);
+    }, [termScopedAssessments]);
 
     // Filtered Assessments
     const filteredAssessments = useMemo(() => {
-        return assessments.filter((item) => {
+        return termScopedAssessments.filter((item) => {
             const isAssignment = (item.assessmentType || "").toUpperCase().startsWith("ASSIGNMENT");
             if (hubFilter === "EXAM" && isAssignment) return false;
             if (hubFilter === "ASSIGNMENT" && !isAssignment) return false;
@@ -158,7 +192,7 @@ export function UnifiedResultsClient({
 
             return true;
         });
-    }, [assessments, hubFilter, formatFilter, classFilter, searchQuery]);
+    }, [termScopedAssessments, hubFilter, formatFilter, classFilter, searchQuery]);
 
     const getFormatBadge = (cat: "CBT" | "CBP" | "CBE") => {
         if (cat === "CBP") {
@@ -319,7 +353,38 @@ export function UnifiedResultsClient({
                         </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto lg:min-w-[340px]">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
+                        {sessions.length > 0 && (
+                            <>
+                                <select
+                                    value={sessionFilter}
+                                    onChange={(e) => {
+                                        setSessionFilter(e.target.value);
+                                        setTermFilter("all");
+                                    }}
+                                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shrink-0"
+                                >
+                                    <option value="all">All Sessions</option>
+                                    {sessions.map((s) => (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}{s.isActive ? " (Active)" : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={termFilter}
+                                    onChange={(e) => setTermFilter(e.target.value)}
+                                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shrink-0"
+                                >
+                                    <option value="all">All Terms</option>
+                                    {availableTerms.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.name}{t.isActive ? " (Active)" : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
                         {classes.length > 0 && (
                             <select
                                 value={classFilter}

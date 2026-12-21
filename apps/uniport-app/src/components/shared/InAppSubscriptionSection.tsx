@@ -7,7 +7,6 @@ import {
     FileText,
     Landmark,
     Loader2,
-    RefreshCw,
     Send,
     ShieldAlert,
     Users,
@@ -33,7 +32,6 @@ export function InAppSubscriptionSection({
     const scope = `billing:${session.user.id}:${session.user.groupId || session.user.schoolId || "default"}`;
     const [billing, setBilling] = useState<any | null>(initialBillingSummary);
     const [loading, setLoading] = useState(!initialBillingSummary);
-    const [refreshing, setRefreshing] = useState(false);
     const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
     const [paymentReference, setPaymentReference] = useState("");
     const [proofNote, setProofNote] = useState("");
@@ -42,7 +40,6 @@ export function InAppSubscriptionSection({
     const loadBilling = useCallback(
         async (force = false) => {
             if (!billing) setLoading(true);
-            else if (force) setRefreshing(true);
             try {
                 if (force) {
                     const fresh = await portalFetch<any>(PORTAL_ENDPOINTS.BILLING(), {
@@ -72,7 +69,6 @@ export function InAppSubscriptionSection({
                 }
             } finally {
                 setLoading(false);
-                setRefreshing(false);
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -211,15 +207,6 @@ export function InAppSubscriptionSection({
                         {entity.name} ({entity.subdomain}.schmgtportal.com)
                     </p>
                 </div>
-                <button
-                    type="button"
-                    disabled={refreshing}
-                    onClick={() => void loadBilling(true)}
-                    className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                    <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                    Refresh Status
-                </button>
             </div>
 
             <div className={`rounded-2xl border p-4 flex items-start gap-3 ${toneClass}`}>
