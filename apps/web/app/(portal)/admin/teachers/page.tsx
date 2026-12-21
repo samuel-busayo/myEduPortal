@@ -30,7 +30,18 @@ export default async function TeachersDirectoryPage() {
         (db as any).teacherProfile.findMany({
             where: { user: { schoolId: user.schoolId } },
             include: {
-                user: { select: { id: true, name: true, email: true, createdAt: true } },
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        accessStatus: true,
+                        accessRevokedAt: true,
+                        revokedReason: true,
+                        suspendedUntil: true,
+                        createdAt: true,
+                    },
+                },
                 subjectAssignments: {
                     include: {
                         subject: { select: { id: true, name: true } },
@@ -56,14 +67,17 @@ export default async function TeachersDirectoryPage() {
 
     const schoolThemeColor = school?.themePrimary || "#1d4ed8";
 
-    const totalTeachers = teachers.length;
-    const classTeachersCount = teachers.filter(
+    const activeTeachers = teachers.filter(
+        (t: any) => !t.user?.accessStatus || t.user.accessStatus === "ACTIVE"
+    );
+    const totalTeachers = activeTeachers.length;
+    const classTeachersCount = activeTeachers.filter(
         (t: any) => (t.classTeacherRoles || []).length > 0
     ).length;
-    const subjectTeachersCount = teachers.filter(
+    const subjectTeachersCount = activeTeachers.filter(
         (t: any) => (t.subjectAssignments || []).length > 0
     ).length;
-    const unassignedCount = teachers.filter(
+    const unassignedCount = activeTeachers.filter(
         (t: any) =>
             (t.classTeacherRoles || []).length === 0 &&
             (t.subjectAssignments || []).length === 0
@@ -94,7 +108,7 @@ export default async function TeachersDirectoryPage() {
                 actions={
                     <>
                         <TeacherExportPdf
-                            teachers={teachers}
+                            teachers={activeTeachers}
                             schoolName={school?.name || "School Portal"}
                             themePrimary={schoolThemeColor}
                         />

@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 
 // Nigerian secondary school defaults
 const DEFAULT_CLUBS = [
@@ -33,6 +34,7 @@ async function authenticateClassTeacher() {
     if (!session || !session.user) throw new Error("Unauthorized");
     const user = session.user as any;
 
+    await assertActiveServerUserSession(user.id, user.tv);
     const { active: classAssignment } = await resolveActiveClassTeacher(user.id);
     if (!classAssignment) throw new Error("No class assignment found");
     return { user, classAssignment };

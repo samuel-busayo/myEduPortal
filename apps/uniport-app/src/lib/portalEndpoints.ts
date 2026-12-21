@@ -52,8 +52,12 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/cbt/sample-download${qs({ format, type })}`,
     ADMIN_ACTIONS: (params?: Record<string, string | undefined | null>) =>
         `${PORTAL_ORIGIN}/api/portal/admin/actions${qs(params)}`,
+    ADMIN_PERSONNEL_IMPACT: (userId: string, campusId?: string) =>
+        `${PORTAL_ORIGIN}/api/portal/admin/actions${qs({ view: "personnel_impact", userId, campusId })}`,
     DIRECTOR_ACTIONS: (params?: Record<string, string | undefined | null>) =>
         `${PORTAL_ORIGIN}/api/portal/director/actions${qs(params)}`,
+    DIRECTOR_PERSONNEL_IMPACT: (userId: string) =>
+        `${PORTAL_ORIGIN}/api/portal/director/actions${qs({ view: "personnel_impact", userId })}`,
     ENOTES: (params?: { subjectId?: string; studentId?: string; campusId?: string }) =>
         `${PORTAL_ORIGIN}/api/enotes${qs(params)}`,
     ENOTE_PRESIGNED: () => `${PORTAL_ORIGIN}/api/enotes/presigned`,
@@ -75,6 +79,16 @@ export const PORTAL_ENDPOINTS = {
         `${PORTAL_ORIGIN}/api/export/lesson-note-docx${qs(params)}`,
     EXPORT_LESSON_NOTE_COMPLIANCE: (params?: Record<string, string | undefined | null>) =>
         `${PORTAL_ORIGIN}/api/export/lesson-note-compliance${qs(params)}`,
+    CURRICULUM: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/curriculum${qs(params)}`,
+    CURRICULUM_REFERENCE_UPLOAD: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/curriculum/reference-upload${qs(params)}`,
+    CURRICULUM_DOWNLOAD: (frameworkId: string, params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/curriculum/${encodeURIComponent(frameworkId)}/download${qs(params)}`,
+    STUDENT_CURRICULUM: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/student/curriculum${qs(params)}`,
+    PARENT_CURRICULUM: (params?: Record<string, string | undefined | null>) =>
+        `${PORTAL_ORIGIN}/api/portal/parent/curriculum${qs(params)}`,
     ANNOUNCEMENT_PRESIGNED: () => `${PORTAL_ORIGIN}/api/announcements/presigned`,
     ANNOUNCEMENT_DOWNLOAD: (id: string, inline = false) =>
         `${PORTAL_ORIGIN}/api/announcements/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`,
@@ -96,6 +110,8 @@ export const PORTAL_ENDPOINTS = {
     REPORT_STUDENT_TOGGLE: () =>
         `${PORTAL_ORIGIN}/api/admin/reports/publishing/student-toggle`,
     BILLING: () => `${PORTAL_ORIGIN}/api/portal/billing`,
+    BILLING_RECEIPT: (invoiceId: string, download = false) =>
+        `${PORTAL_ORIGIN}/api/portal/billing/${encodeURIComponent(invoiceId)}/receipt${download ? "?download=1" : ""}`,
 };
 
 export function resolveAbsolutePortalUrl(rawUrl: string): string {

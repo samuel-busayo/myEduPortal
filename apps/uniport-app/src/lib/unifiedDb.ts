@@ -964,6 +964,79 @@ class UnifiedDatabase {
     }
 
     /**
+     * Erases all cached snapshots, queued mutations, blobs, cursors, and KV flags scoped to a
+     * specific revoked/terminated user without clobbering other co-tenant users on a shared device.
+     */
+    async wipeUserScopedLocalData(userId: string): Promise<void> {
+        const cleanUserId = String(userId || "").trim();
+        if (!cleanUserId) return;
+        await this.init();
+
+        const likePattern = `%${cleanUserId}%`;
+        for (const [blobId, rec] of Array.from(memoryBlobStore.entries())) {
+            if (rec.scope.includes(cleanUserId) || blobId.includes(cleanUserId)) {
+                memoryBlobStore.delete(blobId);
+            }
+        }
+
+        if (this.db) {
+            await this.db
+                .execute(
+                    `DELETE FROM offline_mutations WHERE user_id = $1`,
+                    [cleanUserId]
+                )
+                .catch(() => {});
+            await this.db
+                .execute(
+                    `DELETE FROM offline_snapshots WHERE snapshot_key LIKE $1 OR scope LIKE $1`,
+                    [likePattern]
+                )
+                .catch(() => {});
+            await this.db
+                .execute(`DELETE FROM offline_entities WHERE scope LIKE $1 OR entity_key LIKE $1`, [
+                    likePattern,
+                ])
+                .catch(() => {});
+            await this.db
+                .execute(`DELETE FROM offline_blobs WHERE scope LIKE $1 OR blob_id LIKE $1`, [
+                    likePattern,
+                ])
+                .catch(() => {});
+            await this.db
+                .execute(
+                    `DELETE FROM offline_sync_cursors WHERE scope LIKE $1 OR cursor_key LIKE $1`,
+                    [likePattern]
+                )
+                .catch(() => {});
+            await this.db
+                .execute(`DELETE FROM app_kv WHERE key LIKE $1`, [likePattern])
+                .catch(() => {});
+        }
+
+        try {
+            const keys: string[] = [];
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith("uniport_") && k.includes(cleanUserId)) {
+                    keys.push(k);
+                }
+            }
+            keys.forEach((k) => localStorage.removeItem(k));
+
+            const rawMutations = localStorage.getItem(FALLBACK_MUTATIONS_KEY);
+            if (rawMutations) {
+                const parsed = JSON.parse(rawMutations);
+                if (Array.isArray(parsed)) {
+                    const remaining = parsed.filter((m: any) => m?.userId !== cleanUserId);
+                    localStorage.setItem(FALLBACK_MUTATIONS_KEY, JSON.stringify(remaining));
+                }
+            }
+        } catch {
+            // Ignore web storage errors
+        }
+    }
+
+    /**
      * Completely erases local SQLite tables and fallback web storage on tenant purge (NDPA offboarding).
      */
     async wipeAllLocalData(): Promise<void> {

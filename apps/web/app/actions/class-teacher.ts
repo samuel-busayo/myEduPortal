@@ -3,6 +3,7 @@
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 import { revalidatePath } from "next/cache";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 
@@ -19,6 +20,8 @@ async function authenticateClassTeacher() {
     if (user.role !== "TEACHER") {
         throw new Error("Forbidden: Requires Teacher privileges");
     }
+
+    await assertActiveServerUserSession(user.id, user.tv);
 
     const teacherProfile = await db.teacherProfile.findUnique({
         where: { userId: user.id },

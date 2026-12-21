@@ -33,6 +33,7 @@ import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
 import { InAppBroadsheetView } from "../shared/InAppBroadsheetView";
+import { InAppCurriculumHub } from "../shared/InAppCurriculumHub";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppLessonNoteStudio } from "../shared/InAppLessonNoteStudio";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
@@ -241,6 +242,7 @@ export function AdminDashboard({
             icon: <BookOpen className="w-4 h-4" />,
             children: [
                 { id: "academics", label: "Academic Setup" },
+                { id: "curriculum", label: "Curriculum & Schemes" },
                 { id: "cbt", label: "Assessment Hub" },
                 { id: "lesson_notes", label: "Lesson Notes" },
                 { id: "enotes", label: "E-Notes" },
@@ -1072,6 +1074,17 @@ export function AdminDashboard({
                         <InAppAssessmentHub
                             session={session}
                             campusId={effectiveCampusId}
+                            onOpenDocument={handleOpenDocument}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="curriculum" activeTab={activeTab} visitedIds={visitedIds}>
+                        <InAppCurriculumHub
+                            session={session}
+                            roleLabel="Academic Admin"
+                            campusId={effectiveCampusId}
+                            isOnline={isOnline}
                             onOpenDocument={handleOpenDocument}
                             onToast={showToast}
                         />

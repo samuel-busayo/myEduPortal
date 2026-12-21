@@ -353,6 +353,7 @@ export async function authenticateWebCbtStudentFast(req: Request): Promise<
             id: true,
             status: true,
             schoolId: true,
+            user: { select: { accessStatus: true, tokenVersion: true } },
             school: {
                 select: {
                     status: true,
@@ -363,8 +364,16 @@ export async function authenticateWebCbtStudentFast(req: Request): Promise<
         },
     });
 
-    if (!profile || profile.status === "INACTIVE") {
+    if (!profile || profile.status === "INACTIVE" || profile.user?.accessStatus !== "ACTIVE") {
         return { ok: false, status: 403, error: "Active student profile not found." };
+    }
+    if (
+        claims &&
+        claims.purpose !== "PORTAL_HANDOFF" &&
+        typeof profile.user?.tokenVersion === "number" &&
+        (claims.tv ?? 1) !== profile.user.tokenVersion
+    ) {
+        return { ok: false, status: 401, error: "Session revoked. Please sign in again." };
     }
 
     if (
@@ -392,6 +401,7 @@ export function issueWebCbtToken(params: {
     userId: string;
     schoolId: string;
     groupId?: string | null;
+    tokenVersion?: number;
 }): string {
     return signPortalSessionToken(
         {
@@ -399,6 +409,7 @@ export function issueWebCbtToken(params: {
             role: "STUDENT",
             schoolId: params.schoolId,
             groupId: params.groupId ?? null,
+            tv: params.tokenVersion ?? 1,
             purpose: "CBT_WEB",
         },
         12 * 60 * 60

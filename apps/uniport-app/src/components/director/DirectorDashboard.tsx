@@ -55,6 +55,7 @@ import { KeepAlivePanel, useVisitedTabs } from "../shared/VisitedTabsKeepAlive";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 import { InAppLessonNoteStudio } from "../shared/InAppLessonNoteStudio";
 import { InAppSubscriptionSection } from "../shared/InAppSubscriptionSection";
+import { DirectorCurriculumSection } from "./DirectorCurriculumSection";
 import { subscribeUniPortNotifications } from "../../lib/uniportNotificationService";
 import {
     DirectorOversightWorkspace,
@@ -674,6 +675,7 @@ export function DirectorDashboard({
             icon: <BookOpen className="w-4 h-4" />,
             children: [
                 { id: "exams", label: "Exams & CBT Hub" },
+                { id: "curriculum", label: "Curriculum & Schemes" },
                 { id: "lesson_notes", label: "Lesson Notes" },
                 { id: "enotes", label: "E-Notes Oversight" },
                 { id: "broadsheet", label: "Master Broadsheets" },
@@ -2140,6 +2142,16 @@ export function DirectorDashboard({
                             />
                         </KeepAlivePanel>
                     ))}
+
+                    <KeepAlivePanel id="curriculum" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
+                        <DirectorCurriculumSection
+                            session={session}
+                            campuses={data?.campuses || []}
+                            isOnline={isOnline}
+                            onOpenDocument={handleOpenDocument}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
 
                     <KeepAlivePanel id="lesson_notes" activeTab={keepAliveTabKey} visitedIds={visitedIds}>
                         <InAppLessonNoteStudio

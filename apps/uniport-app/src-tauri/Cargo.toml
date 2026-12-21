@@ -1,6 +1,6 @@
 [package]
 name = "schmgt-uniport"
-version = "0.1.1"
+version = "0.1.2"
 description = "SchMgt UniPort Unified Institutional Portal & Offline Exam Room"
 authors = ["SchMgtPortal"]
 edition = "2021"

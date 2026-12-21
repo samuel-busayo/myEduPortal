@@ -20,6 +20,12 @@ use tokio::sync::Notify;
 
 static EXAM_KIOSK_ACTIVE: AtomicBool = AtomicBool::new(false);
 static SESSION_SIGNED_IN: AtomicBool = AtomicBool::new(false);
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+static UPDATE_PAUSE_REQUESTED: AtomicBool = AtomicBool::new(false);
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+static UPDATE_CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+static UPDATE_ACTIVE: AtomicBool = AtomicBool::new(false);
 #[cfg(not(mobile))]
 static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
 #[cfg(not(mobile))]
@@ -58,6 +64,8 @@ struct UpdateProgressPayload {
     downloaded_bytes: u64,
     total_bytes: u64,
     percent: u8,
+    speed_bytes_per_sec: u64,
+    eta_seconds: u64,
     message: String,
 }
 
@@ -68,6 +76,8 @@ fn emit_update_progress(
     downloaded_bytes: u64,
     total_bytes: u64,
     percent: u8,
+    speed_bytes_per_sec: u64,
+    eta_seconds: u64,
     message: impl Into<String>,
 ) {
     let payload = UpdateProgressPayload {
@@ -75,6 +85,8 @@ fn emit_update_progress(
         downloaded_bytes,
         total_bytes,
         percent: percent.min(100),
+        speed_bytes_per_sec,
+        eta_seconds,
         message: message.into(),
     };
     let _ = app.emit("uniport://update-progress", payload);
@@ -219,12 +231,19 @@ fn parse_content_range_total(value: &str) -> Option<u64> {
 }
 
 #[cfg(target_os = "windows")]
+enum DownloadOutcome {
+    Completed(u64, u64),
+    Paused,
+    Cancelled,
+}
+
+#[cfg(target_os = "windows")]
 async fn download_installer_resilient(
     app: &AppHandle,
     url: &str,
     installer_path: &std::path::Path,
     expected_hash_norm: Option<&str>,
-) -> Result<(u64, u64), String> {
+) -> Result<DownloadOutcome, String> {
     use sha2::{Digest, Sha256};
     use std::io::{BufReader, Seek, SeekFrom};
     use std::os::windows::process::CommandExt;
@@ -233,18 +252,61 @@ async fn download_installer_resilient(
     const CREATE_NO_WINDOW: u32 = 0x08000000;
     const MAX_ATTEMPTS: usize = 8;
 
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(true)
-        .read(true)
-        .open(installer_path)
-        .map_err(|e| format!("Unable to create temporary installer file: {}", e))?;
+    let marker_path = installer_path.with_extension("url");
+    let same_url = std::fs::read_to_string(&marker_path)
+        .map(|s| s.trim() == url)
+        .unwrap_or(false);
 
-    let mut downloaded: u64 = 0;
+    let mut file = if same_url && installer_path.exists() {
+        std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .read(true)
+            .open(installer_path)
+            .map_err(|e| format!("Unable to open partial installer file: {}", e))?
+    } else {
+        let _ = std::fs::write(&marker_path, url);
+        std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .read(true)
+            .open(installer_path)
+            .map_err(|e| format!("Unable to create temporary installer file: {}", e))?
+    };
+
+    let mut downloaded: u64 = file.metadata().map(|m| m.len()).unwrap_or(0);
     let mut total_bytes: u64 = 0;
+    let mut ema_bps: f64 = 0.0;
 
     for attempt in 1..=MAX_ATTEMPTS {
+        if UPDATE_CANCEL_REQUESTED.load(Ordering::SeqCst) {
+            drop(file);
+            let _ = std::fs::remove_file(installer_path);
+            let _ = std::fs::remove_file(&marker_path);
+            emit_update_progress(app, "cancelled", 0, 0, 0, 0, 0, "Download cancelled.");
+            return Ok(DownloadOutcome::Cancelled);
+        }
+        if UPDATE_PAUSE_REQUESTED.load(Ordering::SeqCst) {
+            let _ = file.flush();
+            let pct = if total_bytes > 0 {
+                ((downloaded.saturating_mul(100) / total_bytes).min(99)) as u8
+            } else {
+                0
+            };
+            emit_update_progress(
+                app,
+                "paused",
+                downloaded,
+                total_bytes,
+                pct,
+                0,
+                0,
+                "Download paused.",
+            );
+            return Ok(DownloadOutcome::Paused);
+        }
+
         let force_http1 = attempt <= 6;
         let mut client_builder = reqwest::Client::builder()
             .user_agent(concat!("SchMgt-UniPort-Updater/", env!("CARGO_PKG_VERSION")))
@@ -262,7 +324,7 @@ async fn download_installer_resilient(
             req = req.header("Range", format!("bytes={}-", downloaded));
         }
 
-        let attempt_res: Result<(), String> = async {
+        let attempt_res: Result<Option<DownloadOutcome>, String> = async {
             let mut response = req
                 .send()
                 .await
@@ -273,7 +335,7 @@ async fn download_installer_resilient(
                 && total_bytes > 0
                 && downloaded >= total_bytes
             {
-                return Ok(());
+                return Ok(None);
             }
             if !status.is_success() {
                 return Err(format!("Update server returned HTTP {}", status));
@@ -310,24 +372,68 @@ async fn download_installer_resilient(
                 0
             };
             let mut last_emit = std::time::Instant::now();
-            let status_msg = if attempt > 1 {
-                format!(
-                    "Resuming SchMgt UniPort installer (attempt {}/{})...",
-                    attempt, MAX_ATTEMPTS
-                )
+            let mut speed_anchor = std::time::Instant::now();
+            let mut speed_anchor_bytes = downloaded;
+            let status_msg = if attempt > 1 || downloaded > 0 {
+                "Downloading SchMgt UniPort installer...".to_string()
             } else {
                 "Downloading SchMgt UniPort installer...".to_string()
             };
-            emit_update_progress(app, "downloading", downloaded, total_bytes, last_percent, &status_msg);
+            emit_update_progress(
+                app,
+                "downloading",
+                downloaded,
+                total_bytes,
+                last_percent,
+                0,
+                0,
+                &status_msg,
+            );
 
             while let Some(chunk) = response
                 .chunk()
                 .await
                 .map_err(|e| format!("Download interrupted: {}", e))?
             {
+                if UPDATE_CANCEL_REQUESTED.load(Ordering::SeqCst) {
+                    return Ok(Some(DownloadOutcome::Cancelled));
+                }
+                if UPDATE_PAUSE_REQUESTED.load(Ordering::SeqCst) {
+                    file.flush().map_err(|e| e.to_string())?;
+                    let pct = if total_bytes > 0 {
+                        ((downloaded.saturating_mul(100) / total_bytes).min(99)) as u8
+                    } else {
+                        last_percent
+                    };
+                    emit_update_progress(
+                        app,
+                        "paused",
+                        downloaded,
+                        total_bytes,
+                        pct,
+                        0,
+                        0,
+                        "Download paused.",
+                    );
+                    return Ok(Some(DownloadOutcome::Paused));
+                }
+
                 file.write_all(&chunk)
                     .map_err(|e| format!("Failed saving installer bytes: {}", e))?;
                 downloaded += chunk.len() as u64;
+
+                let window_secs = speed_anchor.elapsed().as_secs_f64();
+                if window_secs >= 0.35 {
+                    let delta = downloaded.saturating_sub(speed_anchor_bytes) as f64;
+                    let instant = delta / window_secs;
+                    ema_bps = if ema_bps <= 0.0 {
+                        instant
+                    } else {
+                        ema_bps * 0.65 + instant * 0.35
+                    };
+                    speed_anchor = std::time::Instant::now();
+                    speed_anchor_bytes = downloaded;
+                }
 
                 let pct = if total_bytes > 0 {
                     ((downloaded.saturating_mul(100) / total_bytes).min(98)) as u8
@@ -335,10 +441,25 @@ async fn download_installer_resilient(
                     (downloaded / 262_144).min(95) as u8
                 };
 
-                if pct > last_percent || last_emit.elapsed() >= std::time::Duration::from_millis(120) {
+                if pct > last_percent || last_emit.elapsed() >= std::time::Duration::from_millis(160) {
                     last_percent = pct;
                     last_emit = std::time::Instant::now();
-                    emit_update_progress(app, "downloading", downloaded, total_bytes, pct, &status_msg);
+                    let bps = ema_bps.max(0.0) as u64;
+                    let eta = if total_bytes > downloaded && bps > 0 {
+                        ((total_bytes - downloaded) / bps).max(1)
+                    } else {
+                        0
+                    };
+                    emit_update_progress(
+                        app,
+                        "downloading",
+                        downloaded,
+                        total_bytes,
+                        pct,
+                        bps,
+                        eta,
+                        &status_msg,
+                    );
                 }
             }
 
@@ -349,13 +470,41 @@ async fn download_installer_resilient(
                     downloaded, total_bytes
                 ));
             }
-            Ok(())
+            Ok(None)
         }
         .await;
 
         match attempt_res {
-            Ok(()) => break,
+            Ok(Some(DownloadOutcome::Cancelled)) => {
+                drop(file);
+                let _ = std::fs::remove_file(installer_path);
+                let _ = std::fs::remove_file(&marker_path);
+                emit_update_progress(app, "cancelled", 0, 0, 0, 0, 0, "Download cancelled.");
+                return Ok(DownloadOutcome::Cancelled);
+            }
+            Ok(Some(DownloadOutcome::Paused)) => {
+                drop(file);
+                return Ok(DownloadOutcome::Paused);
+            }
+            Ok(None) | Ok(Some(DownloadOutcome::Completed(_, _))) => break,
             Err(err) => {
+                if UPDATE_CANCEL_REQUESTED.load(Ordering::SeqCst) {
+                    drop(file);
+                    let _ = std::fs::remove_file(installer_path);
+                    let _ = std::fs::remove_file(&marker_path);
+                    emit_update_progress(app, "cancelled", 0, 0, 0, 0, 0, "Download cancelled.");
+                    return Ok(DownloadOutcome::Cancelled);
+                }
+                if UPDATE_PAUSE_REQUESTED.load(Ordering::SeqCst) {
+                    drop(file);
+                    let pct = if total_bytes > 0 {
+                        ((downloaded.saturating_mul(100) / total_bytes).min(99)) as u8
+                    } else {
+                        0
+                    };
+                    emit_update_progress(app, "paused", downloaded, total_bytes, pct, 0, 0, "Download paused.");
+                    return Ok(DownloadOutcome::Paused);
+                }
                 if attempt == MAX_ATTEMPTS {
                     drop(file);
                     emit_update_progress(
@@ -364,6 +513,8 @@ async fn download_installer_resilient(
                         downloaded,
                         total_bytes,
                         if total_bytes > 0 { ((downloaded.saturating_mul(100) / total_bytes).min(95)) as u8 } else { 10 },
+                        0,
+                        0,
                         "Retrying installer download via system transport...",
                     );
                     let curl_path = std::env::var("SystemRoot")
@@ -401,6 +552,7 @@ async fn download_installer_resilient(
 
                     if !curl_ok {
                         let _ = std::fs::remove_file(installer_path);
+                        let _ = std::fs::remove_file(&marker_path);
                         return Err(err);
                     }
                     downloaded = std::fs::metadata(installer_path).map(|m| m.len()).unwrap_or(0);
@@ -419,11 +571,14 @@ async fn download_installer_resilient(
         downloaded,
         reported,
         99,
+        0,
+        0,
         "Verifying downloaded installer package...",
     );
 
     if downloaded < 1_000_000 {
         let _ = std::fs::remove_file(installer_path);
+        let _ = std::fs::remove_file(&marker_path);
         return Err("Downloaded update package appears incomplete. Please try again.".to_string());
     }
 
@@ -433,6 +588,7 @@ async fn download_installer_resilient(
     let mut magic = [0u8; 2];
     if reader.read_exact(&mut magic).is_err() || magic != *b"MZ" {
         let _ = std::fs::remove_file(installer_path);
+        let _ = std::fs::remove_file(&marker_path);
         return Err("Downloaded file is not a valid Windows installer.".to_string());
     }
 
@@ -453,6 +609,7 @@ async fn download_installer_resilient(
         let actual = format!("{:x}", hasher.finalize());
         if actual != expected {
             let _ = std::fs::remove_file(installer_path);
+            let _ = std::fs::remove_file(&marker_path);
             return Err(format!(
                 "Security check failed: installer SHA-256 mismatch (expected {}..., got {}...).",
                 &expected[..12],
@@ -461,7 +618,67 @@ async fn download_installer_resilient(
         }
     }
 
-    Ok((downloaded, reported))
+    let _ = std::fs::remove_file(&marker_path);
+    Ok(DownloadOutcome::Completed(downloaded, reported))
+}
+
+#[tauri::command]
+fn pause_update_download() -> Result<(), String> {
+    UPDATE_PAUSE_REQUESTED.store(true, Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+fn cancel_update_download(app: AppHandle) -> Result<(), String> {
+    UPDATE_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
+    #[cfg(target_os = "windows")]
+    if !UPDATE_ACTIVE.load(Ordering::SeqCst) {
+        let temp_dir = std::env::temp_dir();
+        let partial = temp_dir.join("schmgt-uniport-update-partial.exe");
+        let _ = std::fs::remove_file(&partial);
+        let _ = std::fs::remove_file(partial.with_extension("url"));
+        emit_update_progress(&app, "cancelled", 0, 0, 0, 0, 0, "Download cancelled.");
+    }
+    let _ = app;
+    Ok(())
+}
+
+#[tauri::command]
+async fn get_remote_file_size(url: String) -> Result<u64, String> {
+    let client = reqwest::Client::builder()
+        .http1_only()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(12))
+        .build()
+        .map_err(|e| e.to_string())?;
+    if let Ok(resp) = client.head(&url).header("Accept-Encoding", "identity").send().await {
+        if let Some(len) = resp.content_length() {
+            if len > 0 {
+                return Ok(len);
+            }
+        }
+    }
+    if let Ok(resp) = client
+        .get(&url)
+        .header("Accept-Encoding", "identity")
+        .header("Range", "bytes=0-0")
+        .send()
+        .await
+    {
+        if let Some(cr) = resp
+            .headers()
+            .get(reqwest::header::CONTENT_RANGE)
+            .and_then(|v| v.to_str().ok())
+        {
+            if let Some(parsed) = parse_content_range_total(cr) {
+                return Ok(parsed);
+            }
+        }
+        if let Some(len) = resp.content_length() {
+            return Ok(len);
+        }
+    }
+    Ok(0)
 }
 
 #[tauri::command]
@@ -469,11 +686,29 @@ async fn download_and_install_update(
     app: AppHandle,
     url: String,
     expected_sha256: Option<String>,
-) -> Result<(), String> {
+) -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         use std::process::Command;
+
+        if UPDATE_ACTIVE
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return Err("An update download is already in progress.".to_string());
+        }
+
+        struct ActiveReset;
+        impl Drop for ActiveReset {
+            fn drop(&mut self) {
+                UPDATE_ACTIVE.store(false, Ordering::SeqCst);
+            }
+        }
+        let _active_guard = ActiveReset;
+
+        UPDATE_PAUSE_REQUESTED.store(false, Ordering::SeqCst);
+        UPDATE_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
 
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         let expected_hash_norm = expected_sha256
@@ -487,20 +722,31 @@ async fn download_and_install_update(
             0,
             0,
             0,
+            0,
+            0,
             "Connecting to SchMgt UniPort release server...",
         );
 
         let temp_dir = std::env::temp_dir();
-        let installer_path = temp_dir.join("schmgt-uniport-update-setup.exe");
-        let _ = std::fs::remove_file(&installer_path);
+        let partial_path = temp_dir.join("schmgt-uniport-update-partial.exe");
 
-        let (downloaded_bytes, reported_total) = download_installer_resilient(
+        let (downloaded_bytes, reported_total) = match download_installer_resilient(
             &app,
             &url,
-            &installer_path,
+            &partial_path,
             expected_hash_norm.as_deref(),
         )
-        .await?;
+        .await?
+        {
+            DownloadOutcome::Paused => return Ok("paused".to_string()),
+            DownloadOutcome::Cancelled => return Ok("cancelled".to_string()),
+            DownloadOutcome::Completed(d, t) => (d, t),
+        };
+
+        let installer_path = temp_dir.join("schmgt-uniport-update-setup.exe");
+        let _ = std::fs::remove_file(&installer_path);
+        std::fs::rename(&partial_path, &installer_path)
+            .map_err(|e| format!("Failed finalizing installer path: {}", e))?;
 
         let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let pid = std::process::id();
@@ -554,6 +800,8 @@ async fn download_and_install_update(
             downloaded_bytes,
             reported_total,
             100,
+            0,
+            0,
             "Installing update & restarting SchMgt UniPort...",
         );
 
@@ -579,7 +827,7 @@ async fn download_and_install_update(
             app_handle.exit(0);
         });
 
-        Ok(())
+        Ok("installed".to_string())
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -777,14 +1025,54 @@ async fn poll_notifications_once(app: &AppHandle, force_when_visible: bool) {
         .send()
         .await
     {
-        Ok(r) if r.status().is_success() => r,
-        _ => return,
+        Ok(r) => r,
+        Err(_) => return,
     };
 
+    let status_code = resp.status().as_u16();
     let body_text = match resp.text().await {
         Ok(t) => t,
         Err(_) => return,
     };
+
+    if status_code == 401 || status_code == 403 {
+        if let Ok(err_json) = serde_json::from_str::<serde_json::Value>(&body_text) {
+            let err_code = err_json
+                .get("code")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_uppercase();
+            if err_code == "ACCOUNT_TERMINATED"
+                || err_code == "ACCOUNT_SUSPENDED"
+                || err_code == "SESSION_REVOKED"
+            {
+                SESSION_SIGNED_IN.store(false, Ordering::Relaxed);
+                if let Ok(mut guard) = bg_notif_state().lock() {
+                    *guard = None;
+                }
+                let err_msg = err_json
+                    .get("error")
+                    .or_else(|| err_json.get("message"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Your school portal session has been revoked.")
+                    .to_string();
+                let _ = app.emit(
+                    "uniport://account-revoked",
+                    serde_json::json!({
+                        "code": err_code,
+                        "message": err_msg,
+                    }),
+                );
+                dispatch_windows_toast("SchMgt UniPort · Access Revoked", &err_msg);
+            }
+        }
+        return;
+    }
+
+    if !(200..300).contains(&status_code) {
+        return;
+    }
 
     let json_val: serde_json::Value = match serde_json::from_str(&body_text) {
         Ok(v) => v,
@@ -1059,6 +1347,9 @@ pub fn run() {
             save_download_file,
             open_in_app_browser,
             download_and_install_update,
+            pause_update_download,
+            cancel_update_download,
+            get_remote_file_size,
             send_system_notification,
             set_notification_session,
             mark_notification_ids_seen,

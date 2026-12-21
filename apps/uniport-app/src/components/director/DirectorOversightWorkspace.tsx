@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Building2, Globe, Loader2, Lock, Palette, Save } from "lucide-react";
+import {
+    BookOpen,
+    Building2,
+    Globe,
+    Loader2,
+    Lock,
+    Palette,
+    Save,
+    ShieldCheck,
+} from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
 import { resolvePortalAssetUrl } from "../../lib/config";
 import { uniportSyncEngine } from "../../lib/offlineSync";
@@ -115,6 +124,10 @@ export function DirectorOversightWorkspace({
     const [logoBase64, setLogoBase64] = useState<string | null>(null);
     const [logoMeta, setLogoMeta] = useState<{ fileName: string; mimeType: string } | null>(null);
     const [savingBranding, setSavingBranding] = useState(false);
+    const [offlineAuthDays, setOfflineAuthDays] = useState<number>(
+        Number(data?.group?.offlineAuthMaxDays || 0)
+    );
+    const [savingOfflinePolicy, setSavingOfflinePolicy] = useState(false);
 
     useEffect(() => {
         if (data?.group) {
@@ -122,6 +135,9 @@ export function DirectorOversightWorkspace({
             setGroupEmailDraft(data.group.email || "");
             if (data.group.themePrimary) setPrimaryDraft(data.group.themePrimary);
             if (data.group.themeSecondary) setSecondaryDraft(data.group.themeSecondary);
+            if (data.group.offlineAuthMaxDays !== undefined) {
+                setOfflineAuthDays(Number(data.group.offlineAuthMaxDays || 0));
+            }
         }
     }, [data?.group]);
 
@@ -140,7 +156,13 @@ export function DirectorOversightWorkspace({
     }
 
     if (section === "teachers") {
-        return <DirectorTeachersDirectorySection session={session} onToast={onToast} />;
+        return (
+            <DirectorTeachersDirectorySection
+                session={session}
+                onToast={onToast}
+                onRefreshBootstrap={handleRefreshBootstrap}
+            />
+        );
     }
 
     if (section === "approvals") {
@@ -563,6 +585,81 @@ export function DirectorOversightWorkspace({
                             )}
                             Save &amp; Synchronize All Campuses
                         </button>
+                    </div>
+                </div>
+
+                {/* UniPort Offline Auth Heartbeat Security Policy (All Campuses) */}
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-6 space-y-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div className="flex items-start gap-2.5">
+                            <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                            <div>
+                                <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">
+                                    UniPort Offline Verification &amp; Heartbeat Policy
+                                </h3>
+                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                    Terminated staff wipe automatically on their very next online packet. Optionally enforce a maximum period devices can stay offline across all campuses before requiring online re-authentication.
+                                </p>
+                            </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[10px] font-black whitespace-nowrap">
+                            {offlineAuthDays === 0 ? "Unlimited (Default)" : `${offlineAuthDays} Days`}
+                        </span>
+                    </div>
+
+                    <div className="grid sm:grid-cols-4 gap-2.5">
+                        {[
+                            { days: 0, title: "Unlimited", sub: "Instant online wipe only" },
+                            { days: 7, title: "7 Days", sub: "Weekly check-in" },
+                            { days: 14, title: "14 Days", sub: "Bi-weekly check-in" },
+                            { days: 30, title: "30 Days", sub: "Monthly check-in" },
+                        ].map((opt) => (
+                            <button
+                                key={opt.days}
+                                type="button"
+                                disabled={savingOfflinePolicy}
+                                onClick={async () => {
+                                    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                                        onToast("Updating offline security policy requires an internet connection.");
+                                        return;
+                                    }
+                                    setSavingOfflinePolicy(true);
+                                    try {
+                                        await portalFetch(PORTAL_ENDPOINTS.DIRECTOR_ACTIONS(), {
+                                            method: "POST",
+                                            token: session.token,
+                                            body: JSON.stringify({
+                                                action: "UPDATE_OFFLINE_POLICY",
+                                                offlineAuthMaxDays: opt.days,
+                                            }),
+                                        });
+                                        setOfflineAuthDays(opt.days);
+                                        onSchoolBrandingUpdated?.({
+                                            ...(data?.group || {}),
+                                            offlineAuthMaxDays: opt.days,
+                                        });
+                                        onToast(
+                                            opt.days === 0
+                                                ? "UniPort offline auth set to Unlimited across all campuses."
+                                                : `UniPort devices across all campuses now require online check-in every ${opt.days} days.`
+                                        );
+                                        void onReloadBootstrap();
+                                    } catch (err: any) {
+                                        onToast(err?.message || "Failed to update offline auth policy.");
+                                    } finally {
+                                        setSavingOfflinePolicy(false);
+                                    }
+                                }}
+                                className={`p-3 rounded-xl border text-left transition ${
+                                    offlineAuthDays === opt.days
+                                        ? "border-primary bg-primary/10 text-primary dark:text-sky-300 ring-1 ring-primary"
+                                        : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-primary/40"
+                                }`}
+                            >
+                                <p className="font-black text-xs">{opt.title}</p>
+                                <p className="text-[10px] opacity-80 mt-0.5">{opt.sub}</p>
+                            </button>
+                        ))}
                     </div>
                 </div>
             </form>

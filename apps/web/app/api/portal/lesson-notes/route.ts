@@ -226,6 +226,8 @@ export async function POST(req: Request) {
                     submitForReview: action === "SUBMIT_NOTE" || Boolean(body.submitForReview),
                     allowDuplicateWeek: Boolean(body.allowDuplicateWeek),
                     changeNote: body.changeNote,
+                    schemeWeekId: body.schemeWeekId || null,
+                    deviationReason: body.deviationReason || null,
                 },
             });
 

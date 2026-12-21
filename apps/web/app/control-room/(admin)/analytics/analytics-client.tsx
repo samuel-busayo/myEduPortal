@@ -27,6 +27,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { suspendSchool, unsuspendSchool } from "@/app/actions/control-room";
 import { SuspendSchoolDialog } from "@/components/control-room/suspend-school-dialog";
+import {
+    ConfirmActionDialog,
+    type ConfirmActionState,
+} from "@/components/control-room/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -142,8 +146,9 @@ export function AnalyticsClient({
     const [suspendModalOpen, setSuspendModalOpen] = useState(false);
     const [suspensionReason, setSuspensionReason] = useState("");
     const [schoolToSuspend, setSchoolToSuspend] = useState<SchoolAnalyticsItem | null>(null);
+    const [confirmDialog, setConfirmDialog] = useState<ConfirmActionState | null>(null);
 
-    const handleToggleStatus = async (school: SchoolAnalyticsItem) => {
+    const handleToggleStatus = (school: SchoolAnalyticsItem) => {
         if (school.status === "ACTIVE") {
             setSchoolToSuspend(school);
             setSuspensionReason("");
@@ -151,22 +156,30 @@ export function AnalyticsClient({
             return;
         }
 
-        if (!confirm(`Reactivate portal access for ${school.name}?`)) return;
-
-        setIsUpdating(school.id);
-        try {
-            const result = await unsuspendSchool(school.id);
-            if (result.success) {
-                toast.success(`${school.name} reactivated.`);
-                router.refresh();
-            } else {
-                toast.error(result.error || "Failed to update status");
-            }
-        } catch {
-            toast.error("An unexpected error occurred");
-        } finally {
-            setIsUpdating(null);
-        }
+        setConfirmDialog({
+            title: "Reactivate Portal Access?",
+            targetBadge: `${school.subdomain}.schmgtportal.com`,
+            description: `Restore live portal access for staff, students, and parents at ${school.name}?`,
+            confirmLabel: "Reactivate Portal",
+            variant: "success",
+            onConfirm: async () => {
+                setIsUpdating(school.id);
+                try {
+                    const result = await unsuspendSchool(school.id);
+                    if (result.success) {
+                        setConfirmDialog(null);
+                        toast.success(`${school.name} reactivated.`);
+                        router.refresh();
+                    } else {
+                        toast.error(result.error || "Failed to update status");
+                    }
+                } catch {
+                    toast.error("An unexpected error occurred");
+                } finally {
+                    setIsUpdating(null);
+                }
+            },
+        });
     };
 
     const handleSuspendSubmit = async () => {
@@ -861,6 +874,12 @@ export function AnalyticsClient({
                     </Button>
                 </div>
             )}
+
+            <ConfirmActionDialog
+                state={confirmDialog}
+                onClose={() => setConfirmDialog(null)}
+                isBusy={Boolean(isUpdating)}
+            />
         </div>
     );
 }

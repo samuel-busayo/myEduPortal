@@ -157,6 +157,12 @@ export async function fetchDirectorAdminsDirectory(group: DirectorGroupContext) 
                 password,
                 isLegacyPassword,
                 mustChangePassword: Boolean(u.mustChangePassword),
+                accessStatus: u.accessStatus || "ACTIVE",
+                accessRevokedAt: u.accessRevokedAt?.toISOString() ?? null,
+                revokedReason: u.revokedReason ?? null,
+                suspendedUntil: u.suspendedUntil?.toISOString() ?? null,
+                terminatedAt: u.adminProfile?.terminatedAt?.toISOString() ?? null,
+                terminationCategory: u.adminProfile?.terminationCategory ?? null,
                 roleTitle: u.adminProfile?.roleTitle || "Campus Administrator",
                 permissionScope: u.adminProfile?.permissionScope || "FULL_ADMIN",
                 permissions: normalizeAdminPermissions(
@@ -175,8 +181,8 @@ export async function fetchDirectorAdminsDirectory(group: DirectorGroupContext) 
         })
     );
 
-    const approvedAdmins = admins.filter((a) => a.isApproved).length;
-    const pendingAdmins = admins.filter((a) => !a.isApproved).length;
+    const approvedAdmins = admins.filter((a) => a.isApproved && a.accessStatus === "ACTIVE").length;
+    const pendingAdmins = admins.filter((a) => !a.isApproved && a.accessStatus === "ACTIVE").length;
 
     return {
         institutionName: group.name,
@@ -311,6 +317,12 @@ export async function fetchDirectorTeachersDirectory(group: DirectorGroupContext
                 password,
                 isLegacyPassword,
                 mustChangePassword: Boolean(u.mustChangePassword),
+                accessStatus: u.accessStatus || "ACTIVE",
+                accessRevokedAt: u.accessRevokedAt?.toISOString() ?? null,
+                revokedReason: u.revokedReason ?? null,
+                suspendedUntil: u.suspendedUntil?.toISOString() ?? null,
+                terminatedAt: tp.terminatedAt?.toISOString() ?? null,
+                terminationCategory: tp.terminationCategory ?? null,
                 phone: tp.phone || "",
                 gender: tp.gender || null,
                 address: tp.address || null,
@@ -329,9 +341,10 @@ export async function fetchDirectorTeachersDirectory(group: DirectorGroupContext
         })
     );
 
-    const classTeachersCount = teachers.filter((t) => t.isClassTeacher).length;
-    const subjectTeachersCount = teachers.filter((t) => t.isSubjectTeacher).length;
-    const unassignedCount = teachers.filter((t) => !t.isClassTeacher && !t.isSubjectTeacher).length;
+    const activeTeachers = teachers.filter((t) => t.accessStatus === "ACTIVE");
+    const classTeachersCount = activeTeachers.filter((t) => t.isClassTeacher).length;
+    const subjectTeachersCount = activeTeachers.filter((t) => t.isSubjectTeacher).length;
+    const unassignedCount = activeTeachers.filter((t) => !t.isClassTeacher && !t.isSubjectTeacher).length;
 
     return {
         institutionName: group.name,
@@ -343,7 +356,8 @@ export async function fetchDirectorTeachersDirectory(group: DirectorGroupContext
         })),
         teachers,
         kpis: {
-            totalTeachers: teachers.length,
+            totalTeachers: activeTeachers.length,
+            revokedTeachers: teachers.length - activeTeachers.length,
             classTeachersCount,
             subjectTeachersCount,
             unassignedCount,

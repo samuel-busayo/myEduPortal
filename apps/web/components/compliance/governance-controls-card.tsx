@@ -15,6 +15,7 @@ import {
     requestSchoolOffboardingAction,
     toggleRequireAdmin2FAAction,
 } from "@/app/actions/compliance-offboarding";
+import { updateOfflineAuthPolicyAction } from "@/app/actions/personnel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -23,6 +24,7 @@ import { Label } from "@/components/ui/label";
 export function GovernanceControlsCard({
     subdomain,
     initialRequireAdmin2FA,
+    initialOfflineAuthMaxDays = 0,
     initialDeletionScheduledFor,
     initialDeletionReason,
     scopeLabel = "Institution",
@@ -30,6 +32,7 @@ export function GovernanceControlsCard({
 }: {
     subdomain: string;
     initialRequireAdmin2FA: boolean;
+    initialOfflineAuthMaxDays?: number;
     initialDeletionScheduledFor: string | null;
     initialDeletionReason?: string | null;
     scopeLabel?: "Institution" | "School";
@@ -37,6 +40,8 @@ export function GovernanceControlsCard({
 }) {
     const [requireAdmin2FA, setRequireAdmin2FA] = useState(initialRequireAdmin2FA);
     const [toggling2FA, setToggling2FA] = useState(false);
+    const [offlineAuthDays, setOfflineAuthDays] = useState<number>(initialOfflineAuthMaxDays);
+    const [savingOfflinePolicy, setSavingOfflinePolicy] = useState(false);
 
     const [exporting, setExporting] = useState(false);
 
@@ -65,6 +70,22 @@ export function GovernanceControlsCard({
             res.requireAdmin2FA
                 ? `Mandatory 2FA enabled for all ${scopeLabel} Administrators.`
                 : `2FA policy switched to optional per Administrator.`
+        );
+    };
+
+    const handleOfflinePolicyChange = async (days: number) => {
+        setSavingOfflinePolicy(true);
+        const res = await updateOfflineAuthPolicyAction(days);
+        setSavingOfflinePolicy(false);
+        if (!res.success) {
+            toast.error(res.error);
+            return;
+        }
+        setOfflineAuthDays(res.offlineAuthMaxDays);
+        toast.success(
+            res.offlineAuthMaxDays === 0
+                ? "UniPort offline auth policy set to Unlimited (instant remote wipe on connect)."
+                : `UniPort devices will require online re-verification every ${res.offlineAuthMaxDays} day(s).`
         );
     };
 
@@ -168,6 +189,31 @@ export function GovernanceControlsCard({
                         />
                         <div className="relative w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
                     </label>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+                    <div className="max-w-xl">
+                        <p className="text-sm font-black text-slate-900">
+                            UniPort Offline Auth Heartbeat Limit
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Terminated accounts wipe immediately on any network contact. Optionally require offline devices to check in periodically to stay signed in.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {savingOfflinePolicy && <Loader2 className="h-4 w-4 animate-spin text-slate-500" />}
+                        <select
+                            value={String(offlineAuthDays)}
+                            disabled={savingOfflinePolicy}
+                            onChange={(e) => void handleOfflinePolicyChange(Number(e.target.value))}
+                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                        >
+                            <option value="0">Unlimited (Instant wipe on connect · Recommended)</option>
+                            <option value="7">7 Days Offline Max</option>
+                            <option value="14">14 Days Offline Max</option>
+                            <option value="30">30 Days Offline Max</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">

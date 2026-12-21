@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
     approveOnboardingAction,
+    declineSaaSPaymentProofAction,
     forfeitAndSuspendOnboardingAction,
     issueSaaSInvoiceAction,
     markSaaSInvoicePaidAction,
@@ -37,6 +38,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import {
+    ConfirmActionDialog,
+    type ConfirmActionState,
+} from "@/components/control-room/confirm-action-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -50,6 +55,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
     calculateSaaSInvoiceAmount,
     formatBillingBadgeSummary,
+    formatPaymentProofStatusBadge,
+    formatReceiptFileSize,
 } from "@/lib/saas-billing";
 import { cn } from "@/lib/utils";
 
@@ -95,9 +102,16 @@ export interface SaaSInvoiceItem {
     periodEnd: string;
     dueDate: string;
     status: string;
+    paymentProofStatus: string;
     paymentReference: string | null;
     submittedProofNote: string | null;
     submittedAt: string | null;
+    hasReceipt: boolean;
+    receiptFileName: string | null;
+    receiptMimeType: string | null;
+    receiptFileSize: number | null;
+    proofReviewedAt: string | null;
+    proofRejectionReason: string | null;
     paidAt: string | null;
     notes: string | null;
     createdAt: string;
@@ -147,9 +161,14 @@ export function BillingClient({
     const [invoiceNotes, setInvoiceNotes] = useState("");
     const [issuing, setIssuing] = useState(false);
 
-    // Mark Paid modal state
+    // Mark Paid & Decline Receipt modal state
     const [payDialogInvoice, setPayDialogInvoice] = useState<SaaSInvoiceItem | null>(null);
     const [payReference, setPayReference] = useState("");
+    const [declineMode, setDeclineMode] = useState(false);
+    const [declineReason, setDeclineReason] = useState("");
+    const [invoiceFilter, setInvoiceFilter] = useState<
+        "ALL" | "PENDING_REVIEW" | "UNPAID" | "REJECTED" | "PAID"
+    >("ALL");
 
     const openIssueModal = (t: BillingTargetItem) => {
         setIssueTarget(t);
@@ -196,7 +215,11 @@ export function BillingClient({
             .filter((i) => i.status === "PAID")
             .reduce((acc, i) => acc + i.totalAmount, 0);
         const proofSubmittedCount = invoices.filter(
-            (i) => (i.status === "ISSUED" || i.status === "OVERDUE") && Boolean(i.paymentReference || i.submittedProofNote)
+            (i) =>
+                (i.status === "ISSUED" || i.status === "OVERDUE") &&
+                (i.paymentProofStatus === "PENDING_REVIEW" ||
+                    i.hasReceipt ||
+                    Boolean(i.paymentReference || i.submittedProofNote))
         ).length;
         return {
             activeTrials,
@@ -206,6 +229,26 @@ export function BillingClient({
             proofSubmittedCount,
         };
     }, [targets, invoices]);
+
+    const filteredInvoices = useMemo(() => {
+        if (invoiceFilter === "ALL") return invoices;
+        if (invoiceFilter === "PAID") return invoices.filter((i) => i.status === "PAID");
+        if (invoiceFilter === "REJECTED") {
+            return invoices.filter(
+                (i) => i.status !== "PAID" && i.status !== "VOID" && i.paymentProofStatus === "REJECTED"
+            );
+        }
+        if (invoiceFilter === "PENDING_REVIEW") {
+            return invoices.filter(
+                (i) =>
+                    (i.status === "ISSUED" || i.status === "OVERDUE") &&
+                    (i.paymentProofStatus === "PENDING_REVIEW" ||
+                        (i.paymentProofStatus === "NONE" &&
+                            (i.hasReceipt || Boolean(i.paymentReference || i.submittedProofNote))))
+            );
+        }
+        return invoices.filter((i) => i.status === "ISSUED" || i.status === "OVERDUE");
+    }, [invoices, invoiceFilter]);
 
     const filteredTargets = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
@@ -272,12 +315,41 @@ export function BillingClient({
                 paymentReference: payReference,
             });
             if (res.success) {
-                toast.success(`Confirmed ${payDialogInvoice.invoiceNumber} paid & activated subscription.`);
+                toast.success(`Approved payment for ${payDialogInvoice.invoiceNumber} — school plan is now ACTIVE.`);
                 setPayDialogInvoice(null);
                 setPayReference("");
+                setDeclineMode(false);
+                setDeclineReason("");
                 router.refresh();
             } else {
                 toast.error(res.error || "Failed to confirm payment.");
+            }
+        } finally {
+            setBusyId(null);
+        }
+    };
+
+    const handleDeclineProof = async () => {
+        if (!payDialogInvoice) return;
+        const clean = declineReason.trim();
+        if (!clean) {
+            toast.error("Enter a brief reason so the school knows what receipt issue to fix.");
+            return;
+        }
+        setBusyId(payDialogInvoice.id);
+        try {
+            const res = await declineSaaSPaymentProofAction({
+                invoiceId: payDialogInvoice.id,
+                reason: clean,
+            });
+            if (res.success) {
+                toast.success(`Declined receipt for ${payDialogInvoice.invoiceNumber}. School notified to re-upload.`);
+                setPayDialogInvoice(null);
+                setDeclineMode(false);
+                setDeclineReason("");
+                router.refresh();
+            } else {
+                toast.error(res.error || "Failed to decline receipt.");
             }
         } finally {
             setBusyId(null);
@@ -324,24 +396,37 @@ export function BillingClient({
         }
     };
 
-    const handleForfeit = async (t: BillingTargetItem) => {
-        if (!confirm(`Forfeit free trial and suspend ${t.name}?`)) return;
-        setBusyId(t.id);
-        try {
-            const res = await forfeitAndSuspendOnboardingAction({
-                targetType: t.targetType,
-                targetId: t.id,
-            });
-            if (res.success) {
-                toast.warning(`${t.name} trial forfeited & suspended.`);
-                router.refresh();
-            } else {
-                toast.error(res.error || "Action failed.");
-            }
-        } finally {
-            setBusyId(null);
-        }
+    const handleForfeit = (t: BillingTargetItem) => {
+        setConfirmDialog({
+            title: "Forfeit Free Trial & Suspend?",
+            targetBadge: `${t.subdomain}.schmgtportal.com`,
+            description: `Forfeit the free trial period and suspend portal access for ${t.name}?`,
+            consequenceNote:
+                "All portal logins and remaining trial privileges for this school will cease immediately.",
+            confirmLabel: "Forfeit & Suspend",
+            variant: "warning",
+            onConfirm: async () => {
+                setBusyId(t.id);
+                try {
+                    const res = await forfeitAndSuspendOnboardingAction({
+                        targetType: t.targetType,
+                        targetId: t.id,
+                    });
+                    if (res.success) {
+                        setConfirmDialog(null);
+                        toast.warning(`${t.name} trial forfeited & suspended.`);
+                        router.refresh();
+                    } else {
+                        toast.error(res.error || "Action failed.");
+                    }
+                } finally {
+                    setBusyId(null);
+                }
+            },
+        });
     };
+
+    const [confirmDialog, setConfirmDialog] = useState<ConfirmActionState | null>(null);
 
     const badgeClasses = (tone: string) => {
         if (tone === "emerald") return "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -508,46 +593,212 @@ export function BillingClient({
                 </DialogContent>
             </Dialog>
 
-            {/* Confirm Payment Modal */}
-            <Dialog open={!!payDialogInvoice} onOpenChange={(o) => !o && setPayDialogInvoice(null)}>
-                <DialogContent className="sm:max-w-[440px] rounded-2xl">
+            {/* Review Payment Receipt & Approve Modal */}
+            <Dialog
+                open={!!payDialogInvoice}
+                onOpenChange={(o) => {
+                    if (!o) {
+                        setPayDialogInvoice(null);
+                        setDeclineMode(false);
+                        setDeclineReason("");
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto rounded-2xl">
                     <DialogHeader>
                         <DialogTitle className="font-black text-slate-900">
-                            Confirm Payment for {payDialogInvoice?.invoiceNumber}
+                            Verify Payment Receipt · {payDialogInvoice?.invoiceNumber}
                         </DialogTitle>
                         <DialogDescription>
-                            Marking this invoice paid activates {payDialogInvoice?.targetName} and extends their subscription through{" "}
+                            Inspect the uploaded receipt from{" "}
+                            <span className="font-bold text-slate-900">{payDialogInvoice?.targetName}</span> (
+                            {payDialogInvoice?.currency}{" "}
+                            {payDialogInvoice?.totalAmount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}).
+                            Approving activates <span className="font-bold">{payDialogInvoice?.planTier}</span> through{" "}
                             {payDialogInvoice ? new Date(payDialogInvoice.periodEnd).toLocaleDateString() : ""}.
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-3">
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    Transfer Reference
+                                </p>
+                                <p className="font-mono font-bold text-slate-900 mt-0.5">
+                                    {payDialogInvoice?.paymentReference || "Not entered"}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    Submitted At
+                                </p>
+                                <p className="font-semibold text-slate-700 mt-0.5">
+                                    {payDialogInvoice?.submittedAt
+                                        ? new Date(payDialogInvoice.submittedAt).toLocaleString()
+                                        : "No timestamp"}
+                                </p>
+                            </div>
+                        </div>
+
                         {payDialogInvoice?.submittedProofNote && (
                             <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
                                 <strong>School Submitted Note:</strong> {payDialogInvoice.submittedProofNote}
                             </div>
                         )}
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-bold text-slate-600">Bank Transfer / Receipt Reference</Label>
-                            <Input
-                                value={payReference}
-                                onChange={(e) => setPayReference(e.target.value)}
-                                placeholder={payDialogInvoice?.paymentReference || "e.g. NIP-20261220-XYZ"}
-                                className="rounded-xl"
-                            />
-                        </div>
+
+                        {payDialogInvoice?.paymentProofStatus === "REJECTED" && payDialogInvoice.proofRejectionReason && (
+                            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
+                                <strong>Previous Decline Reason:</strong> {payDialogInvoice.proofRejectionReason}
+                            </div>
+                        )}
+
+                        {payDialogInvoice && (
+                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div>
+                                        <span className="font-bold text-slate-800">Attached Payment Receipt: </span>
+                                        {payDialogInvoice.hasReceipt ? (
+                                            <span className="text-slate-600">
+                                                {payDialogInvoice.receiptFileName || "receipt"}
+                                                {payDialogInvoice.receiptFileSize
+                                                    ? ` (${formatReceiptFileSize(payDialogInvoice.receiptFileSize)})`
+                                                    : ""}
+                                            </span>
+                                        ) : (
+                                            <span className="text-amber-700 font-semibold">
+                                                No file uploaded (reference/note only)
+                                            </span>
+                                        )}
+                                    </div>
+                                    {payDialogInvoice.hasReceipt && (
+                                        <div className="flex items-center gap-2">
+                                            <a
+                                                href={`/api/portal/billing/${payDialogInvoice.id}/receipt`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-xs font-bold text-blue-700 hover:underline px-2.5 py-1 rounded-lg bg-white border border-blue-200"
+                                            >
+                                                Open Full View
+                                            </a>
+                                            <a
+                                                href={`/api/portal/billing/${payDialogInvoice.id}/receipt?download=1`}
+                                                className="text-xs font-bold text-slate-700 hover:underline px-2.5 py-1 rounded-lg bg-white border border-slate-200"
+                                            >
+                                                Download
+                                            </a>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {payDialogInvoice.hasReceipt &&
+                                    payDialogInvoice.receiptMimeType?.startsWith("image/") && (
+                                        <div className="rounded-lg border border-slate-200 bg-white p-2 flex justify-center max-h-72 overflow-auto">
+                                            <img
+                                                src={`/api/portal/billing/${payDialogInvoice.id}/receipt`}
+                                                alt={payDialogInvoice.receiptFileName || "Payment receipt"}
+                                                className="max-h-64 w-auto rounded object-contain"
+                                            />
+                                        </div>
+                                    )}
+
+                                {payDialogInvoice.hasReceipt &&
+                                    payDialogInvoice.receiptMimeType === "application/pdf" && (
+                                        <iframe
+                                            src={`/api/portal/billing/${payDialogInvoice.id}/receipt`}
+                                            title="Payment receipt PDF"
+                                            className="w-full h-64 rounded-lg border border-slate-200 bg-white"
+                                        />
+                                    )}
+                            </div>
+                        )}
+
+                        {!declineMode ? (
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-bold text-slate-600">
+                                    Confirmed Bank Transfer / Receipt Reference
+                                </Label>
+                                <Input
+                                    value={payReference}
+                                    onChange={(e) => setPayReference(e.target.value)}
+                                    placeholder={payDialogInvoice?.paymentReference || "e.g. NIP-20261220-XYZ"}
+                                    className="rounded-xl"
+                                />
+                            </div>
+                        ) : (
+                            <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                                <Label className="text-xs font-bold text-rose-800">
+                                    Decline Reason (shown in school portal &amp; emailed for receipt re-upload)
+                                </Label>
+                                <Textarea
+                                    value={declineReason}
+                                    onChange={(e) => setDeclineReason(e.target.value)}
+                                    rows={3}
+                                    placeholder="e.g. Amount transferred is incomplete, or receipt screenshot is unreadable."
+                                    className="rounded-xl bg-white"
+                                />
+                            </div>
+                        )}
                     </div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setPayDialogInvoice(null)} className="rounded-xl">
-                            Cancel
-                        </Button>
-                        <Button
-                            type="button"
-                            disabled={Boolean(busyId)}
-                            onClick={() => void handleConfirmPaid()}
-                            className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                        >
-                            Mark Paid &amp; Activate
-                        </Button>
+                    <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+                        {!declineMode ? (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={Boolean(busyId)}
+                                    onClick={() => setDeclineMode(true)}
+                                    className="rounded-xl border-rose-200 text-rose-700 hover:bg-rose-50 font-bold"
+                                >
+                                    Decline Receipt
+                                </Button>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setPayDialogInvoice(null)}
+                                        className="rounded-xl"
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        disabled={Boolean(busyId)}
+                                        onClick={() => void handleConfirmPaid()}
+                                        className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+                                    >
+                                        {busyId === payDialogInvoice?.id && (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        )}
+                                        Approve Payment &amp; Activate Plan
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setDeclineMode(false);
+                                        setDeclineReason("");
+                                    }}
+                                    className="rounded-xl"
+                                >
+                                    Back
+                                </Button>
+                                <Button
+                                    type="button"
+                                    disabled={Boolean(busyId) || !declineReason.trim()}
+                                    onClick={() => void handleDeclineProof()}
+                                    className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold gap-1.5"
+                                >
+                                    {busyId === payDialogInvoice?.id && (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    )}
+                                    Confirm Decline &amp; Request Re-upload
+                                </Button>
+                            </>
+                        )}
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -614,9 +865,22 @@ export function BillingClient({
                         <div className="text-2xl font-black text-slate-900 tabular-nums">
                             {template.defaultCurrency} {summary.outstandingAmount.toLocaleString()}
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                            {summary.proofSubmittedCount} awaiting payment confirmation
-                        </p>
+                        {summary.proofSubmittedCount > 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setActiveSection("INVOICES");
+                                    setInvoiceFilter("PENDING_REVIEW");
+                                }}
+                                className="text-xs font-bold text-blue-700 hover:underline mt-1 text-left"
+                            >
+                                {summary.proofSubmittedCount} receipt(s) pending approval →
+                            </button>
+                        ) : (
+                            <p className="text-xs text-slate-500 mt-1">
+                                0 awaiting payment confirmation
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
 
@@ -642,7 +906,13 @@ export function BillingClient({
                     {(
                         [
                             { id: "ACCOUNTS", label: `Institutions & Approvals (${targets.length})` },
-                            { id: "INVOICES", label: `Issued Invoices (${invoices.length})` },
+                            {
+                                id: "INVOICES",
+                                label:
+                                    summary.proofSubmittedCount > 0
+                                        ? `Issued Invoices (${invoices.length}) · ${summary.proofSubmittedCount} Pending`
+                                        : `Issued Invoices (${invoices.length})`,
+                            },
                             { id: "TEMPLATE", label: "Invoice Rate & Bank Template" },
                         ] as const
                     ).map((tab) => (
@@ -778,109 +1048,185 @@ export function BillingClient({
 
             {/* Section 2: Issued Invoices Ledger */}
             {activeSection === "INVOICES" && (
-                <Card className="bg-white border-slate-200/80 rounded-2xl overflow-hidden">
-                    <CardContent className="p-0 overflow-x-auto">
-                        {invoices.length === 0 ? (
-                            <div className="p-12 text-center text-sm text-slate-500">
-                                No SaaS invoices issued yet. Issue an invoice from the Institutions tab.
-                            </div>
-                        ) : (
-                            <table className="w-full text-left text-xs border-collapse">
-                                <thead>
-                                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
-                                        <th className="p-3.5 font-bold">Invoice</th>
-                                        <th className="p-3.5 font-bold">Institution</th>
-                                        <th className="p-3.5 font-bold">Calculation</th>
-                                        <th className="p-3.5 font-bold">Total</th>
-                                        <th className="p-3.5 font-bold">Due / Period</th>
-                                        <th className="p-3.5 font-bold">Status / Proof</th>
-                                        <th className="p-3.5 font-bold text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    {invoices.map((inv) => (
-                                        <tr key={inv.id} className="hover:bg-slate-50/70">
-                                            <td className="p-3.5">
-                                                <span className="font-mono font-bold text-slate-900 block">
-                                                    {inv.invoiceNumber}
-                                                </span>
-                                                <span className="text-[11px] text-slate-500">{inv.title}</span>
-                                            </td>
-                                            <td className="p-3.5">
-                                                <span className="font-bold text-slate-900 block">{inv.targetName}</span>
-                                                <span className="font-mono text-[11px] text-slate-500">{inv.targetSubdomain}</span>
-                                            </td>
-                                            <td className="p-3.5 text-slate-600">
-                                                {inv.pricingMode === "PER_STUDENT"
-                                                    ? `${inv.activeStudentCount} × ${inv.currency} ${inv.ratePerStudent.toLocaleString()}`
-                                                    : "Custom Flat Fee"}
-                                            </td>
-                                            <td className="p-3.5 font-black text-slate-900 tabular-nums">
-                                                {inv.currency} {inv.totalAmount.toLocaleString()}
-                                            </td>
-                                            <td className="p-3.5 text-slate-600">
-                                                <div>Due {new Date(inv.dueDate).toLocaleDateString()}</div>
-                                                <div className="text-[11px] text-slate-400">
-                                                    Ends {new Date(inv.periodEnd).toLocaleDateString()}
-                                                </div>
-                                            </td>
-                                            <td className="p-3.5">
-                                                <span
-                                                    className={cn(
-                                                        "px-2 py-0.5 rounded-full text-[10px] font-black uppercase border inline-block",
-                                                        inv.status === "PAID"
-                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                                            : inv.status === "OVERDUE"
-                                                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                                                              : inv.status === "VOID"
-                                                                ? "bg-slate-100 text-slate-500 border-slate-200"
-                                                                : "bg-amber-50 text-amber-800 border-amber-200"
-                                                    )}
-                                                >
-                                                    {inv.status}
-                                                </span>
-                                                {inv.paymentReference && (
-                                                    <div className="text-[11px] font-mono text-blue-700 mt-1">
-                                                        Ref: {inv.paymentReference}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
-                                                {(inv.status === "ISSUED" || inv.status === "OVERDUE") && (
-                                                    <>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            onClick={() => {
-                                                                setPayDialogInvoice(inv);
-                                                                setPayReference(inv.paymentReference || "");
-                                                            }}
-                                                            className="h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-                                                        >
-                                                            Mark Paid
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            onClick={async () => {
-                                                                await voidSaaSInvoiceAction(inv.id);
-                                                                router.refresh();
-                                                            }}
-                                                            className="h-7 rounded-lg text-slate-500 hover:text-rose-700 text-[11px]"
-                                                        >
-                                                            Void
-                                                        </Button>
-                                                    </>
-                                                )}
-                                            </td>
+                <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {(
+                            [
+                                { id: "ALL", label: `All (${invoices.length})` },
+                                {
+                                    id: "PENDING_REVIEW",
+                                    label: `Pending Approval (${summary.proofSubmittedCount})`,
+                                },
+                                { id: "UNPAID", label: "Unpaid / Overdue" },
+                                { id: "REJECTED", label: "Declined Proofs" },
+                                { id: "PAID", label: "Paid" },
+                            ] as const
+                        ).map((f) => (
+                            <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => setInvoiceFilter(f.id)}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors",
+                                    invoiceFilter === f.id
+                                        ? "bg-slate-900 text-white border-slate-900"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                                )}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <Card className="bg-white border-slate-200/80 rounded-2xl overflow-hidden">
+                        <CardContent className="p-0 overflow-x-auto">
+                            {filteredInvoices.length === 0 ? (
+                                <div className="p-12 text-center text-sm text-slate-500">
+                                    No SaaS invoices match this filter.
+                                </div>
+                            ) : (
+                                <table className="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+                                            <th className="p-3.5 font-bold">Invoice</th>
+                                            <th className="p-3.5 font-bold">Institution</th>
+                                            <th className="p-3.5 font-bold">Calculation</th>
+                                            <th className="p-3.5 font-bold">Total</th>
+                                            <th className="p-3.5 font-bold">Due / Period</th>
+                                            <th className="p-3.5 font-bold">Status / Receipt Proof</th>
+                                            <th className="p-3.5 font-bold text-right">Actions</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
-                    </CardContent>
-                </Card>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {filteredInvoices.map((inv) => {
+                                            const proofBadge = formatPaymentProofStatusBadge({
+                                                status: inv.status,
+                                                paymentProofStatus: inv.paymentProofStatus,
+                                                paymentReference: inv.paymentReference,
+                                                submittedProofNote: inv.submittedProofNote,
+                                                receiptStoragePath: inv.hasReceipt ? "attached" : null,
+                                                submittedAt: inv.submittedAt,
+                                                proofRejectionReason: inv.proofRejectionReason,
+                                            });
+                                            return (
+                                                <tr key={inv.id} className="hover:bg-slate-50/70">
+                                                    <td className="p-3.5">
+                                                        <span className="font-mono font-bold text-slate-900 block">
+                                                            {inv.invoiceNumber}
+                                                        </span>
+                                                        <span className="text-[11px] text-slate-500">{inv.title}</span>
+                                                    </td>
+                                                    <td className="p-3.5">
+                                                        <span className="font-bold text-slate-900 block">{inv.targetName}</span>
+                                                        <span className="font-mono text-[11px] text-slate-500">
+                                                            {inv.targetSubdomain}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3.5 text-slate-600">
+                                                        {inv.pricingMode === "PER_STUDENT"
+                                                            ? `${inv.activeStudentCount} × ${inv.currency} ${inv.ratePerStudent.toLocaleString()}`
+                                                            : "Custom Flat Fee"}
+                                                    </td>
+                                                    <td className="p-3.5 font-black text-slate-900 tabular-nums">
+                                                        {inv.currency} {inv.totalAmount.toLocaleString()}
+                                                    </td>
+                                                    <td className="p-3.5 text-slate-600">
+                                                        <div>Due {new Date(inv.dueDate).toLocaleDateString()}</div>
+                                                        <div className="text-[11px] text-slate-400">
+                                                            Ends {new Date(inv.periodEnd).toLocaleDateString()}
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-3.5 space-y-1">
+                                                        <div className="flex flex-wrap items-center gap-1">
+                                                            <span
+                                                                className={cn(
+                                                                    "px-2 py-0.5 rounded-full text-[10px] font-black uppercase border inline-block",
+                                                                    inv.status === "PAID"
+                                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                        : inv.status === "OVERDUE"
+                                                                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                                                                          : inv.status === "VOID"
+                                                                            ? "bg-slate-100 text-slate-500 border-slate-200"
+                                                                            : "bg-amber-50 text-amber-800 border-amber-200"
+                                                                )}
+                                                            >
+                                                                {inv.status}
+                                                            </span>
+                                                            {inv.status !== "VOID" && proofBadge.status !== "NONE" && (
+                                                                <span
+                                                                    className={cn(
+                                                                        "px-2 py-0.5 rounded-full text-[10px] font-bold border inline-block",
+                                                                        badgeClasses(proofBadge.tone)
+                                                                    )}
+                                                                >
+                                                                    {proofBadge.label}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {inv.paymentReference && (
+                                                            <div className="text-[11px] font-mono text-blue-700">
+                                                                Ref: {inv.paymentReference}
+                                                            </div>
+                                                        )}
+                                                        {inv.hasReceipt && (
+                                                            <a
+                                                                href={`/api/portal/billing/${inv.id}/receipt`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline"
+                                                            >
+                                                                <Receipt className="h-3 w-3" />
+                                                                {inv.receiptFileName || "View Receipt"}
+                                                            </a>
+                                                        )}
+                                                    </td>
+                                                    <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
+                                                        {(inv.status === "ISSUED" || inv.status === "OVERDUE") && (
+                                                            <>
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    onClick={() => {
+                                                                        setPayDialogInvoice(inv);
+                                                                        setPayReference(inv.paymentReference || "");
+                                                                        setDeclineMode(false);
+                                                                        setDeclineReason("");
+                                                                    }}
+                                                                    className={cn(
+                                                                        "h-7 rounded-lg text-white text-[11px] font-bold",
+                                                                        proofBadge.status === "PENDING_REVIEW"
+                                                                            ? "bg-blue-600 hover:bg-blue-700"
+                                                                            : "bg-emerald-600 hover:bg-emerald-700"
+                                                                    )}
+                                                                >
+                                                                    {proofBadge.status === "PENDING_REVIEW"
+                                                                        ? "Review & Approve"
+                                                                        : "Mark Paid"}
+                                                                </Button>
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    onClick={async () => {
+                                                                        await voidSaaSInvoiceAction(inv.id);
+                                                                        router.refresh();
+                                                                    }}
+                                                                    className="h-7 rounded-lg text-slate-500 hover:text-rose-700 text-[11px]"
+                                                                >
+                                                                    Void
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
             )}
 
             {/* Section 3: Editable Manual Invoice Template */}
@@ -1010,6 +1356,12 @@ export function BillingClient({
                     </CardContent>
                 </Card>
             )}
+
+            <ConfirmActionDialog
+                state={confirmDialog}
+                onClose={() => setConfirmDialog(null)}
+                isBusy={Boolean(busyId)}
+            />
         </div>
     );
 }

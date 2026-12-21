@@ -10,6 +10,8 @@ import { CbtDownloadButton } from "@/components/cbt-download-button";
 import { NotificationBell } from "@/components/notification-bell";
 import { NewMessagePopup } from "@/components/new-message-popup";
 import { FeatureAwarenessModal } from "@/components/FeatureAwarenessModal";
+import { RevokedAccessPanel } from "@/components/revoked-access-panel";
+import { evaluateUserAccessState } from "@/lib/portal-token";
 import { canUserAccessBilling } from "@/lib/saas-billing";
 import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
 import { cn, hexToHsl } from "@/lib/utils";
@@ -37,6 +39,10 @@ export default async function PortalLayout({
             ? (prisma as any).user.findUnique({
                 where: { id: user.id },
                 select: {
+                    accessStatus: true,
+                    tokenVersion: true,
+                    revokedReason: true,
+                    suspendedUntil: true,
                     mustChangePassword: true,
                     totpEnabled: true,
                     directorProfile: { select: { groupId: true } },
@@ -109,6 +115,35 @@ export default async function PortalLayout({
             ` }} />
         );
     };
+
+    const accessCheck = dbUser
+        ? evaluateUserAccessState({
+              accessStatus: dbUser.accessStatus,
+              revokedReason: dbUser.revokedReason,
+              suspendedUntil: dbUser.suspendedUntil,
+              claimTokenVersion: typeof user.tv === "number" ? user.tv : 1,
+              dbTokenVersion: typeof dbUser.tokenVersion === "number" ? dbUser.tokenVersion : 1,
+              enforceTokenVersion: true,
+          })
+        : ({
+              ok: false,
+              status: 401,
+              code: "SESSION_REVOKED",
+              error: "Account not found or unavailable.",
+          } as const);
+
+    if (!accessCheck.ok) {
+        return <RevokedAccessPanel code={accessCheck.code} message={accessCheck.error} />;
+    }
+
+    if (accessCheck.autoLiftSuspension && user.id) {
+        await prisma.user
+            .update({
+                where: { id: user.id },
+                data: { accessStatus: "ACTIVE", suspendedUntil: null },
+            })
+            .catch(() => {});
+    }
 
     if (isSuspended) {
         return (

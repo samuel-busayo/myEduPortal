@@ -263,3 +263,196 @@ export function assessSchoolChurnRisk(input: {
     }
     return { level: "HEALTHY", label: "Healthy", tone: "emerald" };
 }
+
+export const SAAS_RECEIPT_MAX_BYTES = 4 * 1024 * 1024; // Safe under Vercel 4.5MB body cap
+export const SAAS_RECEIPT_ACCEPT_ATTR =
+    ".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf";
+
+export type NormalizedProofStatus = "NONE" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+
+export function sanitizeReceiptFileName(raw: string | null | undefined, fallbackExt = "bin"): string {
+    const cleaned = String(raw || "")
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 96);
+    if (!cleaned) return `payment-receipt.${fallbackExt}`;
+    return cleaned;
+}
+
+export function detectReceiptMimeFromBytes(bytes: Uint8Array): string | null {
+    if (!bytes || bytes.length < 4) return null;
+
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+        bytes.length >= 8 &&
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47 &&
+        bytes[4] === 0x0d &&
+        bytes[5] === 0x0a &&
+        bytes[6] === 0x1a &&
+        bytes[7] === 0x0a
+    ) {
+        return "image/png";
+    }
+
+    // JPEG: FF D8 FF
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+        return "image/jpeg";
+    }
+
+    // WEBP: RIFF....WEBP
+    if (
+        bytes.length >= 12 &&
+        bytes[0] === 0x52 &&
+        bytes[1] === 0x49 &&
+        bytes[2] === 0x46 &&
+        bytes[3] === 0x46 &&
+        bytes[8] === 0x57 &&
+        bytes[9] === 0x45 &&
+        bytes[10] === 0x42 &&
+        bytes[11] === 0x50
+    ) {
+        return "image/webp";
+    }
+
+    // PDF: %PDF-
+    if (
+        bytes.length >= 5 &&
+        bytes[0] === 0x25 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x44 &&
+        bytes[3] === 0x46 &&
+        bytes[4] === 0x2d
+    ) {
+        return "application/pdf";
+    }
+
+    return null;
+}
+
+export function validateSaaSReceiptPayload(input: {
+    bytes: Uint8Array;
+    fileName?: string | null;
+}):
+    | { ok: true; mimeType: string; safeFileName: string; fileSize: number }
+    | { ok: false; error: string } {
+    if (!input.bytes || input.bytes.byteLength === 0) {
+        return { ok: false, error: "Uploaded payment receipt file is empty." };
+    }
+    if (input.bytes.byteLength > SAAS_RECEIPT_MAX_BYTES) {
+        return {
+            ok: false,
+            error: "Payment receipt must be 4 MB or smaller. Compress large images or upload a PDF/screenshot.",
+        };
+    }
+
+    const mimeType = detectReceiptMimeFromBytes(input.bytes);
+    if (!mimeType) {
+        return {
+            ok: false,
+            error: "Unsupported receipt format. Please upload a PNG, JPG, WEBP image or a PDF document.",
+        };
+    }
+
+    const extMap: Record<string, string> = {
+        "image/png": "png",
+        "image/jpeg": "jpg",
+        "image/webp": "webp",
+        "application/pdf": "pdf",
+    };
+    const ext = extMap[mimeType] || "bin";
+    const safeFileName = sanitizeReceiptFileName(input.fileName, ext);
+
+    return {
+        ok: true,
+        mimeType,
+        safeFileName,
+        fileSize: input.bytes.byteLength,
+    };
+}
+
+export function formatReceiptFileSize(bytes?: number | null): string {
+    if (!bytes || bytes <= 0) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function resolveEffectiveProofStatus(input: {
+    status: string;
+    paymentProofStatus?: string | null;
+    paymentReference?: string | null;
+    submittedProofNote?: string | null;
+    receiptStoragePath?: string | null;
+    submittedAt?: string | Date | null;
+}): NormalizedProofStatus {
+    if (input.status === "PAID") return "APPROVED";
+    if (
+        input.paymentProofStatus === "PENDING_REVIEW" ||
+        input.paymentProofStatus === "APPROVED" ||
+        input.paymentProofStatus === "REJECTED"
+    ) {
+        return input.paymentProofStatus;
+    }
+    if (
+        input.submittedAt ||
+        input.paymentReference ||
+        input.submittedProofNote ||
+        input.receiptStoragePath
+    ) {
+        return "PENDING_REVIEW";
+    }
+    return "NONE";
+}
+
+export function formatPaymentProofStatusBadge(input: {
+    status: string;
+    paymentProofStatus?: string | null;
+    paymentReference?: string | null;
+    submittedProofNote?: string | null;
+    receiptStoragePath?: string | null;
+    submittedAt?: string | Date | null;
+    proofRejectionReason?: string | null;
+}): {
+    status: NormalizedProofStatus;
+    label: string;
+    tone: "slate" | "blue" | "emerald" | "rose";
+    detail: string;
+} {
+    const resolved = resolveEffectiveProofStatus(input);
+    if (resolved === "APPROVED") {
+        return {
+            status: "APPROVED",
+            label: "Verified & Paid",
+            tone: "emerald",
+            detail: "Payment verified by SuperAdmin. Institutional plan is active.",
+        };
+    }
+    if (resolved === "PENDING_REVIEW") {
+        return {
+            status: "PENDING_REVIEW",
+            label: "Awaiting SuperAdmin Approval",
+            tone: "blue",
+            detail: "Receipt and payment details submitted. Waiting for SuperAdmin verification.",
+        };
+    }
+    if (resolved === "REJECTED") {
+        return {
+            status: "REJECTED",
+            label: "Receipt Declined · Re-upload",
+            tone: "rose",
+            detail: input.proofRejectionReason
+                ? `Declined: ${input.proofRejectionReason}`
+                : "Submitted receipt could not be verified. Please upload a valid payment receipt.",
+        };
+    }
+    return {
+        status: "NONE",
+        label: "Awaiting Payment",
+        tone: "slate",
+        detail: "Transfer invoice total and upload your payment receipt to activate your plan.",
+    };
+}
+

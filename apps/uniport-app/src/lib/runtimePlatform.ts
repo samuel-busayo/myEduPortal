@@ -16,6 +16,16 @@ declare global {
                 base64Chunk: string
             ) => boolean;
             finishNativeDownload?: (transferId: string) => string;
+            downloadAndInstallApkVerified?: (
+                url: string,
+                fileName: string,
+                expectedSha256?: string
+            ) => void;
+            pauseApkUpdateDownload?: () => void;
+            cancelApkUpdateDownload?: () => void;
+            installDownloadedApk?: () => boolean;
+            canRequestPackageInstalls?: () => boolean;
+            getApkUpdateStateJson?: () => string;
         };
         AndroidAntiCheatBridge?: {
             setExamActive?: (active: boolean) => void;

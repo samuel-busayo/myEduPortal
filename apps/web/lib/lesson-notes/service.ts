@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/db";
 import { recordAuditLog } from "@/lib/audit-log";
 import {
+    computeTermTeachingSchedule,
+    sanitizeNonTeachingBlocks,
+} from "@/lib/curriculum/calendar";
+import { normalizeObjectivesArray } from "@/lib/curriculum/diagnostics";
+import { dispatchAcademicNotifications } from "@/lib/curriculum/notifications";
+import {
     LessonNoteContentPayload,
     getDefaultTemplateSections,
     normalizeTemplateSections,
@@ -250,7 +256,7 @@ export async function getLessonNoteWorkspace(params: {
             }),
             isAdminOrDirector
                 ? prisma.teacherProfile.findMany({
-                    where: { schoolId },
+                    where: { schoolId, user: { accessStatus: "ACTIVE" } },
                     include: {
                         user: { select: { id: true, name: true, email: true } },
                         subjectAssignments: {
@@ -356,6 +362,14 @@ export async function getLessonNoteWorkspace(params: {
                     },
                 },
             },
+            schemeWeek: {
+                select: {
+                    id: true,
+                    weekNumber: true,
+                    topic: true,
+                    scheme: { select: { id: true, currentVersion: true } },
+                },
+            },
             reviews: {
                 orderBy: { createdAt: "desc" },
                 take: 5,
@@ -399,6 +413,17 @@ export async function getLessonNoteWorkspace(params: {
         hodReviewedAt: n.hodReviewedAt ? n.hodReviewedAt.toISOString() : null,
         adminReviewedAt: n.adminReviewedAt ? n.adminReviewedAt.toISOString() : null,
         approvedAt: n.approvedAt ? n.approvedAt.toISOString() : null,
+        schemeWeekId: n.schemeWeekId,
+        schemeVersionAtLink: n.schemeVersionAtLink,
+        plannedTopicSnapshot: n.plannedTopicSnapshot,
+        deviationStatus: n.deviationStatus,
+        deviationReason: n.deviationReason,
+        schemeVersionChanged: Boolean(
+            n.schemeWeek &&
+                n.schemeVersionAtLink &&
+                n.schemeWeek.scheme.currentVersion > n.schemeVersionAtLink
+        ),
+        latestSchemeVersion: n.schemeWeek?.scheme.currentVersion ?? null,
         createdAt: n.createdAt.toISOString(),
         updatedAt: n.updatedAt.toISOString(),
         latestReview: n.reviews[0] || null,
@@ -497,9 +522,73 @@ export async function getLessonNoteWorkspace(params: {
         })
         : [];
 
+    const [activeCalendar, approvedSchemesRaw] =
+        activeSession && activeTerm
+            ? await Promise.all([
+                  prisma.academicTermCalendar.findUnique({
+                      where: { termId: activeTerm.id },
+                  }),
+                  prisma.schemeOfWork.findMany({
+                      where: {
+                          schoolId,
+                          sessionId: activeSession.id,
+                          termId: activeTerm.id,
+                          status: "APPROVED",
+                      },
+                      include: {
+                          weeks: { orderBy: { weekNumber: "asc" } },
+                      },
+                  }),
+              ])
+            : [null, []];
+
+    const curriculumSchedule = activeTerm
+        ? computeTermTeachingSchedule({
+              termStartDate: activeTerm.startDate,
+              termEndDate: activeTerm.endDate,
+              resumptionDate: activeCalendar?.resumptionDate || activeTerm.startDate,
+              officialWeekOneStartDate: activeCalendar?.officialWeekOneStartDate,
+              weekOneVerified: Boolean(activeCalendar?.weekOneVerified),
+              plannedTeachingWeeks:
+                  activeCalendar?.plannedTeachingWeeks ?? settings.defaultWeeksPerTerm,
+              nonTeachingBlocks: sanitizeNonTeachingBlocks(
+                  activeCalendar?.nonTeachingBlocksJson
+              ),
+          })
+        : null;
+
+    const approvedSchemes = approvedSchemesRaw.map((sch) => ({
+        id: sch.id,
+        classId: sch.classId,
+        subjectId: sch.subjectId,
+        classArmId: sch.classArmId,
+        appliesToAllClassArms: sch.appliesToAllClassArms,
+        currentVersion: sch.currentVersion,
+        weeks: sch.weeks.map((wk) => {
+            const eff = curriculumSchedule?.weeks.find(
+                (w) => w.weekNumber === wk.weekNumber
+            );
+            return {
+                id: wk.id,
+                weekNumber: wk.weekNumber,
+                topic: wk.topic,
+                subtopic: wk.subtopic,
+                learningObjectives: normalizeObjectivesArray(wk.learningObjectivesJson),
+                contentOutline: wk.contentOutline,
+                suggestedActivities: wk.suggestedActivities,
+                teachingResources: wk.teachingResources,
+                evaluationPrompt: wk.evaluationPrompt,
+                effectiveStartDate: eff?.effectiveStartDate || null,
+                effectiveEndDate: eff?.effectiveEndDate || null,
+            };
+        }),
+    }));
+
     return {
         settings,
         templates,
+        curriculumSchedule,
+        approvedSchemes,
         departments: departments.map((d) => ({
             id: d.id,
             name: d.name,
@@ -554,6 +643,8 @@ export async function saveLessonNote(params: {
         submitForReview?: boolean;
         allowDuplicateWeek?: boolean;
         changeNote?: string;
+        schemeWeekId?: string | null;
+        deviationReason?: string | null;
     };
 }) {
     const { schoolId, user, payload } = params;
@@ -682,6 +773,47 @@ export async function saveLessonNote(params: {
             ? "RETURNED"
             : "DRAFT";
 
+    // Resolve linked approved SchemeWeek (if any) & check topic drift/deviation safely
+    const matchedSchemeWeek = payload.schemeWeekId
+        ? await prisma.schemeWeek.findFirst({
+              where: { id: payload.schemeWeekId, schoolId },
+              include: { scheme: { select: { currentVersion: true, status: true } } },
+          })
+        : await prisma.schemeWeek.findFirst({
+              where: {
+                  schoolId,
+                  weekNumber,
+                  scheme: {
+                      schoolId,
+                      sessionId: payload.sessionId,
+                      termId: payload.termId,
+                      classId: payload.classId,
+                      subjectId: payload.subjectId,
+                      status: "APPROVED",
+                  },
+              },
+              include: { scheme: { select: { currentVersion: true, status: true } } },
+          });
+
+    const resolvedSchemeWeekId =
+        matchedSchemeWeek?.scheme.status === "APPROVED" ? matchedSchemeWeek.id : null;
+    const resolvedSchemeVersion =
+        matchedSchemeWeek?.scheme.status === "APPROVED"
+            ? matchedSchemeWeek.scheme.currentVersion
+            : null;
+    const plannedTopicSnapshot =
+        matchedSchemeWeek?.scheme.status === "APPROVED"
+            ? matchedSchemeWeek.topic
+            : null;
+    const cleanDeviationReason = payload.deviationReason
+        ? String(payload.deviationReason).trim().slice(0, 600)
+        : null;
+    const topicDiffersFromPlan = Boolean(
+        plannedTopicSnapshot &&
+            plannedTopicSnapshot.trim().toLowerCase() !== topic.toLowerCase()
+    );
+    const deviationStatus = topicDiffersFromPlan && cleanDeviationReason ? "PENDING_HOD" : "NONE";
+
     const saved = await prisma.$transaction(async (tx) => {
         if (existing) {
             const nextVersion =
@@ -706,6 +838,11 @@ export async function saveLessonNote(params: {
                     topic,
                     subtopic: payload.subtopic ? String(payload.subtopic).trim().slice(0, 200) : null,
                     sectionsContent: cleanContent as unknown as object,
+                    schemeWeekId: resolvedSchemeWeekId,
+                    schemeVersionAtLink: resolvedSchemeVersion,
+                    plannedTopicSnapshot,
+                    deviationStatus,
+                    deviationReason: cleanDeviationReason,
                     status: nextStatus,
                     currentVersion: nextVersion,
                     submittedAt: payload.submitForReview ? new Date() : undefined,
@@ -776,6 +913,11 @@ export async function saveLessonNote(params: {
                 topic,
                 subtopic: payload.subtopic ? String(payload.subtopic).trim().slice(0, 200) : null,
                 sectionsContent: cleanContent as unknown as object,
+                schemeWeekId: resolvedSchemeWeekId,
+                schemeVersionAtLink: resolvedSchemeVersion,
+                plannedTopicSnapshot,
+                deviationStatus,
+                deviationReason: cleanDeviationReason,
                 status: nextStatus,
                 currentVersion: 1,
                 submittedAt: payload.submitForReview ? new Date() : null,
@@ -812,6 +954,34 @@ export async function saveLessonNote(params: {
 
         return created;
     });
+
+    if (saved.deviationStatus === "PENDING_HOD") {
+        const recipients: string[] = [];
+        if (subject.department?.hodTeacherId) {
+            const hodProfile = await prisma.teacherProfile.findUnique({
+                where: { id: subject.department.hodTeacherId },
+                select: { userId: true },
+            });
+            if (hodProfile?.userId) recipients.push(hodProfile.userId);
+        }
+        if (recipients.length === 0) {
+            const admins = await prisma.user.findMany({
+                where: { schoolId, role: { in: ["ADMIN", "DIRECTOR"] } },
+                select: { id: true },
+                take: 4,
+            });
+            recipients.push(...admins.map((a) => a.id));
+        }
+        void dispatchAcademicNotifications({
+            schoolId,
+            dedupeKey: `deviation_req:${saved.id}:v${saved.currentVersion}`,
+            eventType: "DEVIATION_REQUESTED",
+            recipientUserIds: recipients,
+            title: `Topic Deviation Notice: Wk ${weekNumber} (${subject.name})`,
+            body: `${teacherAccess.teacherName} logged "${topic}" instead of planned "${plannedTopicSnapshot || ""}". Reason: ${cleanDeviationReason || "Specified in note"}.`,
+            routeTab: "curriculum",
+        });
+    }
 
     await recordAuditLog({
         schoolId,

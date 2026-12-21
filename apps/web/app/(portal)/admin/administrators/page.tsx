@@ -62,16 +62,22 @@ export default async function AdministratorsPage() {
     const isMultiCampus = Boolean(school?.groupId);
     const themePrimary = school?.themePrimary || "#1d4ed8";
 
-    const totalAdmins = admins.length;
-    const approvedAdmins = admins.filter((a) => a.adminProfile?.isApproved !== false).length;
-    const pendingAdmins = admins.filter((a) => a.adminProfile?.isApproved === false).length;
-    const passwordResetPending = admins.filter((a) => a.mustChangePassword).length;
+    const activeAdminsList = admins.filter(
+        (a) => !a.accessStatus || a.accessStatus === "ACTIVE"
+    );
+    const totalAdmins = activeAdminsList.length;
+    const approvedAdmins = activeAdminsList.filter((a) => a.adminProfile?.isApproved !== false).length;
+    const pendingAdmins = activeAdminsList.filter((a) => a.adminProfile?.isApproved === false).length;
+    const passwordResetPending = activeAdminsList.filter((a) => a.mustChangePassword).length;
 
     const serializedAdmins = admins.map((a) => ({
         id: a.id,
         adminProfileId: a.adminProfile?.id || "",
         name: a.name,
         email: a.email,
+        accessStatus: a.accessStatus || "ACTIVE",
+        revokedReason: a.revokedReason ?? null,
+        suspendedUntil: a.suspendedUntil?.toISOString() ?? null,
         roleTitle: a.adminProfile?.roleTitle || "Administrator",
         permissionScope: a.adminProfile?.permissionScope || "FULL_ADMIN",
         permissions: normalizeAdminPermissions(

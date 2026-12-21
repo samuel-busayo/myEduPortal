@@ -6,6 +6,7 @@ import { ACTIVE_CLASS_COOKIE } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import {
     authenticatePortalApiRequest,
+    portalAuthErrorResponse,
     signPortalHandoffToken,
     verifyPortalHandoffToken,
 } from "@/lib/portal-token";
@@ -79,7 +80,7 @@ export async function POST(req: Request) {
             body?.campusId
         );
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const { user, activeSchoolId, requestedActiveClassId } = auth.context;
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
             schoolId: activeSchoolId ?? user.schoolId ?? null,
             groupId: user.groupId ?? null,
             role: user.role,
+            tv: user.tokenVersion ?? 1,
         });
 
         const reqUrl = new URL(req.url);
@@ -186,6 +188,9 @@ export async function GET(req: Request) {
                 email: true,
                 role: true,
                 schoolId: true,
+                accessStatus: true,
+                tokenVersion: true,
+                suspendedUntil: true,
                 directorProfile: {
                     select: {
                         groupId: true,
@@ -206,8 +211,17 @@ export async function GET(req: Request) {
             },
         });
 
-        if (!user) {
-            return NextResponse.redirect(new URL("/login?error=account_not_found", url.origin));
+        if (!user || user.accessStatus === "TERMINATED") {
+            return NextResponse.redirect(new URL("/login?error=account_revoked", url.origin));
+        }
+        if (
+            user.accessStatus === "SUSPENDED" &&
+            (!user.suspendedUntil || user.suspendedUntil > new Date())
+        ) {
+            return NextResponse.redirect(new URL("/login?error=account_suspended", url.origin));
+        }
+        if ((claims.tv ?? 1) !== user.tokenVersion) {
+            return NextResponse.redirect(new URL("/login?error=handoff_revoked", url.origin));
         }
 
         if (user.school) {
@@ -239,6 +253,7 @@ export async function GET(req: Request) {
                 role: user.role,
                 schoolId: user.schoolId ?? null,
                 groupId,
+                tv: user.tokenVersion ?? 1,
             },
             secret: getNextAuthSecret(),
             maxAge,

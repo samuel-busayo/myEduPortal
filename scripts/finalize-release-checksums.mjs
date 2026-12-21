@@ -254,13 +254,15 @@ function main() {
         fs.copyFileSync(path.join(DOWNLOADS_DIR, primary), path.join(DOWNLOADS_DIR, mirror));
     }
 
-    // 2. Compute final SHA-256 digests AFTER signing
+    // 2. Compute final SHA-256 digests and exact file sizes AFTER signing
     const hashes = {};
+    const sizes = {};
     const lines = [];
     for (const f of releaseFiles) {
         const fullPath = path.join(DOWNLOADS_DIR, f);
         const digest = sha256File(fullPath);
         hashes[f] = digest;
+        sizes[f] = fs.statSync(fullPath).size;
         lines.push(`${digest} *${f}`);
     }
 
@@ -275,6 +277,12 @@ function main() {
         /checksums:\s*\{[\s\S]*?\},/,
         `checksums: {\n        x64: "${hashes[`schmgt-uniport-setup-x64-${U_VER}.exe`]}",\n        x86: "${hashes[`schmgt-uniport-setup-x86-${U_VER}.exe`]}",\n        android: "${hashes[`schmgt-uniport-android-${U_VER}.apk`]}",\n    },`
     );
+    if (/sizes:\s*\{[\s\S]*?\},/.test(uSrc)) {
+        uSrc = uSrc.replace(
+            /sizes:\s*\{[\s\S]*?\},/,
+            `sizes: {\n        x64: ${sizes[`schmgt-uniport-setup-x64-${U_VER}.exe`]},\n        x86: ${sizes[`schmgt-uniport-setup-x86-${U_VER}.exe`]},\n        android: ${sizes[`schmgt-uniport-android-${U_VER}.apk`]},\n    },`
+        );
+    }
     fs.writeFileSync(uniportReleasesPath, uSrc, "utf8");
 
     // 4. Patch apps/web/lib/cbt-releases.ts

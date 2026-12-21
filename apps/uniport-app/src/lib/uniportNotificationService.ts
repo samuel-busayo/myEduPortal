@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { PortalSessionState } from "./auth";
 import { uniportSyncEngine } from "./offlineSync";
-import { portalFetch } from "./portalApi";
+import { emitAccountRevoked, portalFetch } from "./portalApi";
 import { commitVaultSnapshot, readVaultEntryAsync } from "./portalQueryStore";
 import { PORTAL_ENDPOINTS } from "./portalEndpoints";
 import { isTauriRuntime } from "./runtimePlatform";
@@ -421,6 +421,26 @@ function attachGlobalListeners() {
                     detail: { tab: "notifications" },
                 })
             );
+        })
+            .then((unlisten) => tauriUnlistens.push(unlisten))
+            .catch(() => {});
+
+        listen<any>("uniport://account-revoked", (event) => {
+            const payload = event?.payload || {};
+            const code = String(payload?.code || "SESSION_REVOKED").toUpperCase();
+            if (
+                code === "ACCOUNT_TERMINATED" ||
+                code === "ACCOUNT_SUSPENDED" ||
+                code === "SESSION_REVOKED"
+            ) {
+                emitAccountRevoked({
+                    code,
+                    message:
+                        typeof payload?.message === "string" && payload.message.trim()
+                            ? payload.message.trim()
+                            : "Your portal access has been revoked by school leadership.",
+                });
+            }
         })
             .then((unlisten) => tauriUnlistens.push(unlisten))
             .catch(() => {});

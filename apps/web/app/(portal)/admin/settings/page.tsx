@@ -135,6 +135,7 @@ export default async function SettingsPage() {
                     <GovernanceControlsCard
                         subdomain={school.subdomain || school.id}
                         initialRequireAdmin2FA={Boolean((school as any).requireAdmin2FA)}
+                        initialOfflineAuthMaxDays={Number((school as any).offlineAuthMaxDays || 0)}
                         initialDeletionScheduledFor={
                             (school as any).deletionScheduledFor
                                 ? new Date((school as any).deletionScheduledFor).toISOString()

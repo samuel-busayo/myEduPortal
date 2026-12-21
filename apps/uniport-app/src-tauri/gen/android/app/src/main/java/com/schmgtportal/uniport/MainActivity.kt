@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.view.Gravity
 import android.view.KeyEvent
@@ -75,6 +76,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    activeInstance = this
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       window.attributes.layoutInDisplayCutoutMode =
         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -134,7 +136,15 @@ class MainActivity : TauriActivity() {
 
   override fun onResume() {
     super.onResume()
+    activeInstance = this
     applyImmersiveMode()
+  }
+
+  override fun onDestroy() {
+    if (activeInstance === this) {
+      activeInstance = null
+    }
+    super.onDestroy()
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -619,6 +629,117 @@ class MainActivity : TauriActivity() {
       } finally {
         tempFile.delete()
       }
+    }
+
+    @JavascriptInterface
+    fun canRequestPackageInstalls(): Boolean {
+      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        packageManager.canRequestPackageInstalls()
+      } else {
+        true
+      }
+    }
+
+    @JavascriptInterface
+    fun downloadAndInstallApkVerified(url: String, fileName: String, expectedSha256: String?) {
+      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
+        action = UpdateDownloadService.ACTION_START
+        putExtra(UpdateDownloadService.EXTRA_URL, url)
+        putExtra(UpdateDownloadService.EXTRA_FILENAME, fileName)
+        if (!expectedSha256.isNullOrBlank()) {
+          putExtra(UpdateDownloadService.EXTRA_SHA256, expectedSha256.trim())
+        }
+      }
+      ContextCompat.startForegroundService(this@MainActivity, intent)
+    }
+
+    @JavascriptInterface
+    fun pauseApkUpdateDownload() {
+      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
+        action = UpdateDownloadService.ACTION_PAUSE
+      }
+      startService(intent)
+    }
+
+    @JavascriptInterface
+    fun cancelApkUpdateDownload() {
+      val intent = Intent(this@MainActivity, UpdateDownloadService::class.java).apply {
+        action = UpdateDownloadService.ACTION_CANCEL
+      }
+      startService(intent)
+    }
+
+    @JavascriptInterface
+    fun getApkUpdateStateJson(): String {
+      return UpdateDownloadService.lastStateJson
+    }
+
+    @JavascriptInterface
+    fun installDownloadedApk(): Boolean {
+      val path = UpdateDownloadService.lastReadyApkPath
+      if (path.isBlank()) return false
+      return launchApkInstallInternal(path)
+    }
+  }
+
+  private fun launchApkInstallInternal(apkPath: String): Boolean {
+    val file = File(apkPath)
+    if (!file.exists()) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+      runOnUiThread {
+        Toast.makeText(
+          this,
+          "Enable 'Allow from this source' once, then tap Install Downloaded Update.",
+          Toast.LENGTH_LONG
+        ).show()
+        try {
+          val settingsIntent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:$packageName")
+          )
+          startActivity(settingsIntent)
+        } catch (_: Exception) {}
+      }
+      return false
+    }
+    return try {
+      val apkUri = androidx.core.content.FileProvider.getUriForFile(
+        this,
+        "$packageName.fileprovider",
+        file
+      )
+      val installIntent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(apkUri, "application/vnd.android.package-archive")
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+      }
+      runOnUiThread {
+        startActivity(installIntent)
+      }
+      true
+    } catch (_: Exception) {
+      false
+    }
+  }
+
+  companion object {
+    @Volatile
+    private var activeInstance: MainActivity? = null
+
+    fun emitApkUpdateProgress(jsonStr: String) {
+      val act = activeInstance ?: return
+      val wv = act.appWebView ?: return
+      act.runOnUiThread {
+        val escaped = JSONObject.quote(jsonStr)
+        wv.evaluateJavascript(
+          "try{window.dispatchEvent(new CustomEvent('uniport:android-update-progress',{detail:JSON.parse($escaped)}));}catch(e){}",
+          null
+        )
+      }
+    }
+
+    fun triggerApkInstallFromForeground(apkPath: String) {
+      val act = activeInstance ?: return
+      act.launchApkInstallInternal(apkPath)
     }
   }
 

@@ -60,6 +60,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BookOpen,
             children: [
                 { name: "Exams & CBT Hub", href: "/director/exams" },
+                { name: "Curriculum & Schemes", href: "/director/curriculum" },
                 { name: "Lesson Notes", href: "/director/lesson-notes" },
                 { name: "E-Notes Oversight", href: "/director/e-notes" },
                 { name: "Master Broadsheets", href: "/director/broadsheet" },
@@ -104,6 +105,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BookOpen,
             children: [
                 { name: "Academic Setup", href: "/admin/academics" },
+                { name: "Curriculum & Schemes", href: "/admin/curriculum" },
                 { name: "Assessment Hub", href: "/admin/cbt" },
                 { name: "Lesson Notes", href: "/admin/lesson-notes" },
                 { name: "E-Notes", href: "/admin/e-notes" },
@@ -150,6 +152,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "My Classes", href: "/teacher/classes" },
                 { name: "Upload Scores", href: "/teacher/scores" },
                 { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "Curriculum & Schemes", href: "/teacher/curriculum" },
                 { name: "Lesson Notes", href: "/teacher/lesson-notes" },
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
@@ -165,6 +168,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
                 { name: "My Classes", href: "/teacher/classes" },
                 { name: "Upload Scores", href: "/teacher/scores" },
                 { name: "Assessment Hub", href: "/teacher/cbt" },
+                { name: "Curriculum & Schemes", href: "/teacher/curriculum" },
                 { name: "Lesson Notes", href: "/teacher/lesson-notes" },
                 { name: "E-Notes", href: "/teacher/e-notes" },
             ]
@@ -178,6 +182,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BookOpen,
             children: [
                 { name: "Assessment / CBT", href: "/student/cbt" },
+                { name: "Curriculum & Syllabus", href: "/student/curriculum" },
                 { name: "E-Notes", href: "/student/e-notes" },
                 { name: "Report Cards", href: "/student/reports" },
                 { name: "Notifications", href: "/student/notifications" },
@@ -191,6 +196,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
             icon: BarChart3,
             children: [
                 { name: "Performance", href: "/parent/dashboard/performance" },
+                { name: "Curriculum & Syllabus", href: "/parent/dashboard/curriculum" },
                 { name: "Report Sheets", href: "/parent/dashboard/reports" },
                 { name: "E-Notes", href: "/parent/dashboard/e-notes" },
             ]

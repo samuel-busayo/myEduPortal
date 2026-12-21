@@ -1,7 +1,8 @@
 import { ENDPOINTS, resolvePortalAssetUrl } from "./config";
 import { cbtDb } from "./db";
 import { portalFetch, runtimeFetch } from "./portalApi";
-import { clearAllVaultMemory } from "./portalQueryStore";
+import { clearPortalCacheForUser } from "./portalCache";
+import { clearAllVaultMemory, clearVaultMemoryForUser } from "./portalQueryStore";
 import { isTauriRuntime, type StudentEcosystem } from "./runtimePlatform";
 import { DEFAULT_SCHOOL_PRIMARY, DEFAULT_SCHOOL_SECONDARY } from "./themeColors";
 import { unifiedDb } from "./unifiedDb";
@@ -38,6 +39,7 @@ export interface SchoolConfig {
     themeSecondary: string;
     logoUrl?: string | null;
     cachedLogoDataUrl?: string | null;
+    offlineAuthMaxDays?: number;
 }
 
 export interface PortalUser {
@@ -80,6 +82,7 @@ export interface PortalSessionState {
     activeCampusId: string | null;
     activeClassId: string | null;
     signedInAt: number;
+    lastOnlineVerifiedAt?: number;
 }
 
 export interface SavedPortalAccount {
@@ -324,7 +327,12 @@ export async function savePortalSession(session: PortalSessionState): Promise<Po
 }
 
 export async function updateActivePortalSession(
-    patch: Partial<Pick<PortalSessionState, "activeCampusId" | "activeClassId" | "school" | "user">>
+    patch: Partial<
+        Pick<
+            PortalSessionState,
+            "activeCampusId" | "activeClassId" | "school" | "user" | "lastOnlineVerifiedAt"
+        >
+    >
 ): Promise<PortalSessionState | null> {
     const current = await getActivePortalSession();
     if (!current) return null;
@@ -352,6 +360,114 @@ export async function logoutPortalSession(): Promise<void> {
     } catch {
         // Ignore
     }
+}
+
+export async function touchActiveSessionOnlineVerified(
+    nowMs: number = Date.now()
+): Promise<PortalSessionState | null> {
+    return updateActivePortalSession({ lastOnlineVerifiedAt: nowMs });
+}
+
+export function isOfflineAuthExpired(
+    session: PortalSessionState | null | undefined,
+    nowMs: number = Date.now()
+): boolean {
+    if (!session) return false;
+    const maxDays = Number(session.school?.offlineAuthMaxDays || 0);
+    if (!Number.isFinite(maxDays) || maxDays <= 0) return false;
+    const lastVerified = Number(session.lastOnlineVerifiedAt || session.signedInAt || 0);
+    if (!lastVerified || !Number.isFinite(lastVerified)) return false;
+    return nowMs - lastVerified > maxDays * 24 * 60 * 60 * 1000;
+}
+
+export async function scrubSavedAccountPassword(params: {
+    userId: string;
+    subdomain?: string | null;
+    identifier?: string | null;
+    removeSavedEntry?: boolean;
+}): Promise<SavedPortalAccount[]> {
+    const existing = await listSavedPortalAccounts();
+    const targetEntry = existing.find((a) => a.userId === params.userId);
+    const resolvedSubdomain = normalizeSubdomainInput(
+        params.subdomain || targetEntry?.subdomain || ""
+    );
+    const resolvedId = (
+        params.identifier ||
+        targetEntry?.identifier ||
+        targetEntry?.email ||
+        ""
+    )
+        .trim()
+        .toLowerCase();
+
+    const next = params.removeSavedEntry
+        ? existing.filter((a) => a.userId !== params.userId)
+        : existing.map((a) => {
+              if (a.userId !== params.userId) return a;
+              const copy: SavedPortalAccount = { ...a };
+              delete copy.rememberedPassword;
+              delete copy.lastSession;
+              return copy;
+          });
+
+    const json = JSON.stringify(next);
+    await unifiedDb.setKv(SAVED_ACCOUNTS_KEY, json);
+    try {
+        localStorage.setItem(SAVED_ACCOUNTS_KEY, json);
+    } catch {
+        // Ignore
+    }
+
+    if (resolvedSubdomain) {
+        try {
+            const creds = await getRememberedCredentials(resolvedSubdomain);
+            if (creds && (!resolvedId || creds.identifier.trim().toLowerCase() === resolvedId)) {
+                if (params.removeSavedEntry) {
+                    await clearRememberedCredentials(resolvedSubdomain);
+                } else {
+                    await saveRememberedCredentials(resolvedSubdomain, creds.identifier, undefined);
+                }
+            }
+        } catch {
+            // Ignore
+        }
+    }
+
+    return next;
+}
+
+export async function wipeRevokedUserWorkspace(params: {
+    userId: string;
+    schoolId?: string | null;
+    subdomain?: string | null;
+    identifier?: string | null;
+    role?: string | null;
+}): Promise<{ remainingSavedAccounts: SavedPortalAccount[] }> {
+    await logoutPortalSession();
+    const remainingSavedAccounts = await scrubSavedAccountPassword({
+        userId: params.userId,
+        subdomain: params.subdomain,
+        identifier: params.identifier,
+        removeSavedEntry: true,
+    });
+
+    clearVaultMemoryForUser(params.userId);
+    clearPortalCacheForUser(params.userId);
+
+    if (remainingSavedAccounts.length === 0) {
+        clearAllVaultMemory();
+        await unifiedDb.wipeAllLocalData().catch(() => {});
+        if (isTauriRuntime()) {
+            await cbtDb.clearAllData().catch(() => {});
+        }
+    } else {
+        await unifiedDb.wipeUserScopedLocalData(params.userId).catch(() => {});
+        if (String(params.role || "").toUpperCase() === "STUDENT" && isTauriRuntime()) {
+            await cbtDb.clearAllData().catch(() => {});
+        }
+    }
+
+    return { remainingSavedAccounts };
 }
 
 export async function wipeLocalWorkspaceOnTenantPurge(): Promise<void> {
@@ -517,6 +633,9 @@ export async function loginUnifiedPortal(params: {
             rawSchool.logoUrl || rawUser.schoolLogoUrl || existingSchool?.logoUrl
         ),
         cachedLogoDataUrl: existingSchool?.cachedLogoDataUrl || null,
+        offlineAuthMaxDays: Number(
+            rawSchool.offlineAuthMaxDays ?? existingSchool?.offlineAuthMaxDays ?? 0
+        ),
     };
 
     const classTeacherAssignments: ClassTeacherAssignmentOption[] = Array.isArray(
@@ -561,6 +680,7 @@ export async function loginUnifiedPortal(params: {
                   null,
         activeClassId: classTeacherAssignments[0]?.id || null,
         signedInAt: Date.now(),
+        lastOnlineVerifiedAt: Date.now(),
     };
 
     const saved = await savePortalSession(sessionState);

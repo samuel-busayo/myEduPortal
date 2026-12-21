@@ -3,7 +3,7 @@ import { parseAnnouncementContent } from "@/lib/announcements";
 import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { isNoteRelevantToTeacher } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 import {
     hydrateCommentCategoriesSignatures,
     hydrateStudentsPassportPhotos,
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
             searchParams.get("campusId") || undefined
         );
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const user = auth.context.user;
@@ -54,6 +54,7 @@ export async function GET(req: Request) {
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
+                    offlineAuthMaxDays: true,
                     group: {
                         select: {
                             name: true,
@@ -61,6 +62,7 @@ export async function GET(req: Request) {
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
+                            offlineAuthMaxDays: true,
                         },
                     },
                 },
@@ -392,6 +394,9 @@ export async function GET(req: Request) {
                 logoUrl: rawSchool.logoUrl || rawSchool.group?.logoUrl || null,
                 themePrimary: rawSchool.themePrimary || rawSchool.group?.themePrimary || null,
                 themeSecondary: rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
+                offlineAuthMaxDays: Number(
+                    rawSchool.offlineAuthMaxDays || rawSchool.group?.offlineAuthMaxDays || 0
+                ),
             }
             : null;
 

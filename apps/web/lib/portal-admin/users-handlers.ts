@@ -14,6 +14,10 @@ import { encryptPassword } from "@/lib/password-vault";
 import { createOneTimePasswordSetupLink } from "@/lib/password-reset";
 import { resolveGroupCampusIdsForSchool } from "@/lib/parent-workspace";
 import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
+import {
+    ALLOWED_OFFLINE_AUTH_DAYS,
+    executePersonnelLifecycleAction,
+} from "@/lib/personnel-lifecycle";
 
 const ALLOWED_STUDENT_STATUSES = new Set(["ACTIVE", "INACTIVE", "GRADUATED", "EXPELLED"]);
 
@@ -187,6 +191,10 @@ export async function getAdminsDirectory(schoolId: string) {
                 id: true,
                 name: true,
                 email: true,
+                accessStatus: true,
+                accessRevokedAt: true,
+                revokedReason: true,
+                suspendedUntil: true,
                 mustChangePassword: true,
                 createdAt: true,
                 adminProfile: {
@@ -196,6 +204,8 @@ export async function getAdminsDirectory(schoolId: string) {
                         isApproved: true,
                         permissionScope: true,
                         permissions: true,
+                        terminatedAt: true,
+                        terminationCategory: true,
                     },
                 },
             },
@@ -210,6 +220,12 @@ export async function getAdminsDirectory(schoolId: string) {
             adminProfileId: a.adminProfile?.id || null,
             name: a.name,
             email: a.email,
+            accessStatus: a.accessStatus,
+            accessRevokedAt: a.accessRevokedAt?.toISOString() ?? null,
+            revokedReason: a.revokedReason ?? null,
+            suspendedUntil: a.suspendedUntil?.toISOString() ?? null,
+            terminatedAt: a.adminProfile?.terminatedAt?.toISOString() ?? null,
+            terminationCategory: a.adminProfile?.terminationCategory ?? null,
             roleTitle: a.adminProfile?.roleTitle || "Administrator",
             permissionScope: a.adminProfile?.permissionScope || "FULL_ADMIN",
             permissions: normalizeAdminPermissions(
@@ -226,7 +242,7 @@ export async function getAdminsDirectory(schoolId: string) {
 export async function getStaffCredentialsExport(schoolId: string, target: "STUDENTS" | "TEACHERS") {
     if (target === "TEACHERS") {
         const teachers = await db.teacherProfile.findMany({
-            where: { user: { schoolId } },
+            where: { user: { schoolId, accessStatus: "ACTIVE" } },
             include: {
                 user: { select: { name: true, email: true } },
                 subjectAssignments: {
@@ -287,7 +303,7 @@ export async function getStaffCredentialsExport(schoolId: string, target: "STUDE
 export async function handleUsersAdminAction(
     action: string,
     body: any,
-    ctx: { schoolId: string; userId: string; userName: string; role: string }
+    ctx: { schoolId: string; userId: string; userName: string; role: string; actorPermissions?: string[] }
 ): Promise<{ status?: number; payload: any } | null> {
     const { schoolId } = ctx;
 
@@ -1142,18 +1158,66 @@ export async function handleUsersAdminAction(
                 select: { userId: true },
             });
             if (!tp) return { status: 404, payload: { error: "Teacher not found" } };
-            await db.user.delete({ where: { id: tp.userId } });
-            await recordAuditLog({
+            const res = await executePersonnelLifecycleAction({
+                actor: {
+                    userId: ctx.userId,
+                    name: ctx.userName,
+                    role: ctx.role,
+                    permissions: ctx.actorPermissions,
+                },
+                targetUserId: tp.userId,
                 schoolId,
-                actorUserId: ctx.userId,
-                actorName: ctx.userName,
-                actorRole: ctx.role,
-                action: "TEACHER_DELETE",
-                resourceType: "TEACHER_PROFILE",
-                resourceId: teacherProfileId,
-                metadata: { deletedUserId: tp.userId },
+                mode: "HARD_DELETE",
             });
-            return { payload: { success: true } };
+            if (!res.ok) return { status: res.status, payload: { error: res.error } };
+            return { payload: { success: true, message: res.message } };
+        }
+
+        case "TERMINATE_TEACHER":
+        case "SUSPEND_TEACHER":
+        case "REINSTATE_TEACHER":
+        case "FORCE_SIGNOUT_TEACHER": {
+            let targetUserId = String(body?.userId || "").trim();
+            const teacherProfileId = String(body?.teacherProfileId || "").trim();
+            if (!targetUserId && teacherProfileId) {
+                const tp = await db.teacherProfile.findFirst({
+                    where: { id: teacherProfileId, user: { schoolId } },
+                    select: { userId: true },
+                });
+                targetUserId = tp?.userId || "";
+            }
+            if (!targetUserId) {
+                return { status: 404, payload: { error: "Teacher not found" } };
+            }
+            const mode =
+                action === "TERMINATE_TEACHER"
+                    ? "TERMINATE"
+                    : action === "SUSPEND_TEACHER"
+                      ? "SUSPEND"
+                      : action === "REINSTATE_TEACHER"
+                        ? "REINSTATE"
+                        : "FORCE_SIGNOUT";
+            const suspendedUntil = body?.suspendedUntilIso ? new Date(body.suspendedUntilIso) : null;
+            const res = await executePersonnelLifecycleAction({
+                actor: {
+                    userId: ctx.userId,
+                    name: ctx.userName,
+                    role: ctx.role,
+                    permissions: ctx.actorPermissions,
+                },
+                targetUserId,
+                schoolId,
+                mode,
+                category: body?.category,
+                reason: body?.reason,
+                suspendedUntil: suspendedUntil && !Number.isNaN(suspendedUntil.getTime()) ? suspendedUntil : null,
+                replacementSubjectTeacherId: body?.replacementSubjectTeacherId,
+                replacementClassTeacherId: body?.replacementClassTeacherId,
+                replacementHodTeacherId: body?.replacementHodTeacherId,
+                handoverNotes: body?.handoverNotes,
+            });
+            if (!res.ok) return { status: res.status, payload: { error: res.error } };
+            return { payload: { success: true, mode: res.mode, accessStatus: res.accessStatus, message: res.message } };
         }
 
         case "ASSIGN_TEACHER_SUBJECT": {
@@ -1573,26 +1637,104 @@ export async function handleUsersAdminAction(
 
         case "DELETE_ADMIN": {
             const targetUserId = String(body?.userId || "").trim();
-            if (!targetUserId || targetUserId === ctx.userId) {
-                return { status: 400, payload: { error: "You cannot remove your own active administrator account." } };
-            }
-            const target = await db.user.findFirst({
-                where: { id: targetUserId, schoolId, role: "ADMIN" },
-                select: { id: true, email: true },
+            const res = await executePersonnelLifecycleAction({
+                actor: {
+                    userId: ctx.userId,
+                    name: ctx.userName,
+                    role: ctx.role,
+                    permissions: ctx.actorPermissions,
+                },
+                targetUserId,
+                schoolId,
+                mode: "HARD_DELETE",
             });
-            if (!target) return { status: 404, payload: { error: "Administrator not found" } };
-            await db.user.delete({ where: { id: target.id } });
+            if (!res.ok) return { status: res.status, payload: { error: res.error } };
+            return { payload: { success: true, message: res.message } };
+        }
+
+        case "TERMINATE_ADMIN":
+        case "SUSPEND_ADMIN":
+        case "REINSTATE_ADMIN":
+        case "FORCE_SIGNOUT_ADMIN": {
+            const targetUserId = String(body?.userId || "").trim();
+            if (!targetUserId) {
+                return { status: 400, payload: { error: "Target administrator userId is required." } };
+            }
+            const mode =
+                action === "TERMINATE_ADMIN"
+                    ? "TERMINATE"
+                    : action === "SUSPEND_ADMIN"
+                      ? "SUSPEND"
+                      : action === "REINSTATE_ADMIN"
+                        ? "REINSTATE"
+                        : "FORCE_SIGNOUT";
+            const suspendedUntil = body?.suspendedUntilIso ? new Date(body.suspendedUntilIso) : null;
+            const res = await executePersonnelLifecycleAction({
+                actor: {
+                    userId: ctx.userId,
+                    name: ctx.userName,
+                    role: ctx.role,
+                    permissions: ctx.actorPermissions,
+                },
+                targetUserId,
+                schoolId,
+                mode,
+                category: body?.category,
+                reason: body?.reason,
+                suspendedUntil: suspendedUntil && !Number.isNaN(suspendedUntil.getTime()) ? suspendedUntil : null,
+                handoverNotes: body?.handoverNotes,
+            });
+            if (!res.ok) return { status: res.status, payload: { error: res.error } };
+            return { payload: { success: true, mode: res.mode, accessStatus: res.accessStatus, message: res.message } };
+        }
+
+        case "UPDATE_OFFLINE_POLICY": {
+            const maxDays = Number(body?.offlineAuthMaxDays);
+            if (!(ALLOWED_OFFLINE_AUTH_DAYS as readonly number[]).includes(maxDays)) {
+                return {
+                    status: 400,
+                    payload: { error: "Offline verification limit must be Unlimited (0), 7, 14, or 30 days." },
+                };
+            }
+            const school = await db.school.findUnique({
+                where: { id: schoolId },
+                select: { groupId: true },
+            });
+            if (school?.groupId && ctx.role !== "DIRECTOR" && ctx.role !== "SUPERADMIN") {
+                return {
+                    status: 403,
+                    payload: { error: "In multi-campus networks, only the School Director may configure Offline Auth Policy." },
+                };
+            }
+            if (school?.groupId) {
+                await db.$transaction([
+                    db.schoolGroup.update({
+                        where: { id: school.groupId },
+                        data: { offlineAuthMaxDays: maxDays },
+                    }),
+                    db.school.updateMany({
+                        where: { groupId: school.groupId, deletedAt: null },
+                        data: { offlineAuthMaxDays: maxDays },
+                    }),
+                ]);
+            } else {
+                await db.school.update({
+                    where: { id: schoolId },
+                    data: { offlineAuthMaxDays: maxDays },
+                });
+            }
             await recordAuditLog({
                 schoolId,
+                groupId: school?.groupId ?? null,
                 actorUserId: ctx.userId,
                 actorName: ctx.userName,
                 actorRole: ctx.role,
-                action: "ADMIN_DELETE",
-                resourceType: "USER",
-                resourceId: target.id,
-                metadata: { deletedEmail: target.email },
+                action: "OFFLINE_AUTH_POLICY_UPDATED",
+                resourceType: school?.groupId ? "SCHOOL_GROUP" : "SCHOOL",
+                resourceId: school?.groupId || schoolId,
+                metadata: { offlineAuthMaxDays: maxDays },
             });
-            return { payload: { success: true } };
+            return { payload: { success: true, offlineAuthMaxDays: maxDays } };
         }
 
         default:

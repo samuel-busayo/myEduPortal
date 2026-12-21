@@ -4,7 +4,10 @@ import { normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { prisma } from "@/lib/db";
 import { authOptions } from "@/lib/auth";
 import { getRequiredNextAuthSecret } from "@/lib/env-secrets";
+import { evaluateUserAccessState } from "@/lib/personnel-policy";
 import { portalJson } from "@/lib/portal-cors";
+
+export { evaluateUserAccessState };
 import { enforceSingleTenantApprovalDeadline } from "@/lib/saas-billing-server";
 import { wasSchoolIdPurged } from "@/lib/tenant-purge";
 
@@ -21,6 +24,7 @@ export interface PortalSessionClaims {
     role: string;
     schoolId: string | null;
     groupId?: string | null;
+    tv?: number;
     purpose?: string;
     iat: number;
     exp: number;
@@ -40,6 +44,7 @@ export interface VerifiedPortalApiContext {
         parentProfileId: string | null;
         directorProfileId: string | null;
         adminProfileId: string | null;
+        tokenVersion: number;
         adminPermissionScope: string | null;
         adminPermissions: string[];
         hasClassTeacherRole: boolean;
@@ -101,6 +106,7 @@ export function signPortalHandoffToken(claims: {
     schoolId: string | null;
     groupId: string | null;
     role: string;
+    tv?: number;
 }): string {
     return signPortalSessionToken(
         {
@@ -108,9 +114,24 @@ export function signPortalHandoffToken(claims: {
             schoolId: claims.schoolId,
             groupId: claims.groupId,
             role: claims.role,
+            tv: claims.tv ?? 1,
             purpose: "PORTAL_HANDOFF",
         },
         90
+    );
+}
+
+export function portalAuthErrorResponse(
+    auth: { status: number; error: string; code?: string },
+    req?: Request
+) {
+    return portalJson(
+        {
+            error: auth.error,
+            ...(auth.code ? { code: auth.code } : {}),
+        },
+        { status: auth.status },
+        req
     );
 }
 
@@ -178,11 +199,16 @@ export async function authenticatePortalApiRequest(
     const claims = rawToken ? verifyPortalSessionToken(rawToken) : null;
 
     let userId: string | null = null;
+    let claimTokenVersion: number | null = null;
     if (claims && claims.purpose !== "PORTAL_HANDOFF") {
         userId = claims.sub;
+        claimTokenVersion = typeof claims.tv === "number" ? claims.tv : 1;
     } else if (!rawToken) {
         const session = await getServerSession(authOptions).catch(() => null);
         userId = (session?.user as any)?.id || null;
+        if (typeof (session?.user as any)?.tv === "number") {
+            claimTokenVersion = (session?.user as any).tv;
+        }
     }
 
     if (!userId) {
@@ -201,6 +227,10 @@ export async function authenticatePortalApiRequest(
             email: true,
             role: true,
             schoolId: true,
+            accessStatus: true,
+            tokenVersion: true,
+            revokedReason: true,
+            suspendedUntil: true,
             school: {
                 select: {
                     id: true,
@@ -293,6 +323,31 @@ export async function authenticatePortalApiRequest(
         return { ok: false, status: 403, error: "Account not found or unavailable." };
     }
 
+    const accessCheck = evaluateUserAccessState({
+        accessStatus: user.accessStatus,
+        revokedReason: user.revokedReason,
+        suspendedUntil: user.suspendedUntil,
+        claimTokenVersion,
+        dbTokenVersion: user.tokenVersion,
+        enforceTokenVersion: true,
+    });
+    if (!accessCheck.ok) {
+        return {
+            ok: false,
+            status: accessCheck.status,
+            code: accessCheck.code,
+            error: accessCheck.error,
+        };
+    }
+    if (accessCheck.autoLiftSuspension) {
+        await prisma.user
+            .update({
+                where: { id: user.id },
+                data: { accessStatus: "ACTIVE", suspendedUntil: null },
+            })
+            .catch(() => {});
+    }
+
     const roleUpper = String(user.role || "").toUpperCase() as PortalUserRole;
     if (!allowedRoles.includes(roleUpper)) {
         return {
@@ -377,6 +432,7 @@ export async function authenticatePortalApiRequest(
                     parentProfileId: null,
                     directorProfileId: user.directorProfile?.id || null,
                     adminProfileId: null,
+                    tokenVersion: user.tokenVersion ?? 1,
                     adminPermissionScope: null,
                     adminPermissions: ["FULL_ADMIN"],
                     hasClassTeacherRole: false,
@@ -404,6 +460,7 @@ export async function authenticatePortalApiRequest(
                     parentProfileId: null,
                     directorProfileId: null,
                     adminProfileId: null,
+                    tokenVersion: user.tokenVersion ?? 1,
                     adminPermissionScope: null,
                     adminPermissions: ["FULL_ADMIN"],
                     hasClassTeacherRole: false,
@@ -511,6 +568,7 @@ export async function authenticatePortalApiRequest(
                 parentProfileId: user.parentProfile?.id || null,
                 directorProfileId: null,
                 adminProfileId: user.adminProfile?.id || null,
+                tokenVersion: user.tokenVersion ?? 1,
                 adminPermissionScope:
                     roleUpper === "ADMIN"
                         ? user.adminProfile?.permissionScope || "FULL_ADMIN"
@@ -549,10 +607,7 @@ export async function requireCampusPortalAuth(
     if (!auth.ok) {
         return {
             ok: false,
-            response: portalJson(
-                { error: auth.error, ...(auth.code ? { code: auth.code } : {}) },
-                { status: auth.status }
-            ),
+            response: portalAuthErrorResponse(auth, req),
         };
     }
     const schoolId = auth.context.activeSchoolId || auth.context.user.schoolId;

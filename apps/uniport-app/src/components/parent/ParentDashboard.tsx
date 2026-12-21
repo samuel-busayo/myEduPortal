@@ -31,6 +31,7 @@ import {
     X,
 } from "lucide-react";
 import type { PortalSessionState } from "../../lib/auth";
+import { withForegroundLoad } from "../../lib/loadingTracker";
 import {
     filterAssessmentsByAcademicWindow,
     resolveDefaultAcademicWindow,
@@ -48,6 +49,7 @@ import { armNextPreviewAutoSave } from "../RichFilePreviewCanvas";
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
+import { InAppStakeholderCurriculumView } from "../shared/InAppStakeholderCurriculumView";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 import { SectionSkeleton } from "../shared/SectionSkeleton";
@@ -469,17 +471,19 @@ export function ParentDashboard({
         const rowKey = report.id || `${sessionId}:${termId}`;
         setLoadingPreviewId(rowKey);
         try {
-            const compiledRes = await portalFetchWithVault<any>(
-                scope,
-                `child-report:${child.id}:${sessionId}:${termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(child.id, termId, sessionId, child.schoolId),
-                { token: session.token, campusId: child.schoolId },
-                (fresh) => {
-                    reportPreviewCacheRef.current.set(cacheKey, fresh);
-                }
-            );
-            reportPreviewCacheRef.current.set(cacheKey, compiledRes.data);
-            setPreviewReport(compiledRes.data);
+            await withForegroundLoad("Loading report card...", async () => {
+                const compiledRes = await portalFetchWithVault<any>(
+                    scope,
+                    `child-report:${child.id}:${sessionId}:${termId}`,
+                    ENDPOINTS.STUDENT_REPORT_DETAILS(child.id, termId, sessionId, child.schoolId),
+                    { token: session.token, campusId: child.schoolId },
+                    (fresh) => {
+                        reportPreviewCacheRef.current.set(cacheKey, fresh);
+                    }
+                );
+                reportPreviewCacheRef.current.set(cacheKey, compiledRes.data);
+                setPreviewReport(compiledRes.data);
+            });
         } catch (err: any) {
             showToast(err?.message || "Failed to load report card details.");
         } finally {
@@ -578,6 +582,7 @@ export function ParentDashboard({
             icon: <BarChart3 className="w-4 h-4" />,
             children: [
                 { id: "performance", label: "Performance" },
+                { id: "curriculum", label: "Curriculum & Syllabus" },
                 { id: "reports", label: "Report Sheets", badge: activeChild?.reportStatuses?.length || 0 },
                 { id: "enotes", label: "E-Notes" },
             ],
@@ -1495,6 +1500,17 @@ export function ParentDashboard({
                                 )}
                             </div>
                         </div>
+                        )}
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="curriculum" activeTab={activeTab} visitedIds={visitedIds}>
+                        {activeChild && (
+                            <InAppStakeholderCurriculumView
+                                session={session}
+                                audience="PARENT"
+                                selectedChildId={activeChild.id}
+                                isOnline={isOnline}
+                            />
                         )}
                     </KeepAlivePanel>
 

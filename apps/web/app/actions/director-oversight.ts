@@ -4,6 +4,7 @@ import { prisma as db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/audit-log";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 import { revalidatePath } from "next/cache";
 import {
     fetchDirectorAdminsDirectory,
@@ -35,6 +36,8 @@ async function authenticateDirector() {
     if (user.role !== "DIRECTOR" && user.role !== "SUPERADMIN") {
         throw new Error("Forbidden: Requires School Director privileges");
     }
+
+    await assertActiveServerUserSession(user.id, user.tv);
 
     const directorProfile = await db.directorProfile.findUnique({
         where: { userId: user.id },

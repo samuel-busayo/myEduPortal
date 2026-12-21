@@ -91,6 +91,19 @@ class UniPortNotificationJobService : JobService() {
                   UniPortNotificationStore.addSeenIdsForUser(applicationContext, userId, newlySeen)
                 }
               }
+            } else if (code == 401 || code == 403) {
+              val errStr = try {
+                conn.errorStream?.let { BufferedReader(InputStreamReader(it)).use { br -> br.readText() } } ?: ""
+              } catch (_: Exception) {
+                ""
+              }
+              if (
+                errStr.contains("ACCOUNT_TERMINATED") ||
+                errStr.contains("ACCOUNT_SUSPENDED") ||
+                errStr.contains("SESSION_REVOKED")
+              ) {
+                UniPortNotificationStore.clearSession(applicationContext)
+              }
             }
           } finally {
             conn.disconnect()

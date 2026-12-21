@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { requireServerAdminScope } from "@/lib/admin-server-auth";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { resolveAssessmentCategory, extractCbeScores, injectCbeScores, stripCbeConfig } from "@/lib/cbt-category";
@@ -26,6 +27,7 @@ async function requireAdminOrTeacher() {
         return user;
     }
     if (user.role !== "TEACHER") redirect("/login");
+    await assertActiveServerUserSession(user.id, user.tv);
     return user;
 }
 
@@ -1028,7 +1030,10 @@ export async function rejectPracticalSubmission(data: {
 export async function getSubmissionScriptDetail(submissionId: string) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return { success: false, error: "Unauthorized" };
-    const user = session.user as { id?: string; role?: string; schoolId?: string | null };
+    const user = session.user as { id?: string; role?: string; schoolId?: string | null; tv?: number };
+    if (user.id) {
+        await assertActiveServerUserSession(user.id, user.tv);
+    }
 
     try {
         const submission = await prisma.examSubmission.findUnique({

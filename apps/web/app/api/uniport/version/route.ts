@@ -24,6 +24,7 @@ export async function GET() {
                 certificate: UNIPORT_RELEASE.downloads.certificate,
             },
             checksums: UNIPORT_RELEASE.checksums,
+            sizes: UNIPORT_RELEASE.sizes,
         },
         {
             headers: {

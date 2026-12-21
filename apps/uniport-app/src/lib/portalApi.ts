@@ -11,6 +11,71 @@ import { unifiedDb } from "./unifiedDb";
 const inflightGets = new Map<string, Promise<any>>();
 const tenantPurgedListeners = new Set<(message: string) => void>();
 
+export type AccountRevokedReasonCode =
+    | "ACCOUNT_TERMINATED"
+    | "ACCOUNT_SUSPENDED"
+    | "SESSION_REVOKED";
+
+export interface AccountRevokedPayload {
+    code: AccountRevokedReasonCode;
+    message: string;
+}
+
+const accountRevokedListeners = new Set<(payload: AccountRevokedPayload) => void>();
+const onlineAuthVerifiedListeners = new Set<() => void>();
+let lastVerifiedNotifyAt = 0;
+
+export function subscribeAccountRevoked(
+    listener: (payload: AccountRevokedPayload) => void
+): () => void {
+    accountRevokedListeners.add(listener);
+    return () => {
+        accountRevokedListeners.delete(listener);
+    };
+}
+
+export function emitAccountRevoked(payload: AccountRevokedPayload): void {
+    accountRevokedListeners.forEach((cb) => {
+        try {
+            cb(payload);
+        } catch {
+            // Isolate listener error
+        }
+    });
+}
+
+export function subscribeOnlineAuthVerified(listener: () => void): () => void {
+    onlineAuthVerifiedListeners.add(listener);
+    return () => {
+        onlineAuthVerifiedListeners.delete(listener);
+    };
+}
+
+function emitOnlineAuthVerified(): void {
+    const now = Date.now();
+    if (now - lastVerifiedNotifyAt < 60_000) return;
+    lastVerifiedNotifyAt = now;
+    onlineAuthVerifiedListeners.forEach((cb) => {
+        try {
+            cb();
+        } catch {
+            // Isolate listener error
+        }
+    });
+}
+
+function parseRevocationCode(raw: any): AccountRevokedReasonCode | null {
+    const upper = String(raw || "").trim().toUpperCase();
+    if (
+        upper === "ACCOUNT_TERMINATED" ||
+        upper === "ACCOUNT_SUSPENDED" ||
+        upper === "SESSION_REVOKED"
+    ) {
+        return upper;
+    }
+    return null;
+}
+
 export function subscribeTenantPurged(
     listener: (message: string) => void
 ): () => void {
@@ -168,6 +233,10 @@ export async function portalFetch<T = any>(
             if (res.status === 410 || data?.code === "TENANT_PURGED") {
                 emitTenantPurged(errMsg);
             }
+            const revCode = parseRevocationCode(data?.code);
+            if (options.token && revCode) {
+                emitAccountRevoked({ code: revCode, message: errMsg });
+            }
             const err: any = new Error(errMsg);
             err.status = res.status;
             err.code = data?.code;
@@ -175,6 +244,9 @@ export async function portalFetch<T = any>(
             throw err;
         }
 
+        if (options.token) {
+            emitOnlineAuthVerified();
+        }
         return data as T;
     })();
 
@@ -211,12 +283,19 @@ export async function portalFetchBlob(
             if (res.status === 410 || j?.code === "TENANT_PURGED") {
                 emitTenantPurged(errText);
             }
+            const revCode = parseRevocationCode(j?.code);
+            if (options.token && revCode) {
+                emitAccountRevoked({ code: revCode, message: errText });
+            }
         } catch {
             if (res.status === 410) emitTenantPurged(errText);
         }
         throw new Error(errText);
     }
 
+    if (options.token) {
+        emitOnlineAuthVerified();
+    }
     const buf = await res.arrayBuffer();
     const mimeType = res.headers.get("content-type") || "application/octet-stream";
     return new Blob([buf], { type: mimeType });

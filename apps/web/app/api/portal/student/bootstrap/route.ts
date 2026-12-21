@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
 import { buildStudentENoteArmWhere } from "@/lib/enotes-targeting";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 import { filterAssessmentsByAcademicWindow, getAssessmentWindowState } from "@/lib/cbt-category";
 import { resolveProtectedMediaUrl } from "@/lib/private-asset-urls";
 
@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     try {
         const auth = await authenticatePortalApiRequest(req, ["STUDENT"]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const userId = auth.context.user.id;
@@ -45,6 +45,7 @@ export async function GET(req: Request) {
                         logoUrl: true,
                         themePrimary: true,
                         themeSecondary: true,
+                        offlineAuthMaxDays: true,
                         group: {
                             select: {
                                 name: true,
@@ -52,6 +53,7 @@ export async function GET(req: Request) {
                                 logoUrl: true,
                                 themePrimary: true,
                                 themeSecondary: true,
+                                offlineAuthMaxDays: true,
                             },
                         },
                     },
@@ -256,6 +258,11 @@ export async function GET(req: Request) {
                       student.school.themePrimary || student.school.group?.themePrimary || null,
                   themeSecondary:
                       student.school.themeSecondary || student.school.group?.themeSecondary || null,
+                  offlineAuthMaxDays: Number(
+                      student.school.offlineAuthMaxDays ||
+                          student.school.group?.offlineAuthMaxDays ||
+                          0
+                  ),
               }
             : null;
 

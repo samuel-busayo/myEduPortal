@@ -50,6 +50,7 @@ export default async function DirectorSettingsPage() {
                 <GovernanceControlsCard
                     subdomain={directorProfile.group.subdomain}
                     initialRequireAdmin2FA={Boolean((directorProfile.group as any).requireAdmin2FA)}
+                    initialOfflineAuthMaxDays={Number((directorProfile.group as any).offlineAuthMaxDays || 0)}
                     initialDeletionScheduledFor={
                         (directorProfile.group as any).deletionScheduledFor
                             ? new Date((directorProfile.group as any).deletionScheduledFor).toISOString()

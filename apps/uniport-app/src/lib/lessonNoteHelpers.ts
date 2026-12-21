@@ -61,6 +61,13 @@ export interface LessonNoteRecord {
     approvedAt?: string | null;
     createdAt?: string;
     updatedAt?: string;
+    schemeWeekId?: string | null;
+    schemeVersionAtLink?: number | null;
+    plannedTopicSnapshot?: string | null;
+    deviationStatus?: string | null;
+    deviationReason?: string | null;
+    schemeVersionChanged?: boolean;
+    latestSchemeVersion?: number | null;
     reviews?: Array<{
         id: string;
         reviewerName: string;

@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { purgeSchool } from "@/app/actions/control-room";
+import {
+    ConfirmActionDialog,
+    type ConfirmActionState,
+} from "@/components/control-room/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -65,33 +69,44 @@ export function SecurityClient({
 }) {
     const router = useRouter();
     const [purgingId, setPurgingId] = useState<string | null>(null);
+    const [confirmDialog, setConfirmDialog] = useState<ConfirmActionState | null>(null);
 
     const enrollmentRate =
         metrics.totalAdminAccounts > 0
             ? Math.round((metrics.enrolled2faCount / metrics.totalAdminAccounts) * 100)
             : 0;
 
-    const handleExecutePurge = async (school: {
+    const handleExecutePurge = (school: {
         id: string;
         name: string;
         subdomain: string;
     }) => {
-        if (
-            !confirm(
-                `Permanently purge "${school.name}" (${school.subdomain}) including all database rows and private storage assets? Download an archive first if needed.`
-            )
-        ) {
-            return;
-        }
-        setPurgingId(school.id);
-        const res = await purgeSchool(school.id);
-        setPurgingId(null);
-        if (res.success) {
-            toast.success(`${school.name} permanently purged and anonymized audit receipt logged.`);
-            router.refresh();
-        } else {
-            toast.error(res.error || "Purge failed.");
-        }
+        setConfirmDialog({
+            title: "Permanently Purge Tenant Data?",
+            targetBadge: `${school.name} (${school.subdomain})`,
+            description: `Permanently purge "${school.name}" including all database rows and private storage assets?`,
+            consequenceNote:
+                "This NDPA offboarding purge is irreversible. Download an encrypted archive first if retention is required before proceeding.",
+            confirmLabel: "Purge Permanently",
+            variant: "danger",
+            onConfirm: async () => {
+                setPurgingId(school.id);
+                try {
+                    const res = await purgeSchool(school.id);
+                    if (res.success) {
+                        setConfirmDialog(null);
+                        toast.success(
+                            `${school.name} permanently purged and anonymized audit receipt logged.`
+                        );
+                        router.refresh();
+                    } else {
+                        toast.error(res.error || "Purge failed.");
+                    }
+                } finally {
+                    setPurgingId(null);
+                }
+            },
+        });
     };
 
     return (
@@ -354,6 +369,12 @@ export function SecurityClient({
                     </Card>
                 </div>
             </div>
+
+            <ConfirmActionDialog
+                state={confirmDialog}
+                onClose={() => setConfirmDialog(null)}
+                isBusy={Boolean(purgingId)}
+            />
         </div>
     );
 }

@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { prisma } from "@/lib/db";
 import { resolveParentScope } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
             requestedCampusId
         );
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const { user, activeSchoolId, requestedActiveClassId } = auth.context;
@@ -59,6 +59,7 @@ export async function GET(req: Request) {
                 reportStatusCount,
                 dirNotifsAgg,
                 lessonNotesAgg,
+                schemesDirAgg,
             ] = await Promise.all([
                 prisma.adminProfile.aggregate({
                     where: { schoolId: { in: campusIds } },
@@ -101,6 +102,11 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.schemeOfWork.aggregate({
+                    where: { schoolId: { in: campusIds } },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             const maxCampusTs = campuses.reduce((m, c) => Math.max(m, toMs(c.updatedAt)), 0);
@@ -126,6 +132,10 @@ export async function GET(req: Request) {
             sectionDigests.lesson_notes = hashDigest([
                 lessonNotesAgg._count,
                 toMs(lessonNotesAgg._max.updatedAt),
+            ]);
+            sectionDigests.curriculum = hashDigest([
+                schemesDirAgg._count,
+                toMs(schemesDirAgg._max.updatedAt),
             ]);
             sectionDigests.report_cards = hashDigest([
                 termlyAgg._count,
@@ -157,6 +167,9 @@ export async function GET(req: Request) {
                 msgsAgg,
                 dirNotifsAgg,
                 lessonNotesAgg,
+                schemesAgg,
+                currFrameworksAgg,
+                termCalAgg,
             ] = await Promise.all([
                 prisma.school.findUnique({ where: { id: schoolId }, select: { updatedAt: true, groupId: true } }),
                 prisma.studentProfile.aggregate({
@@ -238,6 +251,21 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.schemeOfWork.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
+                prisma.curriculumFramework.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
+                prisma.academicTermCalendar.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -274,6 +302,14 @@ export async function GET(req: Request) {
                 lessonNotesAgg._count,
                 toMs(lessonNotesAgg._max.updatedAt),
             ]);
+            sectionDigests.curriculum = hashDigest([
+                schemesAgg._count,
+                toMs(schemesAgg._max.updatedAt),
+                currFrameworksAgg._count,
+                toMs(currFrameworksAgg._max.updatedAt),
+                termCalAgg._count,
+                toMs(termCalAgg._max.updatedAt),
+            ]);
             sectionDigests.comments = hashDigest([
                 commentsAgg._count,
                 toMs(commentsAgg._max.updatedAt),
@@ -303,6 +339,8 @@ export async function GET(req: Request) {
                 msgsAgg,
                 dirNotifsAgg,
                 lessonNotesAgg,
+                tSchemesAgg,
+                tProgressAgg,
             ] = await Promise.all([
                 prisma.score.aggregate({
                     where: { student: { schoolId } },
@@ -349,6 +387,16 @@ export async function GET(req: Request) {
                     _count: true,
                     _max: { updatedAt: true },
                 }),
+                prisma.schemeOfWork.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
+                prisma.teachingProgress.aggregate({
+                    where: { schoolId },
+                    _count: true,
+                    _max: { updatedAt: true },
+                }),
             ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -372,6 +420,12 @@ export async function GET(req: Request) {
                 lessonNotesAgg._count,
                 toMs(lessonNotesAgg._max.updatedAt),
             ]);
+            sectionDigests.curriculum = hashDigest([
+                tSchemesAgg._count,
+                toMs(tSchemesAgg._max.updatedAt),
+                tProgressAgg._count,
+                toMs(tProgressAgg._max.updatedAt),
+            ]);
             sectionDigests.notifications = hashDigest([
                 msgsAgg._count,
                 toMs(msgsAgg._max.updatedAt),
@@ -382,7 +436,7 @@ export async function GET(req: Request) {
             ]);
         } else if (user.role === "STUDENT" && activeSchoolId && user.studentProfileId) {
             const schoolId = activeSchoolId;
-            const [examsAgg, subAgg, reportStatusCount, enotesAgg, msgsAgg, dirNotifsAgg] =
+            const [examsAgg, subAgg, reportStatusCount, enotesAgg, msgsAgg, dirNotifsAgg, pubSchemesAgg, pubProgAgg] =
                 await Promise.all([
                     prisma.exam.aggregate({
                         where: { schoolId, status: "PUBLISHED" },
@@ -412,6 +466,16 @@ export async function GET(req: Request) {
                         _count: true,
                         _max: { updatedAt: true },
                     }),
+                    prisma.schemeOfWork.aggregate({
+                        where: { schoolId, status: "APPROVED", publishedToStudents: true },
+                        _count: true,
+                        _max: { updatedAt: true },
+                    }),
+                    prisma.teachingProgress.aggregate({
+                        where: { schoolId },
+                        _count: true,
+                        _max: { updatedAt: true },
+                    }),
                 ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -428,6 +492,12 @@ export async function GET(req: Request) {
                 toMs(subAgg._max.updatedAt),
             ]);
             sectionDigests.enotes = hashDigest([enotesAgg._count, toMs(enotesAgg._max.updatedAt)]);
+            sectionDigests.curriculum = hashDigest([
+                pubSchemesAgg._count,
+                toMs(pubSchemesAgg._max.updatedAt),
+                pubProgAgg._count,
+                toMs(pubProgAgg._max.updatedAt),
+            ]);
             sectionDigests.notifications = hashDigest([
                 msgsAgg._count,
                 toMs(msgsAgg._max.updatedAt),
@@ -455,6 +525,7 @@ export async function GET(req: Request) {
                 readsCount,
                 scoresAgg,
                 examSubAgg,
+                parentSchemesAgg,
             ] = await Promise.all([
                 wardIds.length > 0
                     ? prisma.studentReportStatus.count({
@@ -501,6 +572,17 @@ export async function GET(req: Request) {
                           _max: { updatedAt: true },
                       })
                     : Promise.resolve({ _count: 0, _max: { updatedAt: null } }),
+                schoolIds.length > 0
+                    ? prisma.schemeOfWork.aggregate({
+                          where: {
+                              schoolId: { in: schoolIds },
+                              status: "APPROVED",
+                              publishedToParents: true,
+                          },
+                          _count: true,
+                          _max: { updatedAt: true },
+                      })
+                    : Promise.resolve({ _count: 0, _max: { updatedAt: null } }),
             ]);
 
             sectionDigests.bootstrap = hashDigest([
@@ -513,6 +595,10 @@ export async function GET(req: Request) {
                 readsCount,
             ]);
             sectionDigests.enotes = hashDigest([enotesAgg._count, toMs(enotesAgg._max.updatedAt)]);
+            sectionDigests.curriculum = hashDigest([
+                parentSchemesAgg._count,
+                toMs(parentSchemesAgg._max.updatedAt),
+            ]);
             sectionDigests.notifications = hashDigest([
                 msgsAgg._count,
                 toMs(msgsAgg._max.updatedAt),

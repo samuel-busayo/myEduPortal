@@ -8,7 +8,6 @@ import {
     Search,
     ShieldAlert,
     ShieldCheck,
-    Trash2,
     UserPlus,
 } from "lucide-react";
 import type { PortalSessionState } from "../../../lib/auth";
@@ -21,9 +20,14 @@ import {
     getInitials,
 } from "../../../lib/staffUtils";
 import { OfflineColdNotice, SectionSkeleton } from "../../shared/SectionSkeleton";
-import { AdminConfirmRemoveModal } from "./AdminTeacherBulkModal";
+import {
+    InAppPersonnelAccessModal,
+    UniPortPersonnelAccessBadge,
+    type UniPortPersonnelAccessTarget,
+} from "../../shared/InAppPersonnelAccessModal";
 
 type AdminStatusFilter = "ALL" | "APPROVED" | "PENDING";
+type AdminAccessFilter = "ACTIVE" | "SUSPENDED" | "TERMINATED" | "ALL";
 
 interface AdminAdminsSectionProps {
     session: PortalSessionState;
@@ -51,6 +55,7 @@ export function AdminAdminsSection({
     // Directory filters
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>("ALL");
+    const [accessFilter, setAccessFilter] = useState<AdminAccessFilter>("ACTIVE");
 
     // Create Admin form (Web left panel)
     const [form, setForm] = useState({
@@ -69,9 +74,8 @@ export function AdminAdminsSection({
     const [copiedCred, setCopiedCred] = useState(false);
     const [copiedEmailId, setCopiedEmailId] = useState<string | null>(null);
 
-    // Optional Delete confirmation modal
-    const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
-    const [deleting, setDeleting] = useState(false);
+    // Personnel Access / Revocation modal
+    const [accessTarget, setAccessTarget] = useState<UniPortPersonnelAccessTarget | null>(null);
 
     const adminScope = `admin:${session.user.id}:${campusId || session.activeCampusId || session.user.schoolId || "default"}`;
 
@@ -124,9 +128,24 @@ export function AdminAdminsSection({
         return { total, approved, pending, resetPending };
     }, [admins]);
 
+    const accessCounts = useMemo(() => {
+        let active = 0;
+        let suspended = 0;
+        let terminated = 0;
+        for (const a of admins) {
+            const st = String(a.accessStatus || "ACTIVE").toUpperCase();
+            if (st === "TERMINATED") terminated += 1;
+            else if (st === "SUSPENDED") suspended += 1;
+            else active += 1;
+        }
+        return { active, suspended, terminated, all: admins.length };
+    }, [admins]);
+
     const filteredAdmins = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return admins.filter((a) => {
+            const st = String(a.accessStatus || "ACTIVE").toUpperCase();
+            if (accessFilter !== "ALL" && st !== accessFilter) return false;
             const approved = a.isApproved !== false;
             if (isMultiCampus && statusFilter === "APPROVED" && !approved) return false;
             if (isMultiCampus && statusFilter === "PENDING" && approved) return false;
@@ -136,7 +155,7 @@ export function AdminAdminsSection({
             }
             return true;
         });
-    }, [admins, isMultiCampus, searchQuery, statusFilter]);
+    }, [accessFilter, admins, isMultiCampus, searchQuery, statusFilter]);
 
     const handleCreateAdmin = async (e: FormEvent) => {
         e.preventDefault();
@@ -176,21 +195,6 @@ export function AdminAdminsSection({
         setCopiedEmailId(adminId);
         onToast(`Copied ${email}`);
         setTimeout(() => setCopiedEmailId((prev) => (prev === adminId ? null : prev)), 1500);
-    };
-
-    const handleConfirmDelete = async () => {
-        if (!deleteTarget) return;
-        setDeleting(true);
-        try {
-            await postAdmin({ action: "DELETE_ADMIN", userId: deleteTarget.id });
-            setDeleteTarget(null);
-            onToast("Administrator removed.");
-            void loadAdmins();
-        } catch (err: any) {
-            onToast(err?.message || "Failed to remove administrator.");
-        } finally {
-            setDeleting(false);
-        }
     };
 
     return (
@@ -475,8 +479,32 @@ export function AdminAdminsSection({
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <div className="relative flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                {(
+                                    [
+                                        { key: "ACTIVE", label: "Active", count: accessCounts.active },
+                                        { key: "SUSPENDED", label: "Suspended", count: accessCounts.suspended },
+                                        { key: "TERMINATED", label: "Terminated", count: accessCounts.terminated },
+                                        { key: "ALL", label: "All", count: accessCounts.all },
+                                    ] as const
+                                ).map((pill) => (
+                                    <button
+                                        key={pill.key}
+                                        type="button"
+                                        onClick={() => setAccessFilter(pill.key)}
+                                        className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                                            accessFilter === pill.key
+                                                ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm"
+                                                : "text-slate-600 dark:text-slate-300"
+                                        }`}
+                                    >
+                                        {pill.label} ({pill.count})
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="relative flex-1 min-w-[200px]">
                                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                 <input
                                     value={searchQuery}
@@ -485,12 +513,13 @@ export function AdminAdminsSection({
                                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                                 />
                             </div>
-                            {(searchQuery || statusFilter !== "ALL") && (
+                            {(searchQuery || statusFilter !== "ALL" || accessFilter !== "ACTIVE") && (
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setSearchQuery("");
                                         setStatusFilter("ALL");
+                                        setAccessFilter("ACTIVE");
                                     }}
                                     className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200 font-bold inline-flex items-center gap-1"
                                 >
@@ -607,6 +636,10 @@ export function AdminAdminsSection({
                                                                 ? "Approved"
                                                                 : "Pending Approval"}
                                                         </span>
+                                                        <UniPortPersonnelAccessBadge
+                                                            accessStatus={admin.accessStatus}
+                                                            suspendedUntil={admin.suspendedUntil}
+                                                        />
                                                         {admin.mustChangePassword && (
                                                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800">
                                                                 Temp Password
@@ -637,16 +670,28 @@ export function AdminAdminsSection({
                                                         <span className="text-slate-600 dark:text-slate-300 font-medium">
                                                             {formatDateDdMmmYyyy(admin.createdAt)}
                                                         </span>
-                                                        {!isSelf && (
+                                                        {!isSelf && (!isMultiCampus || session.user.role === "DIRECTOR") && (
                                                             <button
                                                                 type="button"
                                                                 onClick={() =>
-                                                                    setDeleteTarget(admin)
+                                                                    setAccessTarget({
+                                                                        userId: admin.id,
+                                                                        name: admin.name,
+                                                                        email: admin.email,
+                                                                        role: "ADMIN",
+                                                                        accessStatus:
+                                                                            admin.accessStatus || "ACTIVE",
+                                                                        revokedReason:
+                                                                            admin.revokedReason || null,
+                                                                        suspendedUntil:
+                                                                            admin.suspendedUntil || null,
+                                                                    })
                                                                 }
-                                                                title="Remove Administrator"
-                                                                className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                                                title="Manage Portal Access / Revoke"
+                                                                className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold inline-flex items-center gap-1"
                                                             >
-                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                                <ShieldAlert className="w-3.5 h-3.5" />
+                                                                Access
                                                             </button>
                                                         )}
                                                     </div>
@@ -661,18 +706,14 @@ export function AdminAdminsSection({
                 </div>
             </div>
 
-            <AdminConfirmRemoveModal
-                open={Boolean(deleteTarget)}
-                title="Remove Administrator Account"
-                description={
-                    deleteTarget
-                        ? `Permanently remove administrator access for ${deleteTarget.name} (${deleteTarget.email})?`
-                        : ""
-                }
-                confirmLabel="Remove Administrator"
-                loading={deleting}
-                onCancel={() => setDeleteTarget(null)}
-                onConfirm={() => void handleConfirmDelete()}
+            <InAppPersonnelAccessModal
+                target={accessTarget}
+                portalMode="ADMIN"
+                token={session.token}
+                campusId={campusId}
+                onClose={() => setAccessTarget(null)}
+                onCompleted={() => void loadAdmins()}
+                onToast={onToast}
             />
         </div>
     );

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TeacherRowActions } from "./teacher-actions";
 import { SubjectAllocationsCell } from "@/components/teachers/subject-allocations-cell";
+import { PersonnelAccessBadge } from "@/components/personnel/PersonnelAccessModal";
 
 interface TeacherDirectoryTableProps {
     teachers: any[];
@@ -20,6 +21,7 @@ export function TeacherDirectoryTable({
 }: TeacherDirectoryTableProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [filterRole, setFilterRole] = useState<"ALL" | "CLASS" | "SUBJECT" | "UNASSIGNED">("ALL");
+    const [accessTab, setAccessTab] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED">("ACTIVE");
     const [filterClassId, setFilterClassId] = useState("ALL");
     const [filterSubject, setFilterSubject] = useState("ALL");
 
@@ -51,12 +53,28 @@ export function TeacherDirectoryTable({
             .sort((a, b) => a.name.localeCompare(b.name));
     }, [availableClasses, teachers]);
 
-    // Role counts for quick filter tabs
+    const accessCounts = useMemo(() => {
+        let active = 0;
+        let suspended = 0;
+        let terminated = 0;
+        teachers.forEach((t) => {
+            const st = String(t.user?.accessStatus || "ACTIVE").toUpperCase();
+            if (st === "TERMINATED") terminated++;
+            else if (st === "SUSPENDED") suspended++;
+            else active++;
+        });
+        return { ACTIVE: active, SUSPENDED: suspended, TERMINATED: terminated };
+    }, [teachers]);
+
+    // Role counts for quick filter tabs (active staff focus)
     const roleCounts = useMemo(() => {
         let classCount = 0;
         let subjectCount = 0;
         let unassignedCount = 0;
-        teachers.forEach((t) => {
+        const scoped = teachers.filter(
+            (t) => String(t.user?.accessStatus || "ACTIVE").toUpperCase() === accessTab
+        );
+        scoped.forEach((t) => {
             const hasClass = (t.classTeacherRoles || []).length > 0;
             const hasSub = (t.subjectAssignments || []).length > 0;
             if (hasClass) classCount++;
@@ -64,18 +82,20 @@ export function TeacherDirectoryTable({
             if (!hasClass && !hasSub) unassignedCount++;
         });
         return {
-            ALL: teachers.length,
+            ALL: scoped.length,
             CLASS: classCount,
             SUBJECT: subjectCount,
             UNASSIGNED: unassignedCount,
         };
-    }, [teachers]);
+    }, [teachers, accessTab]);
 
     // Filtered teachers list
     const filtered = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
 
         return teachers.filter((teacher) => {
+            const st = String(teacher.user?.accessStatus || "ACTIVE").toUpperCase();
+            if (st !== accessTab) return false;
             const subjects: any[] = teacher.subjectAssignments || [];
             const classRoles: any[] = teacher.classTeacherRoles || [];
 
@@ -136,6 +156,34 @@ export function TeacherDirectoryTable({
 
     return (
         <div className="space-y-4">
+            {/* Access Status Switcher */}
+            <div className="flex flex-wrap items-center gap-2">
+                {(
+                    [
+                        { key: "ACTIVE", label: "Active Staff" },
+                        { key: "SUSPENDED", label: "Suspended" },
+                        { key: "TERMINATED", label: "Terminated / Former Staff" },
+                    ] as const
+                ).map((t) => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => setAccessTab(t.key)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                            accessTab === t.key
+                                ? t.key === "TERMINATED"
+                                    ? "bg-rose-600 text-white border-rose-600"
+                                    : t.key === "SUSPENDED"
+                                      ? "bg-amber-600 text-white border-amber-600"
+                                      : "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                        }`}
+                    >
+                        {t.label} ({accessCounts[t.key]})
+                    </button>
+                ))}
+            </div>
+
             {/* Filter Mechanism Card */}
             <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
                 {/* Top Row: Role Segmented Tabs + Live Count */}
@@ -313,15 +361,26 @@ export function TeacherDirectoryTable({
                                                         {initials}
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <Link
-                                                            href={`/admin/teachers/${teacher.id}/assignments`}
-                                                            className="text-sm sm:text-[15px] font-bold text-slate-900 hover:text-primary transition-colors block truncate"
-                                                        >
-                                                            {teacher.user?.name}
-                                                        </Link>
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <Link
+                                                                href={`/admin/teachers/${teacher.id}/assignments`}
+                                                                className="text-sm sm:text-[15px] font-bold text-slate-900 hover:text-primary transition-colors block truncate"
+                                                            >
+                                                                {teacher.user?.name}
+                                                            </Link>
+                                                            <PersonnelAccessBadge
+                                                                accessStatus={teacher.user?.accessStatus}
+                                                                suspendedUntil={teacher.user?.suspendedUntil}
+                                                            />
+                                                        </div>
                                                         <span className="text-xs sm:text-sm font-semibold text-slate-600 block truncate">
                                                             {teacher.user?.email}
                                                         </span>
+                                                        {teacher.user?.revokedReason && (
+                                                            <span className="text-[11px] font-medium text-rose-600 block truncate">
+                                                                {teacher.user.revokedReason}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </TableCell>
@@ -364,7 +423,16 @@ export function TeacherDirectoryTable({
                                             <TableCell className="px-6 py-4 text-right">
                                                 <TeacherRowActions
                                                     teacherProfileId={teacher.id}
+                                                    teacherUserId={teacher.user?.id || teacher.userId}
                                                     teacherName={teacher.user?.name || "this teacher"}
+                                                    teacherEmail={teacher.user?.email || ""}
+                                                    accessStatus={teacher.user?.accessStatus}
+                                                    revokedReason={teacher.user?.revokedReason}
+                                                    suspendedUntil={
+                                                        teacher.user?.suspendedUntil
+                                                            ? new Date(teacher.user.suspendedUntil).toISOString()
+                                                            : null
+                                                    }
                                                 />
                                             </TableCell>
                                         </TableRow>

@@ -7,12 +7,8 @@ import { requireCampusPortalAuth } from "@/lib/portal-token";
 import { hydrateCommentCategoriesSignatures } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
-import {
-    getAdminsDirectory,
-    getParentsDirectory,
-    getStaffCredentialsExport,
-    handleUsersAdminAction,
-} from "@/lib/portal-admin/users-handlers";
+import { getStaffCredentialsExport, getAdminsDirectory, getParentsDirectory, handleUsersAdminAction } from "@/lib/portal-admin/users-handlers";
+import { getPersonnelTerminationImpact } from "@/lib/personnel-lifecycle";
 import {
     getSchoolExpirySnapshot,
     handleAcademicsAdminAction,
@@ -122,6 +118,28 @@ export async function GET(req: Request) {
                 return portalJson(await getStaffCredentialsExport(schoolId, target));
             }
 
+            case "personnel_impact": {
+                const targetUserId = String(searchParams.get("userId") || "").trim();
+                if (!targetUserId) {
+                    return portalJson({ error: "userId is required" }, { status: 400 }, req);
+                }
+                const res = await getPersonnelTerminationImpact({
+                    actor: {
+                        userId: auth.context.user.id,
+                        name: auth.context.user.name,
+                        email: auth.context.user.email,
+                        role: auth.context.user.role,
+                        permissions: auth.context.user.adminPermissions,
+                    },
+                    targetUserId,
+                    schoolId,
+                });
+                if (!res.ok) {
+                    return portalJson({ error: res.error }, { status: res.status }, req);
+                }
+                return portalJson({ impact: res.impact }, { status: 200 }, req);
+            }
+
             default:
                 return portalJson({ error: `Unknown admin view: ${view}` }, { status: 400 });
         }
@@ -155,6 +173,7 @@ export async function POST(req: Request) {
             userId: auth.context.user.id,
             userName: auth.context.user.name,
             role: auth.context.user.role,
+            actorPermissions: auth.context.user.adminPermissions,
         };
 
         const outcome =

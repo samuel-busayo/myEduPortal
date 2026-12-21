@@ -1409,3 +1409,257 @@ export async function sendLessonNoteStatusEmail({
     )
   );
 }
+
+export async function sendSaaSPaymentProofSubmittedEmail({
+  recipients,
+  schoolName,
+  invoiceNumber,
+  title,
+  currency,
+  totalAmount,
+  paymentReference,
+  submittedProofNote,
+  receiptFileName,
+  controlRoomUrl,
+}: {
+  recipients: string[];
+  schoolName: string;
+  invoiceNumber: string;
+  title: string;
+  currency: string;
+  totalAmount: string;
+  paymentReference?: string | null;
+  submittedProofNote?: string | null;
+  receiptFileName?: string | null;
+  controlRoomUrl: string;
+}) {
+  const cleanRecipients = Array.from(
+    new Set(recipients.map((r) => r.trim().toLowerCase()).filter((r) => r.includes("@")))
+  );
+  if (cleanRecipients.length === 0) return;
+
+  const resend = getResend();
+  if (!resend) return;
+
+  await resend.emails
+    .send({
+      from: FROM,
+      to: cleanRecipients,
+      subject: `[Payment Proof] ${invoiceNumber} (${currency} ${totalAmount}) — ${schoolName}`,
+      html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Payment Proof Uploaded</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #bfdbfe;">
+        <tr><td style="background:#0f172a;padding:28px 36px;">
+          <p style="color:#60a5fa;margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Control Room · Billing Approval Needed</p>
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">Payment Receipt Submitted — ${escapeHtml(invoiceNumber)}</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;"><strong>${escapeHtml(schoolName)}</strong> uploaded payment confirmation for institutional invoice <strong>${escapeHtml(invoiceNumber)}</strong> (${escapeHtml(title)}):</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 22px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;width:155px;">Amount</td><td style="padding:4px 0;font-weight:800;color:#0f172a;">${escapeHtml(currency)} ${escapeHtml(totalAmount)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Transfer Reference</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(paymentReference || "Not provided")}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Attached Receipt</td><td style="padding:4px 0;font-weight:600;color:#2563eb;">${escapeHtml(receiptFileName || "Reference only (no file)")}</td></tr>
+            ${submittedProofNote ? `<tr><td style="padding:4px 0;color:#64748b;">School Note</td><td style="padding:4px 0;">${escapeHtml(submittedProofNote)}</td></tr>` : ""}
+          </table>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(controlRoomUrl)}" style="display:inline-block;background:#0f172a;color:#F8C21A;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:13px;font-weight:800;">Inspect Receipt &amp; Approve Plan &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    })
+    .catch((err) => {
+      console.error("[Email] sendSaaSPaymentProofSubmittedEmail failed:", err);
+    });
+}
+
+export async function sendSaaSPaymentApprovedEmail({
+  recipients,
+  schoolName,
+  invoiceNumber,
+  planTier,
+  currency,
+  totalAmount,
+  periodEndIso,
+  billingUrl,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  schoolName: string;
+  invoiceNumber: string;
+  planTier: string;
+  currency: string;
+  totalAmount: string;
+  periodEndIso: string;
+  billingUrl: string;
+}) {
+  const resend = getResend();
+  if (!resend || recipients.length === 0) return;
+  const endStr = new Date(periodEndIso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `Payment Approved & Plan Active: ${invoiceNumber} — ${schoolName}`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Subscription Activated</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #bbf7d0;">
+        <tr><td style="background:linear-gradient(135deg,#059669,#10b981);padding:28px 36px;">
+          <p style="color:#d1fae5;margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Payment Verified · ${escapeHtml(invoiceNumber)}</p>
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">Subscription Plan Activated!</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 18px;">SuperAdmin has verified payment for invoice <strong>${escapeHtml(invoiceNumber)}</strong>. Your <strong>${escapeHtml(schoolName)}</strong> subscription is now active:</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:0 0 22px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;">Plan Tier</td><td style="padding:4px 0;font-weight:800;color:#059669;">${escapeHtml(planTier)} · ACTIVE</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Settled Amount</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(currency)} ${escapeHtml(totalAmount)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Valid Until</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(endStr)}</td></tr>
+          </table>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(billingUrl)}" style="display:inline-block;background:#092957;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:13px;font-weight:700;">View Subscription &amp; Receipt &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}
+
+export async function sendSaaSPaymentRejectedEmail({
+  recipients,
+  schoolName,
+  invoiceNumber,
+  reason,
+  billingUrl,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  schoolName: string;
+  invoiceNumber: string;
+  reason: string;
+  billingUrl: string;
+}) {
+  const resend = getResend();
+  if (!resend || recipients.length === 0) return;
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `Action Required: Re-upload Receipt for ${invoiceNumber} — ${schoolName}`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Receipt Re-upload Required</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fecdd3;">
+        <tr><td style="background:#9f1239;padding:28px 36px;">
+          <p style="color:#fecdd3;margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Verification Update · ${escapeHtml(invoiceNumber)}</p>
+          <h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:800;">Payment Receipt Declined</h1>
+        </td></tr>
+        <tr><td style="padding:32px 36px;color:#334155;font-size:14px;line-height:1.65;">
+          <p style="margin:0 0 14px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 16px;">Your submitted payment confirmation for <strong>${escapeHtml(schoolName)}</strong> (${escapeHtml(invoiceNumber)}) requires correction before your plan can be activated:</p>
+          <div style="background:#fff1f2;border-left:4px solid #e11d48;padding:12px 14px;border-radius:6px;margin:0 0 20px;font-size:13px;color:#881337;">
+            <strong>Reviewer Feedback:</strong><br/>${escapeHtml(reason)}
+          </div>
+          <div style="text-align:center;">
+            <a href="${escapeHtml(billingUrl)}" style="display:inline-block;background:#092957;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:13px;font-weight:700;">Re-upload Payment Receipt &rarr;</a>
+          </div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}
+
+export async function sendDirectorPersonnelAlertEmail({
+  recipients,
+  groupName,
+  campusName,
+  actorName,
+  targetName,
+  targetEmail,
+  actionLabel,
+  reason,
+}: {
+  recipients: Array<{ name: string; email: string }>;
+  groupName: string;
+  campusName: string;
+  actorName: string;
+  targetName: string;
+  targetEmail: string;
+  actionLabel: string;
+  reason?: string | null;
+}) {
+  const resend = getResend();
+  if (!resend || recipients.length === 0) return;
+
+  await Promise.allSettled(
+    recipients.map((r) =>
+      resend.emails.send({
+        from: FROM,
+        to: [r.email],
+        subject: `[Staff Governance] ${actionLabel}: ${targetName} (${campusName})`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Staff Access Governance Alert</title></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;">
+    <tr><td align="center">
+      <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;">
+        <tr><td style="background:#0f172a;padding:24px 32px;">
+          <p style="color:#facc15;margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">${escapeHtml(groupName)} · Staff Access Governance</p>
+          <h1 style="color:#ffffff;margin:0;font-size:18px;font-weight:800;">${escapeHtml(actionLabel)}</h1>
+        </td></tr>
+        <tr><td style="padding:28px 32px;color:#334155;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 12px;">Hello <strong>${escapeHtml(r.name)}</strong>,</p>
+          <p style="margin:0 0 16px;">A campus administrator performed a staff access lifecycle action:</p>
+          <table width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin:0 0 16px;font-size:13px;">
+            <tr><td style="padding:4px 0;color:#64748b;width:140px;">Campus</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(campusName)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Staff Member</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(targetName)} (${escapeHtml(targetEmail)})</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Action Taken</td><td style="padding:4px 0;font-weight:700;color:#be123c;">${escapeHtml(actionLabel)}</td></tr>
+            <tr><td style="padding:4px 0;color:#64748b;">Executed By</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(actorName)}</td></tr>
+          </table>
+          ${
+            reason
+              ? `<div style="background:#fff1f2;border-left:4px solid #e11d48;padding:12px 14px;border-radius:6px;margin:0 0 16px;font-size:13px;"><strong>Reason / Notes:</strong><br/>${escapeHtml(reason)}</div>`
+              : ""
+          }
+          <p style="margin:0;color:#64748b;font-size:12px;">All existing exams, lesson notes, E-Notes, and student score submissions authored by this account remain preserved cleanly.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+      })
+    )
+  );
+}

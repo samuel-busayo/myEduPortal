@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import {
     sendOnboardingApprovedEmail,
     sendSaaSInvoiceIssuedEmail,
+    sendSaaSPaymentApprovedEmail,
+    sendSaaSPaymentRejectedEmail,
     sendSchoolSuspensionEmail,
     sendTrialExpiryReminderEmail,
 } from "@/lib/email";
@@ -764,6 +766,7 @@ export async function markSaaSInvoicePaid(input: {
     if (!invoice) throw new Error("Invoice not found.");
 
     const now = new Date();
+    let effectivePeriodEnd = invoice.periodEnd;
     await prisma.$transaction(async (tx) => {
         await tx.saaSInvoice.update({
             where: { id: invoice.id },
@@ -772,10 +775,24 @@ export async function markSaaSInvoicePaid(input: {
                 paidAt: now,
                 markedPaidById: input.superAdmin.userId,
                 paymentReference: input.paymentReference?.trim() || invoice.paymentReference || "MANUAL_CONFIRMED",
+                paymentProofStatus: "APPROVED",
+                proofReviewedAt: now,
+                proofReviewedById: input.superAdmin.userId,
+                proofRejectionReason: null,
             },
         });
 
         if (invoice.groupId) {
+            const existingGroup = await tx.schoolGroup.findUnique({
+                where: { id: invoice.groupId },
+                select: { subscriptionEndsAt: true },
+            });
+            if (
+                existingGroup?.subscriptionEndsAt &&
+                existingGroup.subscriptionEndsAt.getTime() > effectivePeriodEnd.getTime()
+            ) {
+                effectivePeriodEnd = existingGroup.subscriptionEndsAt;
+            }
             await tx.schoolGroup.update({
                 where: { id: invoice.groupId },
                 data: {
@@ -783,9 +800,10 @@ export async function markSaaSInvoicePaid(input: {
                     approvedAt: now,
                     status: "ACTIVE",
                     suspensionReason: null,
+                    trialForfeited: false,
                     planTier: invoice.planTier,
                     subscriptionStatus: "ACTIVE",
-                    subscriptionEndsAt: invoice.periodEnd,
+                    subscriptionEndsAt: effectivePeriodEnd,
                 },
             });
             await tx.school.updateMany({
@@ -794,12 +812,23 @@ export async function markSaaSInvoicePaid(input: {
                     approvalStatus: "APPROVED",
                     status: "ACTIVE",
                     suspensionReason: null,
+                    trialForfeited: false,
                     planTier: invoice.planTier,
                     subscriptionStatus: "ACTIVE",
-                    subscriptionEndsAt: invoice.periodEnd,
+                    subscriptionEndsAt: effectivePeriodEnd,
                 },
             });
         } else if (invoice.schoolId) {
+            const existingSchool = await tx.school.findUnique({
+                where: { id: invoice.schoolId },
+                select: { subscriptionEndsAt: true },
+            });
+            if (
+                existingSchool?.subscriptionEndsAt &&
+                existingSchool.subscriptionEndsAt.getTime() > effectivePeriodEnd.getTime()
+            ) {
+                effectivePeriodEnd = existingSchool.subscriptionEndsAt;
+            }
             await tx.school.update({
                 where: { id: invoice.schoolId },
                 data: {
@@ -807,12 +836,26 @@ export async function markSaaSInvoicePaid(input: {
                     approvedAt: now,
                     status: "ACTIVE",
                     suspensionReason: null,
+                    trialForfeited: false,
                     planTier: invoice.planTier,
                     subscriptionStatus: "ACTIVE",
-                    subscriptionEndsAt: invoice.periodEnd,
+                    subscriptionEndsAt: effectivePeriodEnd,
                 },
             });
         }
+
+        await tx.systemAlert.updateMany({
+            where: {
+                category: "BILLING_PAYMENT_PROOF",
+                status: "OPEN",
+                title: { contains: invoice.invoiceNumber },
+            },
+            data: {
+                status: "RESOLVED",
+                resolvedAt: now,
+                resolvedBy: input.superAdmin.email || input.superAdmin.name,
+            },
+        });
     });
 
     updateTag("tenant-branding");
@@ -830,9 +873,154 @@ export async function markSaaSInvoicePaid(input: {
         metadata: {
             invoiceNumber: invoice.invoiceNumber,
             paymentReference: input.paymentReference?.trim() || invoice.paymentReference,
-            periodEnd: invoice.periodEnd.toISOString(),
+            periodEnd: effectivePeriodEnd.toISOString(),
         },
     });
+
+    if (invoice.groupId) {
+        const [group, recipients] = await Promise.all([
+            prisma.schoolGroup.findUnique({
+                where: { id: invoice.groupId },
+                select: { name: true, subdomain: true },
+            }),
+            collectGroupBillingRecipients(invoice.groupId),
+        ]);
+        if (group && recipients.length > 0) {
+            await sendSaaSPaymentApprovedEmail({
+                recipients,
+                schoolName: group.name,
+                invoiceNumber: invoice.invoiceNumber,
+                planTier: invoice.planTier,
+                currency: invoice.currency,
+                totalAmount: Number(invoice.totalAmount).toLocaleString("en-NG", {
+                    minimumFractionDigits: 2,
+                }),
+                periodEndIso: effectivePeriodEnd.toISOString(),
+                billingUrl: buildTenantPortalUrl(group.subdomain, "/director/subscription"),
+            }).catch(() => {});
+        }
+    } else if (invoice.schoolId) {
+        const [school, recipients] = await Promise.all([
+            prisma.school.findUnique({
+                where: { id: invoice.schoolId },
+                select: { name: true, subdomain: true },
+            }),
+            collectSchoolBillingRecipients(invoice.schoolId),
+        ]);
+        if (school && recipients.length > 0) {
+            await sendSaaSPaymentApprovedEmail({
+                recipients,
+                schoolName: school.name,
+                invoiceNumber: invoice.invoiceNumber,
+                planTier: invoice.planTier,
+                currency: invoice.currency,
+                totalAmount: Number(invoice.totalAmount).toLocaleString("en-NG", {
+                    minimumFractionDigits: 2,
+                }),
+                periodEndIso: effectivePeriodEnd.toISOString(),
+                billingUrl: buildTenantPortalUrl(school.subdomain, "/admin/subscription"),
+            }).catch(() => {});
+        }
+    }
+}
+
+export async function declineSaaSPaymentProof(input: {
+    invoiceId: string;
+    reason: string;
+    superAdmin: { userId: string; name: string; email: string | null };
+}) {
+    const cleanReason = String(input.reason || "").trim().slice(0, 500);
+    if (!cleanReason) {
+        throw new Error("Please specify why the payment receipt could not be approved.");
+    }
+
+    const invoice = await prisma.saaSInvoice.findUnique({
+        where: { id: input.invoiceId },
+    });
+    if (!invoice) throw new Error("Invoice not found.");
+    if (invoice.status === "PAID") {
+        throw new Error("Paid invoices cannot have their payment proof declined.");
+    }
+    if (invoice.status === "VOID") {
+        throw new Error("Voided invoices cannot be reviewed.");
+    }
+
+    const now = new Date();
+    await prisma.$transaction([
+        prisma.saaSInvoice.update({
+            where: { id: invoice.id },
+            data: {
+                paymentProofStatus: "REJECTED",
+                proofReviewedAt: now,
+                proofReviewedById: input.superAdmin.userId,
+                proofRejectionReason: cleanReason,
+            },
+        }),
+        prisma.systemAlert.updateMany({
+            where: {
+                category: "BILLING_PAYMENT_PROOF",
+                status: "OPEN",
+                title: { contains: invoice.invoiceNumber },
+            },
+            data: {
+                status: "RESOLVED",
+                resolvedAt: now,
+                resolvedBy: input.superAdmin.email || input.superAdmin.name,
+            },
+        }),
+    ]);
+
+    await recordAuditLog({
+        schoolId: invoice.schoolId,
+        groupId: invoice.groupId,
+        actorUserId: input.superAdmin.userId,
+        actorName: input.superAdmin.name,
+        actorEmail: input.superAdmin.email,
+        actorRole: "SUPERADMIN",
+        action: "SAAS_PAYMENT_PROOF_REJECTED",
+        resourceType: "SAAS_INVOICE",
+        resourceId: invoice.id,
+        metadata: {
+            invoiceNumber: invoice.invoiceNumber,
+            reason: cleanReason,
+        },
+    });
+
+    if (invoice.groupId) {
+        const [group, recipients] = await Promise.all([
+            prisma.schoolGroup.findUnique({
+                where: { id: invoice.groupId },
+                select: { name: true, subdomain: true },
+            }),
+            collectGroupBillingRecipients(invoice.groupId),
+        ]);
+        if (group && recipients.length > 0) {
+            await sendSaaSPaymentRejectedEmail({
+                recipients,
+                schoolName: group.name,
+                invoiceNumber: invoice.invoiceNumber,
+                reason: cleanReason,
+                billingUrl: buildTenantPortalUrl(group.subdomain, "/director/subscription"),
+            }).catch(() => {});
+        }
+    } else if (invoice.schoolId) {
+        const [school, recipients] = await Promise.all([
+            prisma.school.findUnique({
+                where: { id: invoice.schoolId },
+                select: { name: true, subdomain: true },
+            }),
+            collectSchoolBillingRecipients(invoice.schoolId),
+        ]);
+        if (school && recipients.length > 0) {
+            await sendSaaSPaymentRejectedEmail({
+                recipients,
+                schoolName: school.name,
+                invoiceNumber: invoice.invoiceNumber,
+                reason: cleanReason,
+                billingUrl: buildTenantPortalUrl(school.subdomain, "/admin/subscription"),
+            }).catch(() => {});
+        }
+    }
 }
 
 export async function getTenantBillingOverviewForUser(input: {
@@ -917,9 +1105,16 @@ export async function getTenantBillingOverviewForUser(input: {
             periodEnd: inv.periodEnd.toISOString(),
             dueDate: inv.dueDate.toISOString(),
             status: inv.status,
+            paymentProofStatus: inv.paymentProofStatus,
             paymentReference: inv.paymentReference,
             submittedProofNote: inv.submittedProofNote,
             submittedAt: inv.submittedAt?.toISOString() ?? null,
+            hasReceipt: Boolean(inv.receiptStoragePath),
+            receiptFileName: inv.receiptFileName,
+            receiptMimeType: inv.receiptMimeType,
+            receiptFileSize: inv.receiptFileSize,
+            proofReviewedAt: inv.proofReviewedAt?.toISOString() ?? null,
+            proofRejectionReason: inv.proofRejectionReason,
             paidAt: inv.paidAt?.toISOString() ?? null,
             bankDetails: inv.bankDetailsSnapshotJson as any,
             notes: inv.notes,
@@ -1022,9 +1217,16 @@ export async function getTenantBillingOverviewForUser(input: {
         periodEnd: inv.periodEnd.toISOString(),
         dueDate: inv.dueDate.toISOString(),
         status: inv.status,
+        paymentProofStatus: inv.paymentProofStatus,
         paymentReference: inv.paymentReference,
         submittedProofNote: inv.submittedProofNote,
         submittedAt: inv.submittedAt?.toISOString() ?? null,
+        hasReceipt: Boolean(inv.receiptStoragePath),
+        receiptFileName: inv.receiptFileName,
+        receiptMimeType: inv.receiptMimeType,
+        receiptFileSize: inv.receiptFileSize,
+        proofReviewedAt: inv.proofReviewedAt?.toISOString() ?? null,
+        proofRejectionReason: inv.proofRejectionReason,
         paidAt: inv.paidAt?.toISOString() ?? null,
         bankDetails: inv.bankDetailsSnapshotJson as any,
         notes: inv.notes,

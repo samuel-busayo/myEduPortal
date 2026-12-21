@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { parseAnnouncementContent } from "@/lib/announcements";
 import { resolveParentScope } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 
 export interface PortalNotificationEntry {
     id: string;
@@ -81,7 +81,7 @@ export async function GET(req: Request) {
             searchParams.get("campusId") || undefined
         );
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const user = auth.context.user;
@@ -90,13 +90,44 @@ export async function GET(req: Request) {
         const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
         const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
+        const loadCurriculumDispatches = async (): Promise<PortalNotificationEntry[]> => {
+            const rows = await prisma.academicNotificationDispatch.findMany({
+                where: {
+                    recipientUserId: user.id,
+                    dispatchedAt: { gte: fourteenDaysAgo },
+                },
+                orderBy: { dispatchedAt: "desc" },
+                take: 25,
+            });
+            return rows.map((row) => {
+                const p = (row.payloadJson || {}) as Record<string, any>;
+                return {
+                    id: `acad_disp_${row.id}`,
+                    source: "ACADEMIC_EVENT" as const,
+                    category: "Curriculum & Scheme Hub",
+                    priority:
+                        row.eventType === "SCHEME_RETURNED" || row.eventType === "DEVIATION_REQUESTED"
+                            ? ("urgent" as const)
+                            : ("attention" as const),
+                    title: String(p.title || "Curriculum Update"),
+                    body: String(p.body || ""),
+                    senderName: "Academic Planning",
+                    routeTab: String(p.routeTab || "curriculum"),
+                    attachment: null,
+                    downloadUrl: null,
+                    isRead: false,
+                    createdAt: row.dispatchedAt,
+                };
+            });
+        };
+
         // ── 1. DIRECTOR ──────────────────────────────────────────────────────
         if (user.role === "DIRECTOR") {
             if (!user.groupId) {
                 return portalJson({ notifications: [], unreadCount: 0, serverTime: now.toISOString() });
             }
 
-            const [pendingAdmins, circulars, submittedReports] = await Promise.all([
+            const [pendingAdmins, circulars, submittedReports, acadDispatches] = await Promise.all([
                 prisma.adminProfile.findMany({
                     where: {
                         isApproved: false,
@@ -130,6 +161,7 @@ export async function GET(req: Request) {
                     orderBy: { updatedAt: "desc" },
                     take: 20,
                 }),
+                loadCurriculumDispatches(),
             ]);
 
             const approvalItems: PortalNotificationEntry[] = pendingAdmins.map((adm) => ({
@@ -190,7 +222,7 @@ export async function GET(req: Request) {
                 createdAt: c.createdAt,
             }));
 
-            const combined = [...approvalItems, ...reportBatchItems, ...circularItems].sort(
+            const combined = [...approvalItems, ...reportBatchItems, ...acadDispatches, ...circularItems].sort(
                 (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
 
@@ -364,6 +396,7 @@ export async function GET(req: Request) {
                 ungradedPracticalExams,
                 unlinkedParents,
                 pendingAdminLessonNotes,
+                acadDispatches,
             ] = await Promise.all([
                 prisma.parentMessage.findMany({
                     where: { schoolId },
@@ -447,6 +480,7 @@ export async function GET(req: Request) {
                     orderBy: { submittedAt: "desc" },
                     take: 20,
                 }),
+                loadCurriculumDispatches(),
             ]);
 
             const circularItems: PortalNotificationEntry[] = directorCircularsRaw.map((c) => ({
@@ -584,6 +618,7 @@ export async function GET(req: Request) {
                 ...mockSubItems,
                 ...reportBatchItems,
                 ...lessonNoteItems,
+                ...acadDispatches,
                 ...gradingItems,
                 ...unlinkedItems,
                 ...schoolNotices,
@@ -602,7 +637,7 @@ export async function GET(req: Request) {
                 ? ["TEACHERS", "CLASS_TEACHERS"]
                 : ["TEACHERS"];
 
-            const [rawMessages, scoreUpdates, mockUpdates, teacherExams, teacherLessonNotes, hodQueueNotes] = await Promise.all([
+            const [rawMessages, scoreUpdates, mockUpdates, teacherExams, teacherLessonNotes, hodQueueNotes, acadDispatches] = await Promise.all([
                 prisma.parentMessage.findMany({
                     where: { schoolId },
                     orderBy: { createdAt: "desc" },
@@ -691,6 +726,7 @@ export async function GET(req: Request) {
                           take: 15,
                       })
                     : Promise.resolve([]),
+                loadCurriculumDispatches(),
             ]);
 
             const schoolNotices = buildSchoolNotices(
@@ -793,6 +829,7 @@ export async function GET(req: Request) {
                 ...mockAlerts,
                 ...lessonNoteAuthorAlerts,
                 ...hodReviewAlerts,
+                ...acadDispatches,
                 ...gradingAlerts,
             ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
@@ -982,7 +1019,7 @@ export async function POST(req: Request) {
             "SUPERADMIN",
         ]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const body = await req.json();

@@ -5,7 +5,7 @@ import {
     RotateCcw,
     Search,
     Settings2,
-    Trash2,
+    ShieldAlert,
     Upload,
     UserPlus,
     X,
@@ -20,10 +20,16 @@ import { PortalHeroHeader } from "../../shared/PortalHeroHeader";
 import type { DocumentViewerItem } from "../../InAppDocumentViewer";
 import { armNextPreviewAutoSave } from "../../RichFilePreviewCanvas";
 import { AdminTeacherAssignmentsView } from "./AdminTeacherAssignmentsView";
-import { AdminConfirmRemoveModal, AdminTeacherBulkModal } from "./AdminTeacherBulkModal";
+import { AdminTeacherBulkModal } from "./AdminTeacherBulkModal";
 import { AdminTeacherCreateView } from "./AdminTeacherCreateView";
+import {
+    InAppPersonnelAccessModal,
+    UniPortPersonnelAccessBadge,
+    type UniPortPersonnelAccessTarget,
+} from "../../shared/InAppPersonnelAccessModal";
 
 type TeacherRoleFilter = "ALL" | "CLASS" | "SUBJECT" | "UNASSIGNED";
+type PersonnelAccessFilter = "ACTIVE" | "SUSPENDED" | "TERMINATED" | "ALL";
 
 interface AdminTeachersSectionProps {
     session: PortalSessionState;
@@ -52,12 +58,12 @@ export function AdminTeachersSection({
 
     const [searchQuery, setSearchQuery] = useState("");
     const [filterRole, setFilterRole] = useState<TeacherRoleFilter>("ALL");
+    const [filterAccess, setFilterAccess] = useState<PersonnelAccessFilter>("ACTIVE");
     const [filterClassId, setFilterClassId] = useState("ALL");
     const [filterSubject, setFilterSubject] = useState("ALL");
 
     const [showBulkModal, setShowBulkModal] = useState(false);
-    const [removeTarget, setRemoveTarget] = useState<any | null>(null);
-    const [removingTeacher, setRemovingTeacher] = useState(false);
+    const [accessTarget, setAccessTarget] = useState<UniPortPersonnelAccessTarget | null>(null);
     const [exportingPdf, setExportingPdf] = useState(false);
 
     useEffect(() => {
@@ -85,11 +91,28 @@ export function AdminTeachersSection({
     }, [teachers]);
 
     // 4 Overview KPI stats matching Web `/admin/teachers/page.tsx`
+    const accessCounts = useMemo(() => {
+        let active = 0;
+        let suspended = 0;
+        let terminated = 0;
+        for (const t of teachers) {
+            const st = String(t.user?.accessStatus || t.accessStatus || "ACTIVE").toUpperCase();
+            if (st === "TERMINATED") terminated += 1;
+            else if (st === "SUSPENDED") suspended += 1;
+            else active += 1;
+        }
+        return { active, suspended, terminated, all: teachers.length };
+    }, [teachers]);
+
     const stats = useMemo(() => {
+        let activeTotal = 0;
         let classTeachers = 0;
         let subjectTeachers = 0;
         let unassigned = 0;
         for (const t of teachers) {
+            const st = String(t.user?.accessStatus || t.accessStatus || "ACTIVE").toUpperCase();
+            if (st === "TERMINATED") continue;
+            activeTotal += 1;
             const hasClassRole = (t.classTeacherRoles || []).length > 0;
             const hasSubjects = (t.subjectAssignments || []).length > 0;
             if (hasClassRole) classTeachers += 1;
@@ -97,7 +120,7 @@ export function AdminTeachersSection({
             if (!hasClassRole && !hasSubjects) unassigned += 1;
         }
         return {
-            total: teachers.length,
+            total: activeTotal,
             classTeachers,
             subjectTeachers,
             unassigned,
@@ -107,6 +130,9 @@ export function AdminTeachersSection({
     const filteredTeachers = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return teachers.filter((t) => {
+            const st = String(t.user?.accessStatus || t.accessStatus || "ACTIVE").toUpperCase();
+            if (filterAccess !== "ALL" && st !== filterAccess) return false;
+
             const classRoles: any[] = t.classTeacherRoles || [];
             const subjects: any[] = t.subjectAssignments || [];
 
@@ -144,12 +170,14 @@ export function AdminTeachersSection({
 
     const hasActiveFilters =
         Boolean(searchQuery.trim()) ||
+        filterAccess !== "ACTIVE" ||
         filterRole !== "ALL" ||
         filterClassId !== "ALL" ||
         filterSubject !== "ALL";
 
     const resetFilters = () => {
         setSearchQuery("");
+        setFilterAccess("ACTIVE");
         setFilterRole("ALL");
         setFilterClassId("ALL");
         setFilterSubject("ALL");
@@ -220,24 +248,6 @@ export function AdminTeachersSection({
             }
         );
         setTimeout(() => setExportingPdf(false), 1200);
-    };
-
-    const handleConfirmRemoveTeacher = async () => {
-        if (!removeTarget) return;
-        setRemovingTeacher(true);
-        try {
-            await postAdmin({
-                action: "DELETE_TEACHER",
-                teacherProfileId: removeTarget.id,
-            });
-            onToast(`${removeTarget.user?.name || "Teacher"} removed from school.`);
-            setRemoveTarget(null);
-            onReloadBootstrap();
-        } catch (err: any) {
-            onToast(err?.message || "Failed to remove teacher account.");
-        } finally {
-            setRemovingTeacher(false);
-        }
     };
 
     if (subView.mode === "new") {
@@ -400,6 +410,31 @@ export function AdminTeachersSection({
 
             {/* Filters Card + Role Segmented Tabs */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 shadow-sm text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                        {(
+                            [
+                                { key: "ACTIVE", label: "Active Staff", count: accessCounts.active },
+                                { key: "SUSPENDED", label: "Suspended", count: accessCounts.suspended },
+                                { key: "TERMINATED", label: "Terminated", count: accessCounts.terminated },
+                                { key: "ALL", label: "All Records", count: accessCounts.all },
+                            ] as const
+                        ).map((pill) => (
+                            <button
+                                key={pill.key}
+                                type="button"
+                                onClick={() => setFilterAccess(pill.key)}
+                                className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                                    filterAccess === pill.key
+                                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm"
+                                        : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800"
+                                }`}
+                            >
+                                {pill.label} ({pill.count})
+                            </button>
+                        ))}
+                    </div>
+                </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                         {roleTabs.map((tab) => {
@@ -549,19 +584,25 @@ export function AdminTeachersSection({
                                                         {getInitials(fullName, "ST")}
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setSubView({
-                                                                    mode: "assignments",
-                                                                    teacherId: t.id,
-                                                                    fallback: t,
-                                                                })
-                                                            }
-                                                            className="font-bold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary-accent hover:underline text-left block truncate"
-                                                        >
-                                                            {fullName}
-                                                        </button>
+                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setSubView({
+                                                                        mode: "assignments",
+                                                                        teacherId: t.id,
+                                                                        fallback: t,
+                                                                    })
+                                                                }
+                                                                className="font-bold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary-accent hover:underline text-left block truncate"
+                                                            >
+                                                                {fullName}
+                                                            </button>
+                                                            <UniPortPersonnelAccessBadge
+                                                                accessStatus={t.user?.accessStatus || t.accessStatus}
+                                                                suspendedUntil={t.user?.suspendedUntil || t.suspendedUntil}
+                                                            />
+                                                        </div>
                                                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                                             {t.user?.email || "—"}
                                                         </p>
@@ -628,11 +669,24 @@ export function AdminTeachersSection({
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        onClick={() => setRemoveTarget(t)}
+                                                        onClick={() =>
+                                                            setAccessTarget({
+                                                                userId: t.userId || t.user?.id || "",
+                                                                name: fullName,
+                                                                email: t.user?.email || "",
+                                                                role: "TEACHER",
+                                                                accessStatus:
+                                                                    t.user?.accessStatus || t.accessStatus || "ACTIVE",
+                                                                revokedReason:
+                                                                    t.user?.revokedReason || t.revokedReason || null,
+                                                                suspendedUntil:
+                                                                    t.user?.suspendedUntil || t.suspendedUntil || null,
+                                                            })
+                                                        }
                                                         className="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold inline-flex items-center gap-1"
                                                     >
-                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                        Remove
+                                                        <ShieldAlert className="w-3.5 h-3.5" />
+                                                        Manage Access
                                                     </button>
                                                 </div>
                                             </td>
@@ -656,19 +710,14 @@ export function AdminTeachersSection({
                 onToast={onToast}
             />
 
-            <AdminConfirmRemoveModal
-                open={Boolean(removeTarget)}
-                title="Remove Teacher Account"
-                description={
-                    removeTarget
-                        ? `Are you sure you want to remove ${removeTarget.user?.name || "this teacher"
-                        }? Their login credentials, class teacher roles, and subject allocations will be permanently removed.`
-                        : ""
-                }
-                confirmLabel="Remove Teacher"
-                loading={removingTeacher}
-                onCancel={() => setRemoveTarget(null)}
-                onConfirm={() => void handleConfirmRemoveTeacher()}
+            <InAppPersonnelAccessModal
+                target={accessTarget}
+                portalMode="ADMIN"
+                token={session.token}
+                campusId={campusId}
+                onClose={() => setAccessTarget(null)}
+                onCompleted={() => onReloadBootstrap()}
+                onToast={onToast}
             />
         </div>
     );

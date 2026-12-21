@@ -197,8 +197,33 @@ export function FeatureAwarenessModal({
     const sessionKey = `schmgt_awareness_skip_${RELEASE_KEY}_${userId}_${normalizedRole}`;
 
     const [open, setOpen] = useState(false);
+    const [expiryActive, setExpiryActive] = useState(false);
     const [slideIdx, setSlideIdx] = useState(0);
     const [dontShowAgain, setDontShowAgain] = useState(false);
+
+    useEffect(() => {
+        if (!isTargetRole || !userId || typeof window === "undefined") return;
+        const syncExpiryFlag = () => {
+            const active =
+                document.body.dataset.expiryAlertActive === "true" ||
+                Boolean(document.querySelector('[data-expiry-modal="true"]'));
+            setExpiryActive(active);
+        };
+        syncExpiryFlag();
+
+        const onExpiryChange = (ev: Event) => {
+            const custom = ev as CustomEvent<{ active?: boolean }>;
+            if (typeof custom?.detail?.active === "boolean") {
+                setExpiryActive(custom.detail.active);
+            } else {
+                syncExpiryFlag();
+            }
+        };
+        window.addEventListener("schmgt-expiry-alert-change", onExpiryChange);
+        return () => {
+            window.removeEventListener("schmgt-expiry-alert-change", onExpiryChange);
+        };
+    }, [isTargetRole, userId]);
 
     useEffect(() => {
         if (!isTargetRole || !userId || typeof window === "undefined") return;
@@ -215,7 +240,7 @@ export function FeatureAwarenessModal({
 
     const slides = useMemo(() => getSlidesForWebRole(normalizedRole), [normalizedRole]);
 
-    if (!open || !isTargetRole) return null;
+    if (!open || expiryActive || !isTargetRole) return null;
 
     const current = slides[slideIdx] || slides[0]!;
     const Icon = current.icon;
@@ -264,7 +289,7 @@ export function FeatureAwarenessModal({
             role="dialog"
             aria-modal="true"
             aria-label="Lesson Note Feature Awareness"
-            className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-3 sm:p-5"
+            className="fixed inset-0 z-[45] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-3 sm:p-5"
         >
             <div className="w-full max-w-2xl max-h-[80dvh] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 {/* Compact Header */}
@@ -342,24 +367,15 @@ export function FeatureAwarenessModal({
 
                 {/* Pinned Footer with Don't Show Again + Skip + Previous + Next */}
                 <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer select-none">
-                            <input
-                                type="checkbox"
-                                checked={dontShowAgain}
-                                onChange={(e) => setDontShowAgain(e.target.checked)}
-                                className="rounded border-slate-300"
-                            />
-                            Don&apos;t show again
-                        </label>
-                        <button
-                            type="button"
-                            onClick={() => handleDismiss(true)}
-                            className="font-bold text-slate-500 hover:text-slate-800 underline underline-offset-2"
-                        >
-                            Don&apos;t show again
-                        </button>
-                    </div>
+                    <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={dontShowAgain}
+                            onChange={(e) => setDontShowAgain(e.target.checked)}
+                            className="rounded border-slate-300"
+                        />
+                        Don&apos;t show again
+                    </label>
 
                     <div className="flex flex-wrap items-center gap-2 ml-auto">
                         <button

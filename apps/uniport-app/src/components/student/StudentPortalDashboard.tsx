@@ -32,6 +32,7 @@ import {
     resolveDefaultAcademicWindow,
 } from "../../lib/cbtUtils";
 import { ENDPOINTS, resolvePortalAssetUrl } from "../../lib/config";
+import { withForegroundLoad } from "../../lib/loadingTracker";
 import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { subscribeVaultKey } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
@@ -39,6 +40,7 @@ import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentVi
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
+import { InAppStakeholderCurriculumView } from "../shared/InAppStakeholderCurriculumView";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
 import { PortalHeroHeader } from "../shared/PortalHeroHeader";
 import { SectionSkeleton } from "../shared/SectionSkeleton";
@@ -227,13 +229,15 @@ export function StudentPortalDashboard({
     const handleInspectScript = async (submissionId: string) => {
         setLoadingScript(true);
         try {
-            const res = await portalFetchWithVault<any>(
-                scope,
-                `script:${submissionId}`,
-                PORTAL_ENDPOINTS.STUDENT_ASSESSMENTS(submissionId),
-                { token: session.token }
-            );
-            setScriptModal(res?.data?.submission || null);
+            await withForegroundLoad("Loading script...", async () => {
+                const res = await portalFetchWithVault<any>(
+                    scope,
+                    `script:${submissionId}`,
+                    PORTAL_ENDPOINTS.STUDENT_ASSESSMENTS(submissionId),
+                    { token: session.token }
+                );
+                setScriptModal(res?.data?.submission || null);
+            });
         } catch (err: any) {
             showToast(err?.message || "Unable to load script details right now.");
         } finally {
@@ -251,17 +255,19 @@ export function StudentPortalDashboard({
         }
         setLoadingPreviewId(rep.id || `${rep.sessionId}:${rep.termId}`);
         try {
-            const compiled = await portalFetchWithVault<any>(
-                scope,
-                `report:${rep.sessionId}:${rep.termId}`,
-                ENDPOINTS.STUDENT_REPORT_DETAILS(student.id, rep.termId, rep.sessionId, student.schoolId),
-                { token: session.token, campusId: student.schoolId },
-                (fresh) => {
-                    reportPreviewCacheRef.current.set(cacheKey, fresh);
-                }
-            );
-            reportPreviewCacheRef.current.set(cacheKey, compiled.data);
-            setPreviewReport(compiled.data);
+            await withForegroundLoad("Loading report card...", async () => {
+                const compiled = await portalFetchWithVault<any>(
+                    scope,
+                    `report:${rep.sessionId}:${rep.termId}`,
+                    ENDPOINTS.STUDENT_REPORT_DETAILS(student.id, rep.termId, rep.sessionId, student.schoolId),
+                    { token: session.token, campusId: student.schoolId },
+                    (fresh) => {
+                        reportPreviewCacheRef.current.set(cacheKey, fresh);
+                    }
+                );
+                reportPreviewCacheRef.current.set(cacheKey, compiled.data);
+                setPreviewReport(compiled.data);
+            });
         } catch (err: any) {
             showToast(err?.message || "Failed to load report card details.");
         } finally {
@@ -280,6 +286,10 @@ export function StudentPortalDashboard({
                 {
                     id: "cbt",
                     label: "Assessment / CBT",
+                },
+                {
+                    id: "curriculum",
+                    label: "Curriculum & Syllabus",
                 },
                 {
                     id: "enotes",
@@ -1047,6 +1057,14 @@ export function StudentPortalDashboard({
                                 </div>
                             )}
                         </div>
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="curriculum" activeTab={activeTab} visitedIds={visitedIds}>
+                        <InAppStakeholderCurriculumView
+                            session={session}
+                            audience="STUDENT"
+                            isOnline={isOnline}
+                        />
                     </KeepAlivePanel>
 
                     <KeepAlivePanel id="enotes" activeTab={activeTab} visitedIds={visitedIds}>

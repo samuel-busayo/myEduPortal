@@ -331,10 +331,14 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Your administrator account is pending approval by the School Director.");
         }
 
-        // Verify tenant deletion state & RFC 6238 TOTP 2FA consistently across all login paths
+        // Verify tenant deletion state, account termination/suspension & RFC 6238 TOTP 2FA consistently across all login paths
         const secState = await prisma.user.findUnique({
           where: { id: user.id },
           select: {
+            accessStatus: true,
+            tokenVersion: true,
+            revokedReason: true,
+            suspendedUntil: true,
             totpEnabled: true,
             totpSecretEncrypted: true,
             totpBackupCodesHash: true,
@@ -357,6 +361,59 @@ export const authOptions: NextAuthOptions = {
           secState?.directorProfile?.group?.deletedAt
         ) {
           throw new Error("This school portal is no longer active.");
+        }
+
+        const authNow = new Date();
+        if (secState?.accessStatus === "TERMINATED") {
+          await recordAuditLog({
+            schoolId: user.schoolId ?? null,
+            groupId: user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+            actorUserId: user.id,
+            actorName: user.name,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: "AUTH_LOGIN_FAILED",
+            resourceType: "AUTH_SESSION",
+            resourceId: user.id,
+            ...reqMeta,
+            metadata: { subdomain, reason: "ACCOUNT_TERMINATED" },
+          });
+          throw new Error(
+            secState.revokedReason
+              ? `Your portal access has been revoked: ${secState.revokedReason}`
+              : "Your portal access has been terminated by your school administrator."
+          );
+        }
+
+        if (secState?.accessStatus === "SUSPENDED") {
+          if (secState.suspendedUntil && secState.suspendedUntil <= authNow) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { accessStatus: "ACTIVE", suspendedUntil: null },
+            });
+          } else {
+            await recordAuditLog({
+              schoolId: user.schoolId ?? null,
+              groupId: user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+              actorUserId: user.id,
+              actorName: user.name,
+              actorEmail: user.email,
+              actorRole: user.role,
+              action: "AUTH_LOGIN_FAILED",
+              resourceType: "AUTH_SESSION",
+              resourceId: user.id,
+              ...reqMeta,
+              metadata: { subdomain, reason: "ACCOUNT_SUSPENDED" },
+            });
+            const untilTxt = secState.suspendedUntil
+              ? ` until ${secState.suspendedUntil.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+              : "";
+            throw new Error(
+              secState.revokedReason
+                ? `Your account is suspended${untilTxt}: ${secState.revokedReason}`
+                : `Your account is suspended${untilTxt}. Please contact your school administrator.`
+            );
+          }
         }
 
         if (secState?.totpEnabled && secState.totpSecretEncrypted) {
@@ -473,6 +530,7 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           schoolId: user.schoolId ?? null,
           groupId: userGroupId,
+          tv: secState?.tokenVersion ?? 1,
           adminPermissionScope,
           adminPermissions,
           mustSetup2FA,
@@ -487,6 +545,7 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role as string;
         token.schoolId = (user as any).schoolId ?? null;
         token.groupId = (user as any).groupId ?? null;
+        token.tv = typeof (user as any).tv === "number" ? (user as any).tv : 1;
         token.adminPermissionScope = (user as any).adminPermissionScope ?? null;
         token.adminPermissions = (user as any).adminPermissions ?? [];
         token.mustSetup2FA = Boolean((user as any).mustSetup2FA);
@@ -499,6 +558,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
         (session.user as any).schoolId = token.schoolId ?? null;
         (session.user as any).groupId = token.groupId ?? null;
+        (session.user as any).tv = typeof (token as any).tv === "number" ? (token as any).tv : 1;
         (session.user as any).adminPermissionScope = token.adminPermissionScope ?? null;
         (session.user as any).adminPermissions = token.adminPermissions ?? [];
         (session.user as any).mustSetup2FA = Boolean(token.mustSetup2FA);

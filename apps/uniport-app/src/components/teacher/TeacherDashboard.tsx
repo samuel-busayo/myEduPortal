@@ -23,6 +23,7 @@ import { InAppDocumentViewer, type DocumentViewerItem } from "../InAppDocumentVi
 import { UnifiedShellLayout, type ShellNavItem } from "../UnifiedShellLayout";
 import { WorkspaceErrorState } from "../WorkspaceErrorState";
 import { InAppAssessmentHub } from "../shared/InAppAssessmentHub";
+import { InAppCurriculumHub } from "../shared/InAppCurriculumHub";
 import { InAppENotesManager } from "../shared/InAppENotesManager";
 import { InAppLessonNoteStudio } from "../shared/InAppLessonNoteStudio";
 import { InAppNotificationCenter } from "../shared/InAppNotificationCenter";
@@ -753,6 +754,7 @@ export function TeacherDashboard({
                     },
                     { id: "scores", label: "Upload Scores" },
                     { id: "cbt", label: "Assessment Hub" },
+                    { id: "curriculum", label: "Curriculum & Schemes" },
                     { id: "lesson_notes", label: "Lesson Note Studio" },
                     { id: "enotes", label: "E-Notes" },
                 ],
@@ -778,6 +780,7 @@ export function TeacherDashboard({
                     },
                     { id: "scores", label: "Upload Scores" },
                     { id: "cbt", label: "Assessment Hub" },
+                    { id: "curriculum", label: "Curriculum & Schemes" },
                     { id: "lesson_notes", label: "Lesson Note Studio" },
                     { id: "enotes", label: "E-Notes" },
                 ],
@@ -1396,6 +1399,20 @@ export function TeacherDashboard({
                         <InAppAssessmentHub
                             session={session}
                             campusId={session.activeCampusId || undefined}
+                            onOpenDocument={(doc, fn) => {
+                                setViewerFetchFn(() => fn);
+                                setViewerDoc(doc);
+                            }}
+                            onToast={showToast}
+                        />
+                    </KeepAlivePanel>
+
+                    <KeepAlivePanel id="curriculum" activeTab={keepAliveKey} visitedIds={visitedIds}>
+                        <InAppCurriculumHub
+                            session={session}
+                            roleLabel="Teacher / HOD"
+                            campusId={session.activeCampusId || undefined}
+                            isOnline={isOnline}
                             onOpenDocument={(doc, fn) => {
                                 setViewerFetchFn(() => fn);
                                 setViewerDoc(doc);

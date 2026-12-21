@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getPortalRole } from "@/app/actions/user-role";
+import { evaluateUserAccessState } from "@/lib/portal-token";
 
 /**
  * Request-deduplicated NextAuth session reader for Server Components & Layouts.
@@ -141,5 +142,43 @@ export async function getPortalBranding(
     }
 
     return DEFAULT_BRANDING;
+}
+
+/**
+ * Verifies live `accessStatus` and `tokenVersion` inside Server Actions so revoked or
+ * terminated users cannot execute any mutation even with a cached NextAuth cookie.
+ */
+export async function assertActiveServerUserSession(userId: string, claimTokenVersion?: unknown) {
+    const dbUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+            accessStatus: true,
+            tokenVersion: true,
+            revokedReason: true,
+            suspendedUntil: true,
+        },
+    });
+    if (!dbUser) {
+        throw new Error("Unauthorized");
+    }
+    const check = evaluateUserAccessState({
+        accessStatus: dbUser.accessStatus,
+        revokedReason: dbUser.revokedReason,
+        suspendedUntil: dbUser.suspendedUntil,
+        claimTokenVersion: typeof claimTokenVersion === "number" ? claimTokenVersion : 1,
+        dbTokenVersion: dbUser.tokenVersion,
+        enforceTokenVersion: true,
+    });
+    if (!check.ok) {
+        throw new Error(check.error);
+    }
+    if (check.autoLiftSuspension) {
+        await prisma.user
+            .update({
+                where: { id: userId },
+                data: { accessStatus: "ACTIVE", suspendedUntil: null },
+            })
+            .catch(() => {});
+    }
 }
 

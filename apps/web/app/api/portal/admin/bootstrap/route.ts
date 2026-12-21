@@ -47,6 +47,7 @@ export async function GET(req: Request) {
                     themePrimary: true,
                     themeSecondary: true,
                     status: true,
+                    offlineAuthMaxDays: true,
                     group: {
                         select: {
                             name: true,
@@ -54,6 +55,7 @@ export async function GET(req: Request) {
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
+                            offlineAuthMaxDays: true,
                         },
                     },
                 },
@@ -108,6 +110,10 @@ export async function GET(req: Request) {
                             id: true,
                             name: true,
                             email: true,
+                            accessStatus: true,
+                            accessRevokedAt: true,
+                            revokedReason: true,
+                            suspendedUntil: true,
                             createdAt: true,
                             mustChangePassword: true,
                         },
@@ -367,6 +373,9 @@ export async function GET(req: Request) {
                 themeSecondary:
                     rawSchool.themeSecondary || rawSchool.group?.themeSecondary || null,
                 status: rawSchool.status,
+                offlineAuthMaxDays: Number(
+                    rawSchool.offlineAuthMaxDays || rawSchool.group?.offlineAuthMaxDays || 0
+                ),
             }
             : null;
 
@@ -448,7 +457,7 @@ export async function GET(req: Request) {
                 activeStudentsCount: students.filter((s) => s.status === "ACTIVE")
                     .length,
                 totalStudentsCount: students.length,
-                teachersCount: teachers.length,
+                teachersCount: teachers.filter((t) => t.user?.accessStatus === "ACTIVE").length,
                 classesCount: classes.length,
                 parentsCount,
                 examsCount,

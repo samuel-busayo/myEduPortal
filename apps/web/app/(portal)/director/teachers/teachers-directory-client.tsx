@@ -29,6 +29,11 @@ import {
 import { StaffCredentialControls } from "@/components/director/credential-cell";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
 import {
+    PersonnelAccessBadge,
+    PersonnelAccessModal,
+    type PersonnelAccessTarget,
+} from "@/components/personnel/PersonnelAccessModal";
+import {
     buildStructuredSubjectAllocations,
     SubjectAllocationsCell,
     SubjectAllocationsMatrix,
@@ -53,6 +58,9 @@ interface TeacherRecord {
     phone: string;
     gender: string | null;
     address: string | null;
+    accessStatus?: string | null;
+    revokedReason?: string | null;
+    suspendedUntil?: string | null;
     campusId: string;
     campusName: string;
     campusStatus: string;
@@ -104,8 +112,10 @@ export function TeachersDirectoryClient({
     const [roleFilter, setRoleFilter] = useState<
         "ALL" | "CLASS_TEACHER" | "SUBJECT_TEACHER" | "BOTH" | "UNASSIGNED"
     >("ALL");
+    const [accessTab, setAccessTab] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED">("ACTIVE");
     const [search, setSearch] = useState("");
     const [selectedTeacher, setSelectedTeacher] = useState<TeacherRecord | null>(null);
+    const [accessTarget, setAccessTarget] = useState<PersonnelAccessTarget | null>(null);
 
     const handlePasswordUpdated = (userId: string, newPassword: string) => {
         setTeachers((prev) =>
@@ -124,6 +134,8 @@ export function TeachersDirectoryClient({
 
     const filteredTeachers = useMemo(() => {
         return teachers.filter((t) => {
+            const st = String(t.accessStatus || "ACTIVE").toUpperCase();
+            if (st !== accessTab) return false;
             if (selectedCampusId !== "ALL" && t.campusId !== selectedCampusId) return false;
 
             if (roleFilter === "CLASS_TEACHER" && !t.isClassTeacher) return false;
@@ -239,6 +251,38 @@ export function TeachersDirectoryClient({
             </div>
 
             {/* Filters Bar */}
+            <div className="flex flex-wrap items-center gap-2">
+                {(
+                    [
+                        { key: "ACTIVE", label: "Active Faculty" },
+                        { key: "SUSPENDED", label: "Suspended" },
+                        { key: "TERMINATED", label: "Terminated / Former Faculty" },
+                    ] as const
+                ).map((t) => {
+                    const count = teachers.filter(
+                        (item) => String(item.accessStatus || "ACTIVE").toUpperCase() === t.key
+                    ).length;
+                    return (
+                        <button
+                            key={t.key}
+                            type="button"
+                            onClick={() => setAccessTab(t.key)}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                                accessTab === t.key
+                                    ? t.key === "TERMINATED"
+                                        ? "bg-rose-600 text-white border-rose-600"
+                                        : t.key === "SUSPENDED"
+                                          ? "bg-amber-600 text-white border-amber-600"
+                                          : "bg-slate-900 text-white border-slate-900"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                            }`}
+                        >
+                            {t.label} ({count})
+                        </button>
+                    );
+                })}
+            </div>
+
             <Card className="rounded-2xl border-border/60 shadow-sm">
                 <CardContent className="p-4 flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
                     {/* Campus Pills */}
@@ -362,6 +406,10 @@ export function TeachersDirectoryClient({
                                                                         <p className="font-bold text-slate-900 text-sm">
                                                                             {teacher.name}
                                                                         </p>
+                                                                        <PersonnelAccessBadge
+                                                                            accessStatus={teacher.accessStatus}
+                                                                            suspendedUntil={teacher.suspendedUntil}
+                                                                        />
                                                                         {teacher.gender && (
                                                                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
                                                                                 {teacher.gender}
@@ -432,7 +480,7 @@ export function TeachersDirectoryClient({
                                                             />
                                                         </td>
 
-                                                        <td className="py-4 px-6 text-right">
+                                                        <td className="py-4 px-6 text-right space-x-1.5 whitespace-nowrap">
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
@@ -440,7 +488,28 @@ export function TeachersDirectoryClient({
                                                                 className="rounded-xl text-xs font-bold h-8"
                                                             >
                                                                 <Eye className="w-3.5 h-3.5 mr-1.5" />
-                                                                Full Profile
+                                                                Profile
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() =>
+                                                                    setAccessTarget({
+                                                                        userId: teacher.userId,
+                                                                        name: teacher.name,
+                                                                        email: teacher.email,
+                                                                        role: "TEACHER",
+                                                                        accessStatus: teacher.accessStatus,
+                                                                        revokedReason: teacher.revokedReason,
+                                                                        suspendedUntil: teacher.suspendedUntil,
+                                                                    })
+                                                                }
+                                                                className="rounded-xl text-xs font-bold h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
+                                                            >
+                                                                {teacher.accessStatus === "TERMINATED" ||
+                                                                teacher.accessStatus === "SUSPENDED"
+                                                                    ? "Reinstate"
+                                                                    : "Access"}
                                                             </Button>
                                                         </td>
                                                     </tr>
@@ -619,6 +688,31 @@ export function TeachersDirectoryClient({
                     )}
                 </DialogContent>
             </Dialog>
+
+            <PersonnelAccessModal
+                target={accessTarget}
+                onClose={() => setAccessTarget(null)}
+                onCompleted={({ mode, accessStatus }) => {
+                    if (!accessTarget) return;
+                    if (mode === "HARD_DELETE") {
+                        setTeachers((prev) => prev.filter((t) => t.userId !== accessTarget.userId));
+                    } else {
+                        setTeachers((prev) =>
+                            prev.map((t) =>
+                                t.userId === accessTarget.userId
+                                    ? {
+                                          ...t,
+                                          accessStatus,
+                                          ...(mode === "TERMINATE"
+                                              ? { classRoles: [], subjects: [], isClassTeacher: false, isSubjectTeacher: false }
+                                              : {}),
+                                      }
+                                    : t
+                            )
+                        );
+                    }
+                }}
+            />
         </div>
     );
 }

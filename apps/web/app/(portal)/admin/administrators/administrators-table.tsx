@@ -18,8 +18,13 @@ import {
     ALL_ADMIN_PERMISSION_SCOPES,
     AdminPermissionScope,
 } from "@/lib/admin-rbac";
-import { Shield, Loader2 } from "lucide-react";
+import { Shield, ShieldAlert, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+    PersonnelAccessBadge,
+    PersonnelAccessModal,
+    type PersonnelAccessTarget,
+} from "@/components/personnel/PersonnelAccessModal";
 import { cn } from "@/lib/utils";
 
 interface AdminRow {
@@ -27,6 +32,9 @@ interface AdminRow {
     adminProfileId?: string;
     name: string;
     email: string;
+    accessStatus?: string | null;
+    revokedReason?: string | null;
+    suspendedUntil?: string | null;
     roleTitle: string;
     permissionScope?: string;
     permissions?: string[];
@@ -49,12 +57,16 @@ export function AdministratorsTable({
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<"ALL" | "APPROVED" | "PENDING">("ALL");
+    const [accessTab, setAccessTab] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED">("ACTIVE");
     const [editingAdmin, setEditingAdmin] = useState<AdminRow | null>(null);
     const [editingScopes, setEditingScopes] = useState<AdminPermissionScope[]>(["FULL_ADMIN"]);
     const [savingScopes, setSavingScopes] = useState(false);
+    const [accessTarget, setAccessTarget] = useState<PersonnelAccessTarget | null>(null);
 
     const filteredAdmins = useMemo(() => {
         return admins.filter((admin) => {
+            const accSt = String(admin.accessStatus || "ACTIVE").toUpperCase();
+            if (accSt !== accessTab) return false;
             if (statusFilter === "APPROVED" && !admin.isApproved) return false;
             if (statusFilter === "PENDING" && admin.isApproved) return false;
 
@@ -153,6 +165,39 @@ export function AdministratorsTable({
                     )}
                 </div>
 
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                        [
+                            { key: "ACTIVE", label: "Active" },
+                            { key: "SUSPENDED", label: "Suspended" },
+                            { key: "TERMINATED", label: "Terminated" },
+                        ] as const
+                    ).map((t) => {
+                        const count = admins.filter(
+                            (a) => String(a.accessStatus || "ACTIVE").toUpperCase() === t.key
+                        ).length;
+                        return (
+                            <button
+                                key={t.key}
+                                type="button"
+                                onClick={() => setAccessTab(t.key)}
+                                className={cn(
+                                    "px-3 py-1 rounded-xl text-xs font-bold border transition-colors",
+                                    accessTab === t.key
+                                        ? t.key === "TERMINATED"
+                                            ? "bg-rose-600 text-white border-rose-600"
+                                            : t.key === "SUSPENDED"
+                                              ? "bg-amber-600 text-white border-amber-600"
+                                              : "bg-slate-900 text-white border-slate-900"
+                                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                                )}
+                            >
+                                {t.label} ({count})
+                            </button>
+                        );
+                    })}
+                </div>
+
                 <div className="flex items-center gap-2.5">
                     <Input
                         value={searchQuery}
@@ -234,7 +279,7 @@ export function AdministratorsTable({
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-2 flex-wrap">
                                                         <span className="text-sm sm:text-[15px] font-bold text-slate-900 truncate">
                                                             {admin.name}
                                                         </span>
@@ -243,6 +288,10 @@ export function AdministratorsTable({
                                                                 You
                                                             </span>
                                                         )}
+                                                        <PersonnelAccessBadge
+                                                            accessStatus={admin.accessStatus}
+                                                            suspendedUntil={admin.suspendedUntil}
+                                                        />
                                                     </div>
                                                     <div className="flex items-center gap-2 mt-0.5">
                                                         <span className="text-xs sm:text-sm font-semibold text-slate-700 truncate">
@@ -314,6 +363,30 @@ export function AdministratorsTable({
                                                     >
                                                         <Shield className="w-3 h-3 text-primary" />
                                                         Edit Scopes
+                                                    </button>
+                                                )}
+
+                                                {!isSelf && !isMultiCampus && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setAccessTarget({
+                                                                userId: admin.id,
+                                                                name: admin.name,
+                                                                email: admin.email,
+                                                                role: "ADMIN",
+                                                                accessStatus: admin.accessStatus,
+                                                                revokedReason: admin.revokedReason,
+                                                                suspendedUntil: admin.suspendedUntil,
+                                                            })
+                                                        }
+                                                        className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"
+                                                    >
+                                                        <ShieldAlert className="w-3 h-3" />
+                                                        {admin.accessStatus === "TERMINATED" ||
+                                                        admin.accessStatus === "SUSPENDED"
+                                                            ? "Reinstate / Info"
+                                                            : "Revoke / Terminate"}
                                                     </button>
                                                 )}
                                             </div>
@@ -404,6 +477,11 @@ export function AdministratorsTable({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <PersonnelAccessModal
+                target={accessTarget}
+                onClose={() => setAccessTarget(null)}
+            />
         </div>
     );
 }

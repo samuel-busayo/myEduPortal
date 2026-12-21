@@ -60,6 +60,26 @@ export async function executeAdminMutationWithOffline(params: {
     const onlineNow = typeof navigator === "undefined" || navigator.onLine !== false;
     const hasTempRef = containsOfflineTempId(payload);
 
+    const onlineOnlyActions = new Set([
+        "DELETE_TEACHER",
+        "DELETE_ADMIN",
+        "TERMINATE_TEACHER",
+        "SUSPEND_TEACHER",
+        "REINSTATE_TEACHER",
+        "FORCE_SIGNOUT_TEACHER",
+        "TERMINATE_ADMIN",
+        "SUSPEND_ADMIN",
+        "REINSTATE_ADMIN",
+        "FORCE_SIGNOUT_ADMIN",
+        "UPDATE_OFFLINE_POLICY",
+    ]);
+
+    if (!onlineNow && onlineOnlyActions.has(action)) {
+        throw new Error(
+            "Personnel lifecycle termination, suspension, handover, and offline security policy changes require an active internet connection."
+        );
+    }
+
     if (onlineNow && !hasTempRef && (!attachmentBlobIds || attachmentBlobIds.length === 0)) {
         return portalFetch<any>(PORTAL_ENDPOINTS.ADMIN_ACTIONS({ campusId }), {
             method: "POST",

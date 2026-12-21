@@ -12,6 +12,7 @@ import {
     Plus,
     Save,
     Search,
+    ShieldCheck,
     Sparkles,
     Trash2,
     Upload,
@@ -221,6 +222,10 @@ export function AdminBillsAnnouncementsSettings({
     );
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [savingBrand, setSavingBrand] = useState(false);
+    const [offlineAuthDays, setOfflineAuthDays] = useState<number>(
+        Number(data?.school?.offlineAuthMaxDays || 0)
+    );
+    const [savingOfflinePolicy, setSavingOfflinePolicy] = useState(false);
 
     useEffect(() => {
         if (billClassIds.length === 0 && classes[0]?.id) {
@@ -234,6 +239,9 @@ export function AdminBillsAnnouncementsSettings({
             setCampusNameDraft(data.school.campusName || "");
             setThemePrimaryDraft(data.school.themePrimary || "#141f52");
             setThemeSecondaryDraft(data.school.themeSecondary || "#c8a84b");
+            if (data.school.offlineAuthMaxDays !== undefined) {
+                setOfflineAuthDays(Number(data.school.offlineAuthMaxDays || 0));
+            }
         }
     }, [data?.school]);
 
@@ -1701,6 +1709,79 @@ export function AdminBillsAnnouncementsSettings({
                         </button>
                     </>
                 )}
+            </div>
+
+            {/* UniPort Offline Verification & Heartbeat Policy */}
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090f24] p-5 space-y-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-start gap-2.5">
+                        <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <div>
+                            <h4 className="text-sm font-black text-slate-900 dark:text-slate-100">
+                                UniPort Offline Verification &amp; Heartbeat Policy
+                            </h4>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {isLockedMultiCampusAdmin
+                                    ? "Configured centrally by your School Director. Defines how long UniPort devices stay signed in without internet check-in."
+                                    : "Terminated staff wipe instantly on their next online packet. Set how long offline devices can operate before requiring an online session check-in."}
+                            </p>
+                        </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[10px] font-black whitespace-nowrap">
+                        {offlineAuthDays === 0 ? "Unlimited (Default)" : `${offlineAuthDays} Days`}
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                        { days: 0, title: "Unlimited", sub: "Instant online wipe only" },
+                        { days: 7, title: "7 Days", sub: "Weekly check-in" },
+                        { days: 14, title: "14 Days", sub: "Bi-weekly check-in" },
+                        { days: 30, title: "30 Days", sub: "Monthly check-in" },
+                    ].map((opt) => (
+                        <button
+                            key={opt.days}
+                            type="button"
+                            disabled={isLockedMultiCampusAdmin || savingOfflinePolicy}
+                            onClick={async () => {
+                                if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                                    onToast("Updating offline verification policy requires an internet connection.");
+                                    return;
+                                }
+                                setSavingOfflinePolicy(true);
+                                try {
+                                    await postAdmin({
+                                        action: "UPDATE_OFFLINE_POLICY",
+                                        offlineAuthMaxDays: opt.days,
+                                    });
+                                    setOfflineAuthDays(opt.days);
+                                    onSchoolBrandingUpdated?.({
+                                        ...(data?.school || {}),
+                                        offlineAuthMaxDays: opt.days,
+                                    });
+                                    onToast(
+                                        opt.days === 0
+                                            ? "UniPort offline verification set to Unlimited."
+                                            : `UniPort offline limit updated to ${opt.days} day(s).`
+                                    );
+                                    onReloadBootstrap();
+                                } catch (err: any) {
+                                    onToast(err?.message || "Failed to update offline policy.");
+                                } finally {
+                                    setSavingOfflinePolicy(false);
+                                }
+                            }}
+                            className={`p-3 rounded-xl border text-left transition disabled:opacity-60 ${
+                                offlineAuthDays === opt.days
+                                    ? "border-primary bg-primary/10 text-primary dark:text-sky-300 ring-1 ring-primary"
+                                    : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-primary/40"
+                            }`}
+                        >
+                            <p className="font-black text-xs">{opt.title}</p>
+                            <p className="text-[10px] opacity-80 mt-0.5">{opt.sub}</p>
+                        </button>
+                    ))}
+                </div>
             </div>
         </div>
     );

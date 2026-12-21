@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { hasAnyAdminScope, normalizeAdminPermissions } from "@/lib/admin-rbac";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 
 type AuthorizedCaller = {
     userId: string;
@@ -12,7 +13,7 @@ type AuthorizedCaller = {
 async function resolveCaller(): Promise<AuthorizedCaller> {
     const session = await getServerSession(authOptions);
     const user = session?.user as
-        | { id?: string; role?: string; schoolId?: string | null; groupId?: string | null }
+        | { id?: string; role?: string; schoolId?: string | null; groupId?: string | null; tv?: number }
         | undefined;
 
     if (!user?.id || !user.role) {
@@ -22,6 +23,10 @@ async function resolveCaller(): Promise<AuthorizedCaller> {
     const role = user.role.toUpperCase();
     if (!["TEACHER", "ADMIN", "DIRECTOR", "SUPERADMIN"].includes(role)) {
         throw new Error("Forbidden");
+    }
+
+    if (role !== "SUPERADMIN") {
+        await assertActiveServerUserSession(user.id, user.tv);
     }
 
     if (role === "SUPERADMIN") {

@@ -18,6 +18,7 @@ import { BreachNoticeInput, validateBreachNoticeInput } from "@/lib/breach-notic
 import { purgeOrphanedStoredAssets } from "@/lib/control-room-diagnostics";
 import {
     approveOnboardingTenant,
+    declineSaaSPaymentProof,
     issueSaaSInvoice,
     markSaaSInvoicePaid,
     runBillingAndApprovalLifecycleSweep,
@@ -982,6 +983,29 @@ export async function markSaaSInvoicePaidAction(input: {
         return {
             success: false as const,
             error: error?.message || "Failed to confirm payment.",
+        };
+    }
+}
+
+export async function declineSaaSPaymentProofAction(input: {
+    invoiceId: string;
+    reason: string;
+}) {
+    try {
+        const actor = await checkSuperAdmin();
+        await declineSaaSPaymentProof({
+            invoiceId: input.invoiceId,
+            reason: input.reason,
+            superAdmin: actor,
+        });
+        revalidateControlRoomPaths();
+        revalidatePath("/director/subscription");
+        revalidatePath("/admin/subscription");
+        return { success: true as const };
+    } catch (error: any) {
+        return {
+            success: false as const,
+            error: error?.message || "Failed to decline payment receipt.",
         };
     }
 }

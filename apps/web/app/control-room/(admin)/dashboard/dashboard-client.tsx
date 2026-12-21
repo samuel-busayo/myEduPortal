@@ -55,6 +55,10 @@ import { SuspendSchoolDialog } from "@/components/control-room/suspend-school-di
 import { SystemAlertsPanel, SystemAlertItem } from "@/components/control-room/system-alerts-panel";
 import { BreachNoticeDialog } from "@/components/control-room/breach-notice-dialog";
 import {
+    ConfirmActionDialog,
+    type ConfirmActionState,
+} from "@/components/control-room/confirm-action-dialog";
+import {
     suspendSchool,
     unsuspendSchool,
     softDeleteSchool,
@@ -143,6 +147,7 @@ export function DashboardClient({
     const [searchQuery, setSearchQuery] = useState("");
     const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilter>("ALL");
     const [approvingId, setApprovingId] = useState<string | null>(null);
+    const [confirmDialog, setConfirmDialog] = useState<ConfirmActionState | null>(null);
 
     const handleApproveOnboarding = async (item: PendingApprovalItem) => {
         setApprovingId(item.id);
@@ -163,23 +168,34 @@ export function DashboardClient({
         }
     };
 
-    const handleDeclineOnboarding = async (item: PendingApprovalItem) => {
-        if (!confirm(`Forfeit free trial and suspend ${item.name} (${item.subdomain}.schmgtportal.com)?`)) return;
-        setApprovingId(item.id);
-        try {
-            const res = await forfeitAndSuspendOnboardingAction({
-                targetType: item.targetType,
-                targetId: item.id,
-            });
-            if (res.success) {
-                toast.warning(`${item.name} trial forfeited and portal suspended.`);
-                router.refresh();
-            } else {
-                toast.error(res.error || "Suspension failed");
-            }
-        } finally {
-            setApprovingId(null);
-        }
+    const handleDeclineOnboarding = (item: PendingApprovalItem) => {
+        setConfirmDialog({
+            title: "Forfeit Free Trial & Suspend?",
+            targetBadge: `${item.subdomain}.schmgtportal.com`,
+            description: `Forfeit the free trial and suspend portal access for ${item.name}?`,
+            consequenceNote:
+                "All portal logins for this onboarding institution will be suspended until reactivated from the Control Room.",
+            confirmLabel: "Forfeit & Suspend",
+            variant: "warning",
+            onConfirm: async () => {
+                setApprovingId(item.id);
+                try {
+                    const res = await forfeitAndSuspendOnboardingAction({
+                        targetType: item.targetType,
+                        targetId: item.id,
+                    });
+                    if (res.success) {
+                        setConfirmDialog(null);
+                        toast.warning(`${item.name} trial forfeited and portal suspended.`);
+                        router.refresh();
+                    } else {
+                        toast.error(res.error || "Suspension failed");
+                    }
+                } finally {
+                    setApprovingId(null);
+                }
+            },
+        });
     };
 
     const [suspendModalOpen, setSuspendModalOpen] = useState(false);
@@ -421,18 +437,31 @@ export function DashboardClient({
         }
     };
 
-    const handleSoftDelete = async (school: SchoolData) => {
-        if (!confirm(`Are you sure you want to logically delete ${school.name}? This removes them from active views.`))
-            return;
-        setIsProcessing(true);
-        const res = await softDeleteSchool(school.id);
-        setIsProcessing(false);
-        if (res.success) {
-            toast.success(`${school.name} moved to deleted records.`);
-            router.refresh();
-        } else {
-            toast.error(res.error || "Failed to delete school.");
-        }
+    const handleSoftDelete = (school: SchoolData) => {
+        setConfirmDialog({
+            title: "Logically Delete School Portal?",
+            targetBadge: `${school.subdomain}.schmgtportal.com`,
+            description: `Move ${school.name} to deleted records and remove it from active Control Room directories?`,
+            consequenceNote:
+                "Access will be revoked immediately while preserving recoverable archives inside the Security Offboarding queue.",
+            confirmLabel: "Delete School",
+            variant: "danger",
+            onConfirm: async () => {
+                setIsProcessing(true);
+                try {
+                    const res = await softDeleteSchool(school.id);
+                    if (res.success) {
+                        setConfirmDialog(null);
+                        toast.success(`${school.name} moved to deleted records.`);
+                        router.refresh();
+                    } else {
+                        toast.error(res.error || "Failed to delete school.");
+                    }
+                } finally {
+                    setIsProcessing(false);
+                }
+            },
+        });
     };
 
     const handleExport = async (school: SchoolData) => {
@@ -1589,6 +1618,12 @@ export function DashboardClient({
                     campusName: s.campusName,
                 }))}
                 onDispatched={() => router.refresh()}
+            />
+
+            <ConfirmActionDialog
+                state={confirmDialog}
+                onClose={() => setConfirmDialog(null)}
+                isBusy={Boolean(approvingId || isProcessing)}
             />
         </div>
     );

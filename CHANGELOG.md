@@ -6,6 +6,27 @@ Published installers ship with **SHA-256 Authenticode (`.exe` / `.msi`)** or **A
 
 ---
 
+## SchMgt UniPort — v0.1.2 (2026-12-21)
+
+- **Curriculum & Scheme of Work Hub (Phases 1–3):** Delivered full Curriculum Repository (National/State/School-Adapted tags, Excel imports, private signed docs), HOD Scheme Builder with non-self-approval controls, Official Week 1 Verification (`AcademicTermCalendar`), Lesson Note linking + deviation tracking, 3-Metric Compliance Monitor, Director multi-campus oversight, offline SQLite replay (`CURRICULUM_*`), and strictly filtered Student/Parent Syllabus views.
+- **Personnel Termination, Handover & Portal Access Revocation:** Enforced instant `tokenVersion` revocation across Web and UniPort, atomic Subject/Class/HOD handover, remote wipe of terminated offline workspaces/credentials, configurable `offlineAuthMaxDays` heartbeat timeout, and automatic termination of Windows/Android background notification pollers.
+- **In-App Updater & Billing UX Upgrades:** Added download size, live throughput speed, ETA, and Pause/Resume support to Windows and Android in-app updates, in-app school subscription payment receipt upload & SuperAdmin verification, and highest-layer End-Session modal prioritization.
+- **Signed Release & Verification:** Built and signed Windows x64/x86 Authenticode installers and slim ARM-only v2/v3 lineage-signed Android APK (`schmgt-uniport-android-0.1.2.apk`) with refreshed SHA-256 checksums.
+
+---
+
+## SchMgt UniPort — v0.1.1 (2026-12-20)
+
+- **Android MediaStore Storage & Active-Term Assessment Scoping:** Fixed Android document/E-Note saving via chunked MediaStore writes and SAF fallback, defaulted Assessment Hubs & Analytics to the active term with session/term filters, removed confusing student assessment count stats, added compact Class/Arm audience chips, refined mobile Left-to-Right headers + circular spinners, and removed redundant sync buttons.
+
+---
+
+## SchMgt UniPort — v0.1.0 (2026-12-20)
+
+- **Lesson Note Studio (Offline-First MVP):** Launched structured Nigerian 5-column Lesson Note Studio in UniPort with Bloom's Taxonomy helpers, KaTeX equations, A4 PDF/Word (`.docx`) exports, HOD/Admin review queues, Feature Awareness walkthrough, R8-shrunk ~12 MB ARM APK, and APK Signature Scheme v3 key-rotation lineage.
+
+---
+
 ## SchMgt UniPort — v0.0.9 (2026-12-20)
 
 - **CBT Session & Answer Security:** Added signed Bearer JWT authentication for CBT engine API calls and stripped `isCorrect` answer keys from student payloads in favor of server-authoritative grading.

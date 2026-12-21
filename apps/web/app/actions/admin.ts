@@ -5,6 +5,7 @@ import { AdminPermissionScope, inferDefaultAdminPermissions, normalizeAdminPermi
 import { recordAuditLog } from "@/lib/audit-log";
 import { requireServerAdminScope } from "@/lib/admin-server-auth";
 import { normalizeConsentFlagsInput } from "@/lib/parental-consent";
+import { executePersonnelLifecycleAction } from "@/lib/personnel-lifecycle";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -720,29 +721,43 @@ export async function deleteStudent(studentProfileId: string) {
 }
 
 /**
- * Removes a teacher profile and their associated user account
+ * Safely deletes an unused teacher profile (or prompts termination when historical records exist).
  */
 export async function deleteTeacher(teacherProfileId: string) {
     try {
-        const { schoolId } = await authenticateAdmin();
+        const ctx = await requireServerAdminScope(["USERS_MANAGE"]);
 
         const profile = await db.teacherProfile.findFirst({
             where: { id: teacherProfileId },
             include: { user: { select: { id: true, schoolId: true } } }
         });
 
-        if (!profile || profile.user.schoolId !== schoolId) {
+        if (!profile || profile.user.schoolId !== ctx.schoolId) {
             return { error: "Teacher not found or access denied" };
         }
 
-        await db.user.delete({ where: { id: profile.user.id } });
+        const res = await executePersonnelLifecycleAction({
+            actor: {
+                userId: ctx.userId,
+                name: ctx.userName,
+                role: ctx.role,
+                permissions: ctx.permissions,
+            },
+            targetUserId: profile.user.id,
+            schoolId: ctx.schoolId,
+            mode: "HARD_DELETE",
+        });
+
+        if (!res.ok) {
+            return { error: res.error };
+        }
 
         revalidatePath("/admin/teachers");
         revalidatePath("/admin");
         return { success: true };
     } catch (e: any) {
         console.error("Failed to delete teacher:", e);
-        return { error: "Failed to remove teacher." };
+        return { error: e?.message || "Failed to remove teacher." };
     }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
     AlertTriangle,
     ArrowLeft,
@@ -24,6 +24,7 @@ import { usePortalTheme } from "../lib/theme";
 import { uniportSyncEngine, type SyncStatusSnapshot } from "../lib/offlineSync";
 import { subscribeBackgroundSync, type BackgroundSyncState } from "../lib/backgroundSyncService";
 import { triggerAppUpdateCheck } from "./UpdateChecker";
+import { triggerNavigationLoading } from "../lib/loadingTracker";
 import { UserProfilePanel } from "./UserProfilePanel";
 import { OfflineSyncDrawer } from "./shared/OfflineSyncDrawer";
 import { FeatureAwarenessModal } from "./shared/FeatureAwarenessModal";
@@ -144,13 +145,19 @@ export function UnifiedShellLayout({
         return uniportSyncEngine.subscribe(setSyncSnapshot);
     }, [session.user.id, session.token]);
 
-    // Auto-expand any parent nav group matching the current activeTab
+    // Auto-expand any parent nav group matching the current activeTab & pulse Web-Parity progress bar
+    const prevTabRef = useRef<string>(activeTab);
     useEffect(() => {
+        if (prevTabRef.current !== activeTab) {
+            prevTabRef.current = activeTab;
+            triggerNavigationLoading(resolveActiveLabel());
+        }
         for (const item of navItems) {
             if (item.children?.some((c) => c.id === activeTab)) {
                 setExpandedGroups((prev) => ({ ...prev, [item.id]: true }));
             }
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, navItems]);
 
     const logoSrc = session.school?.cachedLogoDataUrl || resolvePortalAssetUrl(session.school?.logoUrl);
@@ -168,6 +175,9 @@ export function UnifiedShellLayout({
     };
 
     const handleSelectNav = (tabId: string) => {
+        if (tabId !== activeTab) {
+            triggerNavigationLoading();
+        }
         onSelectTab(tabId);
         setMobileMenuOpen(false);
     };

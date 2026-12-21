@@ -20,6 +20,7 @@ import {
     type SchoolConfig,
 } from "../lib/auth";
 import { resolvePortalAssetUrl } from "../lib/config";
+import { useRegisterLoadingIndicator } from "../lib/loadingTracker";
 import { applySchoolThemeCssVars } from "../lib/themeColors";
 import { ForgotPasswordModal } from "./onboarding/ForgotPasswordModal";
 import { ThemeModeSelector } from "./ThemeModeSelector";
@@ -65,6 +66,8 @@ export function Login({
     const [showForgotModal, setShowForgotModal] = useState(false);
     const [requires2FA, setRequires2FA] = useState(false);
     const [totpCode, setTotpCode] = useState("");
+
+    useRegisterLoadingIndicator(loading, "Signing you in...");
 
     useEffect(() => {
         const selectedCampus = school.campuses?.find((c) => c.id === campusId);

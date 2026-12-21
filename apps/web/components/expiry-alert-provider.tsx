@@ -58,7 +58,27 @@ interface ClassData {
 
 export function ExpiryAlertProvider({ expiryData }: { expiryData: SerializedExpiry }) {
     const [dismissed, setDismissed] = useState(false);
-    if (!expiryData || dismissed) return null;
+    const isActive = Boolean(expiryData && !dismissed);
+
+    useEffect(() => {
+        if (typeof document === "undefined") return;
+        if (isActive) {
+            document.body.dataset.expiryAlertActive = "true";
+        } else {
+            delete document.body.dataset.expiryAlertActive;
+        }
+        window.dispatchEvent(
+            new CustomEvent("schmgt-expiry-alert-change", { detail: { active: isActive } })
+        );
+        return () => {
+            delete document.body.dataset.expiryAlertActive;
+            window.dispatchEvent(
+                new CustomEvent("schmgt-expiry-alert-change", { detail: { active: false } })
+            );
+        };
+    }, [isActive]);
+
+    if (!isActive || !expiryData) return null;
     if (expiryData.type === "TERM") {
         return <TermExpiryModal data={expiryData} onDismiss={() => setDismissed(true)} />;
     }
@@ -102,7 +122,12 @@ function TermExpiryModal({ data, onDismiss }: { data: Extract<SerializedExpiry, 
 
     return (
         <Dialog open modal>
-            <DialogContent className="sm:max-w-md rounded-3xl border-0 shadow-2xl p-0 overflow-hidden" onInteractOutside={(e) => e.preventDefault()}>
+            <DialogContent
+                data-expiry-modal="true"
+                overlayClassName="z-[260]"
+                className="z-[260] sm:max-w-md rounded-3xl border-0 shadow-2xl p-0 overflow-hidden"
+                onInteractOutside={(e) => e.preventDefault()}
+            >
                 <div className="bg-gradient-to-br from-amber-500 to-orange-500 px-6 pt-6 pb-4">
                     <div className="flex items-center gap-3">
                         <div className="bg-white/20 rounded-2xl p-2.5"><CalendarX className="h-6 w-6 text-white" /></div>
@@ -244,7 +269,9 @@ function SessionExpiryWizard({
     return (
         <Dialog open modal>
             <DialogContent
-                className="max-w-4xl w-[95vw] rounded-3xl border-0 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]"
+                data-expiry-modal="true"
+                overlayClassName="z-[260]"
+                className="z-[260] max-w-4xl w-[95vw] rounded-3xl border-0 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]"
                 onInteractOutside={(e) => e.preventDefault()}
                 onEscapeKeyDown={(e) => e.preventDefault()}
             >

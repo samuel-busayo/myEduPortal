@@ -23,6 +23,7 @@ import {
 import type { PortalSessionState } from "../../lib/auth";
 import { ENDPOINTS } from "../../lib/config";
 import { computeDirectorReportCohortStats } from "../../lib/directorUtils";
+import { withForegroundLoad } from "../../lib/loadingTracker";
 import { portalFetchBlob, portalFetchWithVault } from "../../lib/portalApi";
 import { subscribeVaultReconcile } from "../../lib/portalQueryStore";
 import { PORTAL_ENDPOINTS } from "../../lib/portalEndpoints";
@@ -182,28 +183,36 @@ export function DirectorReportCardsSection({
             classId = selectedClassId,
             armId = selectedArmId,
             sessId = selectedSessionId,
-            termId = selectedTermId
+            termId = selectedTermId,
+            silent = false
         ) => {
             if (!campusId || !classId || !sessId || !termId) return;
             setReportLoading(true);
             try {
-                const cacheKey = `report_cards_students:${campusId}:${classId}:${armId || "ALL"}:${sessId}:${termId}`;
-                const res = await portalFetchWithVault<any>(
-                    directorScope,
-                    cacheKey,
-                    PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
-                        view: "report_cards_students",
-                        campusId,
-                        classId,
-                        classArmId: armId || null,
-                        sessionId: sessId,
-                        termId,
-                    }),
-                    { token: session.token },
-                    (fresh) => setReportData(fresh)
-                );
-                setReportData(res.data);
-                setPreviewIndex(null);
+                const runFetch = async () => {
+                    const cacheKey = `report_cards_students:${campusId}:${classId}:${armId || "ALL"}:${sessId}:${termId}`;
+                    const res = await portalFetchWithVault<any>(
+                        directorScope,
+                        cacheKey,
+                        PORTAL_ENDPOINTS.DIRECTOR_ACTIONS({
+                            view: "report_cards_students",
+                            campusId,
+                            classId,
+                            classArmId: armId || null,
+                            sessionId: sessId,
+                            termId,
+                        }),
+                        { token: session.token },
+                        (fresh) => setReportData(fresh)
+                    );
+                    setReportData(res.data);
+                    setPreviewIndex(null);
+                };
+                if (silent) {
+                    await runFetch();
+                } else {
+                    await withForegroundLoad("Compiling Report Cards...", runFetch);
+                }
             } catch (err: any) {
                 setReportData(null);
                 if (typeof navigator === "undefined" || navigator.onLine !== false) {
@@ -229,10 +238,17 @@ export function DirectorReportCardsSection({
         return subscribeVaultReconcile(() => {
             void loadContext();
             if (selectedCampusId && selectedClassId && selectedSessionId && selectedTermId) {
-                void fetchClassReports();
+                void fetchClassReports(
+                    selectedCampusId,
+                    selectedClassId,
+                    selectedArmId,
+                    selectedSessionId,
+                    selectedTermId,
+                    true
+                );
             }
         });
-    }, [fetchClassReports, loadContext, selectedCampusId, selectedClassId, selectedSessionId, selectedTermId]);
+    }, [fetchClassReports, loadContext, selectedArmId, selectedCampusId, selectedClassId, selectedSessionId, selectedTermId]);
 
     useEffect(() => {
         if (selectedCampusId && selectedClassId && selectedSessionId && selectedTermId) {

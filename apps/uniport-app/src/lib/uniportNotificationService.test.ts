@@ -10,6 +10,7 @@ const { mockPortalFetch, mockDispatchNotif, mockRequestPerm, kvMemory } = vi.hoi
 
 vi.mock("./portalApi", () => ({
     portalFetch: mockPortalFetch,
+    emitAccountRevoked: vi.fn(),
 }));
 
 vi.mock("./systemNotification", () => ({

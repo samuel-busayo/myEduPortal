@@ -136,6 +136,38 @@ interface WorkspacePayload {
         adminPendingCount: number;
     };
     notes: LessonNoteRecord[];
+    curriculumSchedule?: {
+        weekOneVerified?: boolean;
+        currentVerifiedWeekNumber?: number | null;
+        plannedTeachingWeeks?: number;
+        weeks?: Array<{
+            weekNumber: number;
+            effectiveStartDate?: string | null;
+            effectiveEndDate?: string | null;
+            dateRangeLabel?: string | null;
+        }>;
+    } | null;
+    approvedSchemes?: Array<{
+        id: string;
+        classId: string;
+        subjectId: string;
+        classArmId?: string | null;
+        appliesToAllClassArms: boolean;
+        currentVersion: number;
+        weeks: Array<{
+            id: string;
+            weekNumber: number;
+            topic: string;
+            subtopic?: string | null;
+            learningObjectives?: string[];
+            contentOutline?: string | null;
+            suggestedActivities?: string | null;
+            teachingResources?: string | null;
+            evaluationPrompt?: string | null;
+            effectiveStartDate?: string | null;
+            effectiveEndDate?: string | null;
+        }>;
+    }>;
     complianceByTeacher?: Array<{
         teacherId: string;
         teacherName: string;
@@ -207,6 +239,10 @@ export function InAppLessonNoteStudio({
     const [periodLabel, setPeriodLabel] = useState("");
     const [topic, setTopic] = useState("");
     const [subtopic, setSubtopic] = useState("");
+    const [schemeWeekId, setSchemeWeekId] = useState("");
+    const [deviationReason, setDeviationReason] = useState("");
+    const [editingSchemeVersionChanged, setEditingSchemeVersionChanged] = useState(false);
+    const [editingLatestSchemeVersion, setEditingLatestSchemeVersion] = useState<number | null>(null);
     const [sectionsMap, setSectionsMap] = useState<Record<string, string>>({});
     const [presentationRows, setPresentationRows] = useState<PresentationTableRow[]>(
         createDefaultPresentationRows
@@ -396,6 +432,63 @@ export function InAppLessonNoteStudio({
         [classId, workspace?.classes]
     );
 
+    const matchedApprovedScheme = useMemo(() => {
+        if (!workspace?.approvedSchemes?.length || !subjectId || !classId) return null;
+        return (
+            workspace.approvedSchemes.find(
+                (sch) => sch.subjectId === subjectId && sch.classId === classId
+            ) || null
+        );
+    }, [workspace?.approvedSchemes, subjectId, classId]);
+
+    const selectedSchemeWeek = useMemo(() => {
+        if (!matchedApprovedScheme) return null;
+        if (schemeWeekId) {
+            const byId = matchedApprovedScheme.weeks.find((w) => w.id === schemeWeekId);
+            if (byId) return byId;
+        }
+        return matchedApprovedScheme.weeks.find((w) => w.weekNumber === weekNumber) || null;
+    }, [matchedApprovedScheme, schemeWeekId, weekNumber]);
+
+    const hasTopicDeviation = useMemo(() => {
+        if (!selectedSchemeWeek || !topic.trim()) return false;
+        const planned = selectedSchemeWeek.topic.trim().toLowerCase();
+        const actual = topic.trim().toLowerCase();
+        return Boolean(planned && actual && planned !== actual);
+    }, [selectedSchemeWeek, topic]);
+
+    function applySchemeWeekToEditor(wkId: string) {
+        if (!matchedApprovedScheme) return;
+        const wk = matchedApprovedScheme.weeks.find((w) => w.id === wkId);
+        if (!wk) return;
+        setSchemeWeekId(wk.id);
+        setWeekNumber(wk.weekNumber);
+        if (wk.effectiveStartDate) {
+            setLessonDate(String(wk.effectiveStartDate).slice(0, 10));
+        }
+        setTopic(wk.topic || "");
+        if (wk.subtopic) setSubtopic(wk.subtopic);
+        setSectionsMap((prev) => {
+            const next = { ...prev };
+            if (wk.learningObjectives?.length && !next.instructionalObjectives) {
+                next.instructionalObjectives = `<ul>${wk.learningObjectives
+                    .map((o) => `<li>${o}</li>`)
+                    .join("")}</ul>`;
+            }
+            if (wk.teachingResources && !next.instructionalMaterials) {
+                next.instructionalMaterials = `<p>${wk.teachingResources}</p>`;
+            }
+            if (wk.contentOutline && !next.lessonContent) {
+                next.lessonContent = `<p>${wk.contentOutline}</p>`;
+            }
+            if (wk.evaluationPrompt && !next.evaluation) {
+                next.evaluation = `<p>${wk.evaluationPrompt}</p>`;
+            }
+            return next;
+        });
+        onToast?.(`Populated Week ${wk.weekNumber} from Approved Scheme (v${matchedApprovedScheme.currentVersion}).`);
+    }
+
     function openBlankEditor() {
         setEditingNoteId(null);
         setNoteStatus("DRAFT");
@@ -403,12 +496,16 @@ export function InAppLessonNoteStudio({
         setSubjectId(firstSub?.id || "");
         setClassId(firstSub?.classId || "");
         setTargetArmIds([]);
-        setWeekNumber(1);
+        setWeekNumber(workspace?.curriculumSchedule?.currentVerifiedWeekNumber || 1);
         setLessonDate("");
         setDurationMinutes(40);
         setPeriodLabel("");
         setTopic("");
         setSubtopic("");
+        setSchemeWeekId("");
+        setDeviationReason("");
+        setEditingSchemeVersionChanged(false);
+        setEditingLatestSchemeVersion(null);
         setSectionsMap({});
         setPresentationRows(createDefaultPresentationRows());
         setLastReturnFeedback(null);
@@ -430,6 +527,10 @@ export function InAppLessonNoteStudio({
         setPeriodLabel(note.periodLabel || "");
         setTopic(note.topic);
         setSubtopic(note.subtopic || "");
+        setSchemeWeekId(note.schemeWeekId || "");
+        setDeviationReason(note.deviationReason || "");
+        setEditingSchemeVersionChanged(Boolean(note.schemeVersionChanged));
+        setEditingLatestSchemeVersion(note.latestSchemeVersion ?? null);
         setSectionsMap(note.content?.sections || {});
         setPresentationRows(
             note.content?.presentationRows?.length
@@ -507,6 +608,10 @@ export function InAppLessonNoteStudio({
                 periodLabel: periodLabel || null,
                 topic: topic.trim(),
                 subtopic: subtopic.trim() || null,
+                schemeWeekId: selectedSchemeWeek?.id || schemeWeekId || null,
+                deviationReason: hasTopicDeviation
+                    ? deviationReason.trim() || null
+                    : null,
                 sectionsContent: contentPayload,
                 submitForReview,
             };
@@ -1019,6 +1124,46 @@ export function InAppLessonNoteStudio({
                         </div>
                     )}
 
+                    {editingSchemeVersionChanged && (
+                        <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                            Approved Scheme Updated (v{editingLatestSchemeVersion || "latest"}): Review weekly alignment or re-apply from the Scheme dropdown below before submitting.
+                        </div>
+                    )}
+
+                    {matchedApprovedScheme && (
+                        <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div>
+                                <div className="font-black text-indigo-950 dark:text-indigo-200">
+                                    Approved Termly Scheme Available (v
+                                    {matchedApprovedScheme.currentVersion})
+                                </div>
+                                <div className="text-[11px] text-indigo-700 dark:text-indigo-300">
+                                    Select a weekly plan to populate Topic, Subtopic, Objectives, Resources, and verified start dates.
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    disabled={activeTeacherLocked}
+                                    value={selectedSchemeWeek?.id || schemeWeekId}
+                                    onChange={(e) => {
+                                        setSchemeWeekId(e.target.value);
+                                        if (e.target.value) {
+                                            applySchemeWeekToEditor(e.target.value);
+                                        }
+                                    }}
+                                    className="rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 font-bold"
+                                >
+                                    <option value="">Choose Scheme Week to Apply...</option>
+                                    {matchedApprovedScheme.weeks.map((wk) => (
+                                        <option key={wk.id} value={wk.id}>
+                                            Wk {wk.weekNumber}: {wk.topic || "Untitled"}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Auto-Hydrated Header Card (Sections 1-6) */}
                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -1181,6 +1326,20 @@ export function InAppLessonNoteStudio({
                                     placeholder="e.g., Quadratic Equations by Factorization"
                                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-semibold text-sm"
                                 />
+                                {hasTopicDeviation && (
+                                    <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-2.5 space-y-1.5">
+                                        <div className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                                            Topic differs from Scheme Week {selectedSchemeWeek?.weekNumber} plan (&ldquo;{selectedSchemeWeek?.topic}&rdquo;). Reason sent for HOD review:
+                                        </div>
+                                        <input
+                                            disabled={activeTeacherLocked}
+                                            value={deviationReason}
+                                            onChange={(e) => setDeviationReason(e.target.value)}
+                                            placeholder="Optional justification for topic adjustment..."
+                                            className="w-full rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                                        />
+                                    </div>
+                                )}
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <div>

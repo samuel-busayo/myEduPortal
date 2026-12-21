@@ -1,4 +1,5 @@
-import { CloudOff, Loader2, RefreshCw } from "lucide-react";
+import { CloudOff, RefreshCw } from "lucide-react";
+import { useRegisterLoadingIndicator } from "../../lib/loadingTracker";
 
 export type SectionSkeletonVariant =
     | "overview"
@@ -20,15 +21,17 @@ export function CircularLoadingSpinner({
     label?: string;
     compact?: boolean;
 }) {
+    useRegisterLoadingIndicator(!compact, label);
+
     if (compact) {
         return (
             <div
                 role="status"
                 aria-live="polite"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1224] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1224] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-sm"
             >
                 <span
-                    className="h-3.5 w-3.5 rounded-full border-2 border-primary/25 border-t-primary animate-spin shrink-0"
+                    className="h-3.5 w-3.5 rounded-full border-2 border-primary/25 dark:border-sky-400/25 border-t-primary dark:border-t-sky-400 animate-spin shrink-0"
                     aria-hidden="true"
                 />
                 <span>{label}</span>
@@ -42,9 +45,9 @@ export function CircularLoadingSpinner({
             aria-live="polite"
             className="flex flex-col items-center justify-center py-10 px-4 gap-3 text-center"
         >
-            <div className="relative h-11 w-11 flex items-center justify-center">
+            <div className="relative h-12 w-12 flex items-center justify-center">
                 <span
-                    className="absolute inset-0 rounded-full border-[3px] border-primary/20 dark:border-sky-400/20 border-t-primary dark:border-t-sky-400 animate-spin"
+                    className="absolute inset-0 rounded-full border-4 border-primary/20 dark:border-sky-400/20 border-t-primary dark:border-t-sky-400 animate-spin"
                     aria-hidden="true"
                 />
                 <span className="h-2.5 w-2.5 rounded-full bg-primary/40 dark:bg-sky-400/50 animate-pulse" />
@@ -65,27 +68,31 @@ function ShimmerBar({ className }: { className: string }) {
 }
 
 /**
- * Branded cold-load circular loader + skeleton placeholder shown when a section is still
- * fetching its first offline/cloud snapshot. Cached revisits skip this completely and render in 0ms.
+ * Branded cold-load circular loader + skeleton placeholder matching Web Portal (`(portal)/loading.tsx`).
+ * Registers with UniPortTopProgressBar automatically; cached revisits skip this completely and render in 0ms.
  */
 export function SectionSkeleton({ variant = "directory", label }: SectionSkeletonProps) {
+    const resolvedLabel = label ? `${label}...` : "Loading workspace...";
+    useRegisterLoadingIndicator(true, resolvedLabel);
+
     return (
         <div className="space-y-4 sm:space-y-5" aria-busy="true" aria-label={label || "Loading section"}>
-            {/* Live Circular Loading Banner */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] px-4 py-3 shadow-xs">
+            {/* Branded Circular Spinner Pill matching Web Portal `(portal)/loading.tsx` */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] px-4 py-3 shadow-sm">
                 <div className="flex items-center gap-3 min-w-0">
-                    <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-                        <Loader2 className="h-5 w-5 animate-spin text-primary dark:text-sky-400" />
-                    </span>
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
-                        {label ? `${label}...` : "Loading workspace data..."}
+                    <span
+                        className="h-5 w-5 rounded-full border-[2.5px] border-primary/20 dark:border-sky-400/20 border-t-primary dark:border-t-sky-400 animate-spin shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-200 truncate">
+                        {resolvedLabel}
                     </span>
                 </div>
-                <span className="h-2 w-12 rounded-full bg-primary/20 dark:bg-sky-400/25 animate-pulse shrink-0" />
+                <span className="h-2.5 w-16 rounded-full bg-slate-200 dark:bg-slate-800 animate-pulse shrink-0" />
             </div>
 
             {/* Hero Header Skeleton */}
-            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 sm:p-6 shadow-xs">
+            <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1224] p-5 sm:p-6 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="space-y-2.5 flex-1">
                         <ShimmerBar className="h-5 w-28 rounded-full" />

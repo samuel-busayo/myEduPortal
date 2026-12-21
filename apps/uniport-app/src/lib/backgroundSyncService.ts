@@ -211,6 +211,27 @@ function buildRoleTargets(
             },
             {
                 scope: roleScope,
+                key: "curriculum:director",
+                digestKeys: ["curriculum"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(PORTAL_ENDPOINTS.CURRICULUM({ view: "director" }), {
+                        token: t,
+                    }),
+            },
+            {
+                scope: roleScope,
+                key: `curriculum:${cId || "default"}`,
+                digestKeys: ["curriculum"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(PORTAL_ENDPOINTS.CURRICULUM({ campusId: cId }), {
+                        token: t,
+                        campusId: cId,
+                    }),
+            },
+            {
+                scope: roleScope,
                 key: "report_cards",
                 digestKeys: ["report_cards"],
                 priority: 2,
@@ -330,6 +351,17 @@ function buildRoleTargets(
                     ),
             },
             {
+                scope: sharedScope,
+                key: `curriculum:${cId || "default"}`,
+                digestKeys: ["curriculum"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(
+                        PORTAL_ENDPOINTS.CURRICULUM({ campusId: cId }),
+                        { token: t, campusId: cId }
+                    ),
+            },
+            {
                 scope: roleScope,
                 key: "comments",
                 digestKeys: ["comments"],
@@ -389,6 +421,17 @@ function buildRoleTargets(
                         { token: t, campusId: cId }
                     ),
             },
+            {
+                scope: sharedScope,
+                key: `curriculum:${cId || "default"}`,
+                digestKeys: ["curriculum"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(
+                        PORTAL_ENDPOINTS.CURRICULUM({ campusId: cId }),
+                        { token: t, campusId: cId }
+                    ),
+            },
         ];
         if (session.user.hasClassTeacherRole) {
             targets.push({
@@ -434,6 +477,17 @@ function buildRoleTargets(
                         campusId: cId,
                     }),
             },
+            {
+                scope: roleScope,
+                key: "curriculum",
+                digestKeys: ["curriculum"],
+                priority: 2,
+                fetcher: (t) =>
+                    portalFetch(PORTAL_ENDPOINTS.STUDENT_CURRICULUM({ campusId: cId }), {
+                        token: t,
+                        campusId: cId,
+                    }),
+            },
         ];
     }
 
@@ -464,6 +518,17 @@ function buildRoleTargets(
             fetcher: (t) =>
                 portalFetch(
                     PORTAL_ENDPOINTS.ENOTES({ studentId: child.id, campusId: cId }),
+                    { token: t }
+                ),
+        });
+        parentTargets.push({
+            scope: roleScope,
+            key: `curriculum:${child.id}`,
+            digestKeys: ["curriculum"],
+            priority: 2,
+            fetcher: (t) =>
+                portalFetch(
+                    PORTAL_ENDPOINTS.PARENT_CURRICULUM({ childId: child.id }),
                     { token: t }
                 ),
         });

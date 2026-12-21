@@ -45,6 +45,11 @@ import {
 } from "../../lib/staffUtils";
 import { OfflineColdNotice, SectionSkeleton } from "../shared/SectionSkeleton";
 import {
+    InAppPersonnelAccessModal,
+    UniPortPersonnelAccessBadge,
+    type UniPortPersonnelAccessTarget,
+} from "../shared/InAppPersonnelAccessModal";
+import {
     UniPortSubjectAllocationsCell,
     UniPortSubjectAllocationsMatrix,
 } from "../shared/SubjectAllocationsCell";
@@ -352,8 +357,10 @@ export function DirectorAdminsDirectorySection({
     const [admins, setAdmins] = useState<any[]>([]);
     const [selectedCampusId, setSelectedCampusId] = useState("ALL");
     const [approvalFilter, setApprovalFilter] = useState<"ALL" | "APPROVED" | "PENDING">("ALL");
+    const [accessFilter, setAccessFilter] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED" | "ALL">("ACTIVE");
     const [search, setSearch] = useState("");
     const [selectedAdmin, setSelectedAdmin] = useState<any | null>(null);
+    const [accessTarget, setAccessTarget] = useState<UniPortPersonnelAccessTarget | null>(null);
     const [approvingId, setApprovingId] = useState<string | null>(null);
 
     const directorScope = `director:${session.user.id}`;
@@ -500,6 +507,8 @@ export function DirectorAdminsDirectorySection({
     const filteredAdmins = useMemo(() => {
         const q = search.trim().toLowerCase();
         return admins.filter((a) => {
+            const st = String(a.accessStatus || "ACTIVE").toUpperCase();
+            if (accessFilter !== "ALL" && st !== accessFilter) return false;
             if (selectedCampusId !== "ALL" && a.campusId !== selectedCampusId) return false;
             if (approvalFilter === "APPROVED" && !a.isApproved) return false;
             if (approvalFilter === "PENDING" && a.isApproved) return false;
@@ -513,7 +522,7 @@ export function DirectorAdminsDirectorySection({
             }
             return true;
         });
-    }, [admins, selectedCampusId, approvalFilter, search]);
+    }, [admins, selectedCampusId, approvalFilter, accessFilter, search]);
 
     const groupedByCampus = useMemo(() => {
         const targetCampuses =
@@ -635,7 +644,17 @@ export function DirectorAdminsDirectorySection({
                     })}
                 </div>
 
-                <div className="flex flex-1 items-center gap-2 lg:justify-end">
+                <div className="flex flex-1 items-center gap-2 lg:justify-end flex-wrap">
+                    <select
+                        value={accessFilter}
+                        onChange={(e) => setAccessFilter(e.target.value as any)}
+                        className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold"
+                    >
+                        <option value="ACTIVE">Active Access Only</option>
+                        <option value="SUSPENDED">Suspended Access</option>
+                        <option value="TERMINATED">Terminated / Revoked</option>
+                        <option value="ALL">All Access States</option>
+                    </select>
                     <select
                         value={approvalFilter}
                         onChange={(e) => setApprovalFilter(e.target.value as any)}
@@ -713,9 +732,15 @@ export function DirectorAdminsDirectorySection({
                                                             {getInitials(admin.name)}
                                                         </div>
                                                         <div>
-                                                            <p className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                                                                {admin.name}
-                                                            </p>
+                                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                                <p className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                                                                    {admin.name}
+                                                                </p>
+                                                                <UniPortPersonnelAccessBadge
+                                                                    accessStatus={admin.accessStatus}
+                                                                    suspendedUntil={admin.suspendedUntil}
+                                                                />
+                                                            </div>
                                                             <span className="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">
                                                                 {admin.roleTitle}
                                                             </span>
@@ -766,14 +791,36 @@ export function DirectorAdminsDirectorySection({
                                                         onPasswordUpdated={handlePasswordUpdated}
                                                     />
                                                 </td>
-                                                <td className="py-3.5 px-5 text-right">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedAdmin(admin)}
-                                                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
-                                                    >
-                                                        Full Profile
-                                                    </button>
+                                                <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        {admin.userId !== session.user.id && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setAccessTarget({
+                                                                        userId: admin.userId,
+                                                                        name: admin.name,
+                                                                        email: admin.email,
+                                                                        role: "ADMIN",
+                                                                        accessStatus: admin.accessStatus || "ACTIVE",
+                                                                        revokedReason: admin.revokedReason || null,
+                                                                        suspendedUntil: admin.suspendedUntil || null,
+                                                                    })
+                                                                }
+                                                                className="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-300 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1"
+                                                            >
+                                                                <ShieldAlert className="w-3.5 h-3.5" />
+                                                                Access
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedAdmin(admin)}
+                                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            Full Profile
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -863,6 +910,27 @@ export function DirectorAdminsDirectorySection({
                     </div>
                 </div>
             )}
+
+            <InAppPersonnelAccessModal
+                target={accessTarget}
+                portalMode="DIRECTOR"
+                token={session.token}
+                onClose={() => setAccessTarget(null)}
+                onCompleted={(res) => {
+                    if (res.mode === "HARD_DELETE") {
+                        setAdmins((prev) => prev.filter((a) => a.userId !== res.userId));
+                    } else {
+                        setAdmins((prev) =>
+                            prev.map((a) =>
+                                a.userId === res.userId ? { ...a, accessStatus: res.accessStatus } : a
+                            )
+                        );
+                    }
+                    void loadDirectory();
+                    void onRefreshBootstrap?.();
+                }}
+                onToast={onToast}
+            />
         </div>
     );
 }
@@ -872,9 +940,11 @@ export function DirectorAdminsDirectorySection({
 export function DirectorTeachersDirectorySection({
     session,
     onToast,
+    onRefreshBootstrap,
 }: {
     session: PortalSessionState;
     onToast: (msg: string) => void;
+    onRefreshBootstrap?: () => Promise<void> | void;
 }) {
     const [loading, setLoading] = useState(true);
     const [institutionName, setInstitutionName] = useState(
@@ -883,11 +953,14 @@ export function DirectorTeachersDirectorySection({
     const [campuses, setCampuses] = useState<any[]>([]);
     const [teachers, setTeachers] = useState<any[]>([]);
     const [selectedCampusId, setSelectedCampusId] = useState("ALL");
+    const [accessFilter, setAccessFilter] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED" | "ALL">("ACTIVE");
     const [roleFilter, setRoleFilter] = useState<
         "ALL" | "CLASS_TEACHER" | "SUBJECT_TEACHER" | "BOTH" | "UNASSIGNED"
     >("ALL");
     const [search, setSearch] = useState("");
     const [selectedTeacher, setSelectedTeacher] = useState<any | null>(null);
+    const [teacherAccessTarget, setTeacherAccessTarget] =
+        useState<UniPortPersonnelAccessTarget | null>(null);
 
     const directorScope = `director:${session.user.id}`;
 
@@ -972,6 +1045,8 @@ export function DirectorTeachersDirectorySection({
     const filteredTeachers = useMemo(() => {
         const q = search.trim().toLowerCase();
         return teachers.filter((t) => {
+            const st = String(t.accessStatus || "ACTIVE").toUpperCase();
+            if (accessFilter !== "ALL" && st !== accessFilter) return false;
             if (selectedCampusId !== "ALL" && t.campusId !== selectedCampusId) return false;
             if (roleFilter === "CLASS_TEACHER" && !t.isClassTeacher) return false;
             if (roleFilter === "SUBJECT_TEACHER" && !t.isSubjectTeacher) return false;
@@ -991,7 +1066,7 @@ export function DirectorTeachersDirectorySection({
             }
             return true;
         });
-    }, [teachers, selectedCampusId, roleFilter, search]);
+    }, [teachers, selectedCampusId, accessFilter, roleFilter, search]);
 
     const groupedByCampus = useMemo(() => {
         const targetCampuses =
@@ -1113,7 +1188,17 @@ export function DirectorTeachersDirectorySection({
                     })}
                 </div>
 
-                <div className="flex flex-1 items-center gap-2 lg:justify-end">
+                <div className="flex flex-1 items-center gap-2 lg:justify-end flex-wrap">
+                    <select
+                        value={accessFilter}
+                        onChange={(e) => setAccessFilter(e.target.value as any)}
+                        className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold"
+                    >
+                        <option value="ACTIVE">Active Faculty Only</option>
+                        <option value="SUSPENDED">Suspended</option>
+                        <option value="TERMINATED">Terminated</option>
+                        <option value="ALL">All Statuses</option>
+                    </select>
                     <select
                         value={roleFilter}
                         onChange={(e) => setRoleFilter(e.target.value as any)}
@@ -1190,6 +1275,10 @@ export function DirectorTeachersDirectorySection({
                                                                 <p className="font-bold text-sm text-slate-900 dark:text-slate-100">
                                                                     {teacher.name}
                                                                 </p>
+                                                                <UniPortPersonnelAccessBadge
+                                                                    accessStatus={teacher.accessStatus}
+                                                                    suspendedUntil={teacher.suspendedUntil}
+                                                                />
                                                                 {teacher.gender && (
                                                                     <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 text-[9px] font-semibold uppercase">
                                                                         {teacher.gender}
@@ -1257,14 +1346,34 @@ export function DirectorTeachersDirectorySection({
                                                     <p>{teacher.examsCreatedCount} Exams</p>
                                                     <p>{teacher.scoreSubmissionsCount} Scores</p>
                                                 </td>
-                                                <td className="py-3.5 px-5 text-right">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedTeacher(teacher)}
-                                                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
-                                                    >
-                                                        Full Profile
-                                                    </button>
+                                                <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setTeacherAccessTarget({
+                                                                    userId: teacher.userId,
+                                                                    name: teacher.name,
+                                                                    email: teacher.email,
+                                                                    role: "TEACHER",
+                                                                    accessStatus: teacher.accessStatus || "ACTIVE",
+                                                                    revokedReason: teacher.revokedReason || null,
+                                                                    suspendedUntil: teacher.suspendedUntil || null,
+                                                                })
+                                                            }
+                                                            className="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-300 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1"
+                                                        >
+                                                            <ShieldAlert className="w-3.5 h-3.5" />
+                                                            Access
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedTeacher(teacher)}
+                                                            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+                                                        >
+                                                            Full Profile
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -1417,6 +1526,27 @@ export function DirectorTeachersDirectorySection({
                     </div>
                 </div>
             )}
+
+            <InAppPersonnelAccessModal
+                target={teacherAccessTarget}
+                portalMode="DIRECTOR"
+                token={session.token}
+                onClose={() => setTeacherAccessTarget(null)}
+                onCompleted={(res) => {
+                    if (res.mode === "HARD_DELETE") {
+                        setTeachers((prev) => prev.filter((t) => t.userId !== res.userId));
+                    } else {
+                        setTeachers((prev) =>
+                            prev.map((t) =>
+                                t.userId === res.userId ? { ...t, accessStatus: res.accessStatus } : t
+                            )
+                        );
+                    }
+                    void loadDirectory();
+                    void onRefreshBootstrap?.();
+                }}
+                onToast={onToast}
+            />
         </div>
     );
 }

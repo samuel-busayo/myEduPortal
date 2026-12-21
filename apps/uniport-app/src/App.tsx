@@ -10,26 +10,38 @@ import { WelcomeGateway } from "./components/onboarding/WelcomeGateway";
 import { ParentDashboard } from "./components/parent/ParentDashboard";
 import { StudentPortalDashboard } from "./components/student/StudentPortalDashboard";
 import { TeacherDashboard } from "./components/teacher/TeacherDashboard";
+import { UniPortTopProgressBar } from "./components/NavigationProgress";
 import { UpdateChecker } from "./components/UpdateChecker";
+import { triggerNavigationLoading } from "./lib/loadingTracker";
 import { useNetwork } from "./hooks/useNetwork";
 import {
     fetchSchoolMetadata,
     getActivePortalSession,
     getSchoolConfig,
     getStudentEcosystem,
+    isOfflineAuthExpired,
     listSavedPortalAccounts,
     logoutPortalSession,
     removeSavedPortalAccount,
     savePortalSession,
+    scrubSavedAccountPassword,
     setStudentEcosystem,
     syncStudentToCbtVault,
+    touchActiveSessionOnlineVerified,
     updateActivePortalSession,
     wipeLocalWorkspaceOnTenantPurge,
+    wipeRevokedUserWorkspace,
     type PortalSessionState,
     type SavedPortalAccount,
     type SchoolConfig,
 } from "./lib/auth";
-import { subscribeTenantPurged } from "./lib/portalApi";
+import {
+    portalFetch,
+    subscribeAccountRevoked,
+    subscribeOnlineAuthVerified,
+    subscribeTenantPurged,
+} from "./lib/portalApi";
+import { PORTAL_ENDPOINTS } from "./lib/portalEndpoints";
 import { cbtDb, isExamWindowClosed } from "./lib/db";
 import { formatExamScheduleDate, isExamNotStarted } from "./lib/cbtUtils";
 import {
@@ -45,8 +57,11 @@ import {
 } from "./lib/themeColors";
 import { unifiedDb } from "./lib/unifiedDb";
 import { configureUniPortBackgroundSync } from "./lib/backgroundSyncService";
-import { clearVaultMemoryForScope } from "./lib/portalQueryStore";
-import { configureUniPortNotifications } from "./lib/uniportNotificationService";
+import { clearVaultMemoryForScope, clearVaultMemoryForUser } from "./lib/portalQueryStore";
+import {
+    clearNativeBackgroundSession,
+    configureUniPortNotifications,
+} from "./lib/uniportNotificationService";
 
 type GatewayScreen =
     | "booting"
@@ -72,6 +87,90 @@ export default function App() {
     const [antiCheatActive, setAntiCheatActive] = useState(false);
     const [purgeNotice, setPurgeNotice] = useState<string | null>(null);
 
+    // Keep lastOnlineVerifiedAt fresh whenever any authenticated request succeeds
+    useEffect(() => {
+        return subscribeOnlineAuthVerified(() => {
+            void touchActiveSessionOnlineVerified()
+                .then((updated) => {
+                    if (updated) {
+                        setSession((prev) =>
+                            prev && prev.user.id === updated.user.id ? updated : prev
+                        );
+                    }
+                })
+                .catch(() => { });
+        });
+    }, []);
+
+    // Enforce remote personnel termination / suspension / force sign-out immediately
+    useEffect(() => {
+        return subscribeAccountRevoked((payload) => {
+            void (async () => {
+                const curSession = sessionRef.current;
+                const curSchool = schoolRef.current;
+                const uid = curSession?.user?.id;
+                setActiveExamData(null);
+                setAntiCheatActive(false);
+                await clearNativeBackgroundSession().catch(() => { });
+
+                if (payload.code === "ACCOUNT_TERMINATED") {
+                    const { remainingSavedAccounts } = await wipeRevokedUserWorkspace({
+                        userId: uid || "",
+                        schoolId: curSession?.school?.schoolId || curSchool?.schoolId,
+                        subdomain: curSession?.school?.subdomain || curSchool?.subdomain,
+                        identifier:
+                            curSession?.user?.admissionNumber || curSession?.user?.email,
+                        role: curSession?.user?.role,
+                    });
+                    setSavedAccounts(remainingSavedAccounts);
+                    setSession(null);
+                    applyRoleEcosystemOrientation(null, "PORTAL");
+                    if (remainingSavedAccounts.length === 0 || !curSchool) {
+                        setSchool(null);
+                        resetDefaultSchoolThemeCssVars();
+                        setScreen("welcome");
+                    } else {
+                        applySchoolThemeCssVars(
+                            curSchool.themePrimary,
+                            curSchool.themeSecondary
+                        );
+                        setScreen("login");
+                    }
+                } else {
+                    await logoutPortalSession();
+                    if (uid) {
+                        clearVaultMemoryForUser(uid);
+                        const updatedAccounts = await scrubSavedAccountPassword({
+                            userId: uid,
+                            subdomain: curSession?.school?.subdomain || curSchool?.subdomain,
+                            identifier:
+                                curSession?.user?.admissionNumber || curSession?.user?.email,
+                            removeSavedEntry: false,
+                        });
+                        setSavedAccounts(updatedAccounts);
+                    }
+                    setSession(null);
+                    applyRoleEcosystemOrientation(null, "PORTAL");
+                    if (curSchool) {
+                        applySchoolThemeCssVars(
+                            curSchool.themePrimary,
+                            curSchool.themeSecondary
+                        );
+                        setScreen("login");
+                    } else {
+                        resetDefaultSchoolThemeCssVars();
+                        setScreen("welcome");
+                    }
+                }
+
+                setPurgeNotice(
+                    payload.message ||
+                    "Your portal access has been revoked or suspended by school administration."
+                );
+            })();
+        });
+    }, []);
+
     // Wipe local offline SQLite & session vaults immediately if backend reports TENANT_PURGED
     useEffect(() => {
         return subscribeTenantPurged((msg) => {
@@ -86,7 +185,7 @@ export default function App() {
                 applyRoleEcosystemOrientation(null, "PORTAL");
                 setPurgeNotice(
                     msg ||
-                        "This school portal was permanently deleted. Local offline data has been wiped."
+                    "This school portal was permanently deleted. Local offline data has been wiped."
                 );
                 setScreen("welcome");
             })();
@@ -117,6 +216,19 @@ export default function App() {
             }
 
             if (storedSession) {
+                if (typeof navigator !== "undefined" && !navigator.onLine && isOfflineAuthExpired(storedSession)) {
+                    await logoutPortalSession();
+                    await clearNativeBackgroundSession().catch(() => { });
+                    if (!mounted) return;
+                    setSession(null);
+                    applyRoleEcosystemOrientation(null, "PORTAL");
+                    setPurgeNotice(
+                        "Offline verification timeout reached. Please connect to the internet and sign in again to verify your access."
+                    );
+                    setScreen(storedSchool ? "login" : "welcome");
+                    return;
+                }
+
                 setSession(storedSession);
                 setSchool(storedSession.school);
                 applySchoolThemeCssVars(
@@ -134,6 +246,18 @@ export default function App() {
                 setStudentEcosystemState(eco);
                 applyRoleEcosystemOrientation(storedSession.user.role, eco);
                 setScreen("workspace");
+
+                if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                    void portalFetch(
+                        PORTAL_ENDPOINTS.SYNC_DIGEST(
+                            storedSession.activeCampusId || undefined
+                        ),
+                        {
+                            token: storedSession.token,
+                            campusId: storedSession.activeCampusId || undefined,
+                        }
+                    ).catch(() => { });
+                }
             } else if (storedSchool) {
                 applyRoleEcosystemOrientation(null, "PORTAL");
                 setScreen("login");
@@ -183,6 +307,7 @@ export default function App() {
         }
         setStudentEcosystemState(eco);
         applyRoleEcosystemOrientation(nextSession.user.role, eco);
+        triggerNavigationLoading("Loading workspace...");
         setScreen("workspace");
     }, []);
 
@@ -225,6 +350,9 @@ export default function App() {
     const handleSwitchStudentEcosystem = useCallback(
         async (target: StudentEcosystem) => {
             if (!session || session.user.role !== "STUDENT") return;
+            triggerNavigationLoading(
+                target === "EXAM_ROOM" ? "Opening CBT Exam Room..." : "Returning to Student Portal..."
+            );
             await setStudentEcosystem(session.user.id, target);
             if (target === "EXAM_ROOM") {
                 await syncStudentToCbtVault(session);
@@ -263,6 +391,15 @@ export default function App() {
             isOnline,
             campusId: session?.activeCampusId || undefined,
         });
+        if (session && isOnline) {
+            void portalFetch(
+                PORTAL_ENDPOINTS.SYNC_DIGEST(session.activeCampusId || undefined),
+                {
+                    token: session.token,
+                    campusId: session.activeCampusId || undefined,
+                }
+            ).catch(() => { });
+        }
     }, [session, isOnline, antiCheatActive]);
 
     const handleSchoolBrandingUpdated = useCallback(
@@ -283,6 +420,10 @@ export default function App() {
                 DEFAULT_SCHOOL_SECONDARY;
             const nextName = freshSchool.name || baseSchool.schoolName || "";
             const nextLogo = freshSchool.logoUrl ?? baseSchool.logoUrl;
+            const nextOfflineMaxDays =
+                freshSchool.offlineAuthMaxDays !== undefined
+                    ? Number(freshSchool.offlineAuthMaxDays || 0)
+                    : Number(baseSchool.offlineAuthMaxDays || 0);
 
             applySchoolThemeCssVars(nextPrimary, nextSecondary);
 
@@ -290,7 +431,8 @@ export default function App() {
                 baseSchool.schoolName === nextName &&
                 baseSchool.themePrimary === nextPrimary &&
                 baseSchool.themeSecondary === nextSecondary &&
-                baseSchool.logoUrl === nextLogo
+                baseSchool.logoUrl === nextLogo &&
+                Number(baseSchool.offlineAuthMaxDays || 0) === nextOfflineMaxDays
             ) {
                 return;
             }
@@ -302,6 +444,7 @@ export default function App() {
                     themePrimary: nextPrimary,
                     themeSecondary: nextSecondary,
                     logoUrl: nextLogo,
+                    offlineAuthMaxDays: nextOfflineMaxDays,
                 },
             });
             if (updated) {
@@ -368,6 +511,19 @@ export default function App() {
         async (acc: SavedPortalAccount) => {
             try {
                 if (acc.lastSession && !navigator.onLine) {
+                    if (isOfflineAuthExpired(acc.lastSession)) {
+                        setSchool(acc.lastSession.school);
+                        applySchoolThemeCssVars(
+                            acc.lastSession.school.themePrimary,
+                            acc.lastSession.school.themeSecondary
+                        );
+                        setPrefillIdentifier(acc.identifier);
+                        setPurgeNotice(
+                            "Offline verification limit reached. Connect to the internet and sign in again to verify your account."
+                        );
+                        setScreen("login");
+                        return;
+                    }
                     const restored = await savePortalSession(acc.lastSession);
                     await handleAuthenticated(restored);
                     return;
@@ -395,24 +551,27 @@ export default function App() {
 
     if (screen === "booting") {
         return (
-            <div className="min-h-screen w-full bg-slate-950 text-white flex flex-col items-center justify-center gap-5 px-6">
-                <div className="relative flex items-center justify-center w-24 h-24">
+            <div className="min-h-screen w-full bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center gap-5 px-6">
+                <UniPortTopProgressBar />
+                <div className="relative flex items-center justify-center w-20 h-20">
                     <span
-                        className="absolute inset-0 rounded-full border-[3.5px] border-slate-800 border-t-indigo-400 border-r-indigo-400/50 animate-spin"
+                        className="absolute inset-0 rounded-full border-4 border-primary/20 dark:border-slate-800 border-t-primary dark:border-t-sky-400 animate-spin"
                         aria-hidden="true"
                     />
                     <img
                         src="/schmgt_logo.png"
                         alt="SchMgt UniPort"
-                        className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-lg"
+                        className="w-11 h-11 rounded-xl bg-white p-1 shadow-sm border border-slate-200 dark:border-slate-700"
                     />
                 </div>
-                <div className="text-center space-y-1">
-                    <p className="text-sm font-black tracking-wide">SchMgt UniPort</p>
-                    <p className="text-xs text-slate-400 inline-flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-ping" />
-                        Restoring offline workspace...
-                    </p>
+                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0b1224] px-4 py-1.5 shadow-sm">
+                    <span
+                        className="h-3.5 w-3.5 rounded-full border-2 border-primary/25 dark:border-sky-400/25 border-t-primary dark:border-t-sky-400 animate-spin shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-200">
+                        Loading workspace...
+                    </span>
                 </div>
             </div>
         );
@@ -420,6 +579,7 @@ export default function App() {
 
     return (
         <>
+            {!antiCheatActive && <UniPortTopProgressBar />}
             {purgeNotice && (
                 <div className="bg-rose-600 text-white px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3 z-50 relative">
                     <span>{purgeNotice}</span>

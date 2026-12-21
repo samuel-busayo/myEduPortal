@@ -32,6 +32,10 @@ const PORTAL_USER_SELECT = {
     email: true,
     role: true,
     schoolId: true,
+    accessStatus: true,
+    tokenVersion: true,
+    revokedReason: true,
+    suspendedUntil: true,
     school: { select: { id: true, groupId: true } },
     hashedPassword: true,
     mustChangePassword: true,
@@ -125,6 +129,7 @@ export async function POST(req: Request) {
                     status: true,
                     deletedAt: true,
                     requireAdmin2FA: true,
+                    offlineAuthMaxDays: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -137,6 +142,7 @@ export async function POST(req: Request) {
                             name: true,
                             campusName: true,
                             requireAdmin2FA: true,
+                            offlineAuthMaxDays: true,
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
@@ -154,6 +160,7 @@ export async function POST(req: Request) {
                     status: true,
                     deletedAt: true,
                     requireAdmin2FA: true,
+                    offlineAuthMaxDays: true,
                     logoUrl: true,
                     themePrimary: true,
                     themeSecondary: true,
@@ -165,6 +172,7 @@ export async function POST(req: Request) {
                             status: true,
                             deletedAt: true,
                             requireAdmin2FA: true,
+                            offlineAuthMaxDays: true,
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
@@ -419,6 +427,69 @@ export async function POST(req: Request) {
             );
         }
 
+        const uniPortNow = new Date();
+        if (user.accessStatus === "TERMINATED") {
+            await recordAuditLog({
+                schoolId: targetSchool?.id ?? user.schoolId ?? null,
+                groupId: group?.id ?? user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+                actorUserId: user.id,
+                actorName: user.name,
+                actorEmail: user.email,
+                actorRole: roleUpper,
+                action: "AUTH_LOGIN_FAILED",
+                resourceType: "AUTH_SESSION",
+                resourceId: user.id,
+                ...extractRequestMeta(req),
+                metadata: { channel: "UNIPORT", subdomain: cleanSubdomain, reason: "ACCOUNT_TERMINATED" },
+            });
+            return portalJson(
+                {
+                    code: "ACCOUNT_TERMINATED",
+                    error: user.revokedReason
+                        ? `Your portal access has been revoked: ${user.revokedReason}`
+                        : "Your portal access has been terminated by your school administrator.",
+                },
+                { status: 403 }
+            );
+        }
+
+        if (user.accessStatus === "SUSPENDED") {
+            if (user.suspendedUntil && user.suspendedUntil <= uniPortNow) {
+                await prisma.user
+                    .update({
+                        where: { id: user.id },
+                        data: { accessStatus: "ACTIVE", suspendedUntil: null },
+                    })
+                    .catch(() => {});
+            } else {
+                await recordAuditLog({
+                    schoolId: targetSchool?.id ?? user.schoolId ?? null,
+                    groupId: group?.id ?? user.directorProfile?.groupId ?? user.school?.groupId ?? null,
+                    actorUserId: user.id,
+                    actorName: user.name,
+                    actorEmail: user.email,
+                    actorRole: roleUpper,
+                    action: "AUTH_LOGIN_FAILED",
+                    resourceType: "AUTH_SESSION",
+                    resourceId: user.id,
+                    ...extractRequestMeta(req),
+                    metadata: { channel: "UNIPORT", subdomain: cleanSubdomain, reason: "ACCOUNT_SUSPENDED" },
+                });
+                const untilTxt = user.suspendedUntil
+                    ? ` until ${user.suspendedUntil.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+                    : "";
+                return portalJson(
+                    {
+                        code: "ACCOUNT_SUSPENDED",
+                        error: user.revokedReason
+                            ? `Your account is suspended${untilTxt}: ${user.revokedReason}`
+                            : `Your account is suspended${untilTxt}. Please contact your school administrator.`,
+                    },
+                    { status: 403 }
+                );
+            }
+        }
+
         if (!user.hashedPassword || !(await bcrypt.compare(cleanPassword, user.hashedPassword))) {
             await recordAuditLog({
                 schoolId: targetSchool?.id ?? user.schoolId ?? null,
@@ -504,6 +575,7 @@ export async function POST(req: Request) {
                         logoUrl: true,
                         themePrimary: true,
                         themeSecondary: true,
+                        offlineAuthMaxDays: true,
                         campuses: {
                             where: { status: "ACTIVE", deletedAt: null },
                             orderBy: { createdAt: "asc" },
@@ -525,6 +597,7 @@ export async function POST(req: Request) {
                 role: "DIRECTOR",
                 schoolId: null,
                 groupId: directorGroup?.id || user.directorProfile?.groupId || null,
+                tv: user.tokenVersion ?? 1,
             });
 
             const mappedCampuses = (directorGroup?.campuses || []).map((c: any) => ({
@@ -578,6 +651,7 @@ export async function POST(req: Request) {
                     themePrimary: directorGroup?.themePrimary || "#1e3a5f",
                     themeSecondary: directorGroup?.themeSecondary || "#c8a84b",
                     logoUrl: directorGroup?.logoUrl || null,
+                    offlineAuthMaxDays: Number(directorGroup?.offlineAuthMaxDays ?? 0),
                 },
                 user: {
                     id: user.id,
@@ -614,6 +688,7 @@ export async function POST(req: Request) {
             role: roleUpper,
             schoolId: roleUpper === "PARENT" ? user.schoolId || targetSchool.id : targetSchool.id,
             groupId: group?.id || targetSchool.group?.id || null,
+            tv: user.tokenVersion ?? 1,
         });
 
         const studentClassName = user.studentProfile
@@ -716,6 +791,12 @@ export async function POST(req: Request) {
                 themePrimary: themePrimary || "#1e3a5f",
                 themeSecondary: themeSecondary || "#c8a84b",
                 logoUrl: schoolLogoUrl,
+                offlineAuthMaxDays: Number(
+                    targetSchool.offlineAuthMaxDays ||
+                        group?.offlineAuthMaxDays ||
+                        targetSchool.group?.offlineAuthMaxDays ||
+                        0
+                ),
             },
             user: {
                 id: user.id,

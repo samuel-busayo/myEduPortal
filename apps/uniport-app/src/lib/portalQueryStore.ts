@@ -222,6 +222,21 @@ export function clearVaultMemoryForScope(scopePrefix: string): void {
     }
 }
 
+export function clearVaultMemoryForUser(userId: string): void {
+    const clean = (userId || "").trim();
+    if (!clean) return;
+    for (const k of Array.from(ramSnapshots.keys())) {
+        if (k.includes(clean)) {
+            ramSnapshots.delete(k);
+        }
+    }
+    for (const k of Array.from(scopedDraftState.keys())) {
+        if (k.includes(clean)) {
+            scopedDraftState.delete(k);
+        }
+    }
+}
+
 export function clearAllVaultMemory(): void {
     ramSnapshots.clear();
     tempIdMap.clear();

@@ -11,6 +11,7 @@ import { resolveActiveClassTeacher } from "@/lib/active-class";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
 import {
     authenticatePortalApiRequest,
+    portalAuthErrorResponse,
     VerifiedPortalApiContext,
 } from "@/lib/portal-token";
 import { handleUsersAdminAction } from "@/lib/portal-admin/users-handlers";
@@ -1178,6 +1179,27 @@ async function executeExtendedMutation(
         );
     }
 
+    // 3b. Curriculum & Scheme of Work Hub mutations (offline queue replay)
+    if (action.startsWith("CURRICULUM_")) {
+        if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
+            throw new Error("Unauthorized for Curriculum Hub mutation");
+        }
+        const subAction =
+            action === "CURRICULUM_ACTION"
+                ? String(p.action || "").toUpperCase()
+                : action.replace(/^CURRICULUM_/, "");
+        const mod = await import("../curriculum/route");
+        return unwrapRouteResponse(
+            await mod.POST(
+                makeReq("POST", {
+                    ...p,
+                    action: subAction,
+                    campusId: item.campusId || p.campusId || schoolId,
+                })
+            )
+        );
+    }
+
     if (action === "ENOTE_CREATE") {
         if (!["DIRECTOR", "ADMIN", "TEACHER"].includes(role)) {
             throw new Error("Unauthorized to upload E-Notes");
@@ -1297,6 +1319,7 @@ async function executeExtendedMutation(
             userId: context.user.id,
             userName: context.user.name,
             role,
+            actorPermissions: context.user.adminPermissions,
         };
         const outcome =
             (await handleUsersAdminAction(adminAction, { campusId: schoolId, ...p }, adminCtx)) ??
@@ -1336,7 +1359,7 @@ export async function POST(req: Request) {
             body?.campusId || mutations[0]?.campusId
         );
         if (!headerAuth.ok) {
-            return portalJson({ error: headerAuth.error }, { status: headerAuth.status });
+            return portalAuthErrorResponse(headerAuth, req);
         }
 
         // Seed Temp-ID resolution map from recent PortalSyncReceipts for multi-batch continuity

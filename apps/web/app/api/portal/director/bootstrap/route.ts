@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 import { getTenantBillingOverviewForUser } from "@/lib/saas-billing-server";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     try {
         const auth = await authenticatePortalApiRequest(req, ["DIRECTOR"]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const user = auth.context.user;
@@ -30,6 +30,7 @@ export async function GET(req: Request) {
                         themePrimary: true,
                         themeSecondary: true,
                         maxCampuses: true,
+                        offlineAuthMaxDays: true,
                         status: true,
                     },
                 },
@@ -76,7 +77,7 @@ export async function GET(req: Request) {
                 campusIds.length
                     ? prisma.user.groupBy({
                         by: ["schoolId"],
-                        where: { schoolId: { in: campusIds }, role: "TEACHER" },
+                        where: { schoolId: { in: campusIds }, role: "TEACHER", accessStatus: "ACTIVE" },
                         _count: { id: true },
                     })
                     : Promise.resolve([]),
@@ -95,12 +96,18 @@ export async function GET(req: Request) {
                             name: true,
                             email: true,
                             schoolId: true,
+                            accessStatus: true,
+                            accessRevokedAt: true,
+                            revokedReason: true,
+                            suspendedUntil: true,
                             createdAt: true,
                             adminProfile: {
                                 select: {
                                     id: true,
                                     roleTitle: true,
                                     isApproved: true,
+                                    terminatedAt: true,
+                                    terminationCategory: true,
                                 },
                             },
                         },
@@ -168,6 +175,12 @@ export async function GET(req: Request) {
             userId: a.id,
             name: a.name,
             email: a.email,
+            accessStatus: a.accessStatus,
+            accessRevokedAt: a.accessRevokedAt?.toISOString() ?? null,
+            revokedReason: a.revokedReason ?? null,
+            suspendedUntil: a.suspendedUntil?.toISOString() ?? null,
+            terminatedAt: a.adminProfile?.terminatedAt?.toISOString() ?? null,
+            terminationCategory: a.adminProfile?.terminationCategory ?? null,
             roleTitle: a.adminProfile?.roleTitle || "Campus Administrator",
             isApproved: a.adminProfile?.isApproved ?? true,
             campusId: a.schoolId,
@@ -240,7 +253,7 @@ export async function GET(req: Request) {
                 totalStudents,
                 totalTeachers,
                 pendingAdminApprovals: formattedAdmins.filter(
-                    (a: any) => !a.isApproved
+                    (a: any) => !a.isApproved && a.accessStatus === "ACTIVE"
                 ).length,
             },
             snapshotAt: new Date().toISOString(),

@@ -5,10 +5,12 @@ import { recordAuditLog } from "@/lib/audit-log";
 import { prisma as db } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { assertActiveServerUserSession } from "@/lib/server-session";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendAdminWelcomeEmail } from "@/lib/email";
 import { decryptPassword } from "@/lib/password-vault";
+import { executePersonnelLifecycleAction } from "@/lib/personnel-lifecycle";
 import { resolveAssessmentCategory } from "@/lib/cbt-category";
 import { uploadBrandingLogoAsset } from "@/lib/logo-storage";
 
@@ -37,6 +39,8 @@ async function authenticateDirector() {
     if (user.role !== "DIRECTOR" && user.role !== "SUPERADMIN") {
         throw new Error("Forbidden: Requires School Director privileges");
     }
+
+    await assertActiveServerUserSession(user.id, user.tv);
 
     // Lookup Director Profile
     const directorProfile = await db.directorProfile.findUnique({
@@ -656,23 +660,24 @@ export async function rejectCoAdmin(adminProfileId: string) {
             return { success: false, error: "Administrator record not found or unauthorized." };
         }
 
-        // Deleting the User cascades and removes AdminProfile
-        await db.user.delete({
-            where: { id: profile.userId }
+        const res = await executePersonnelLifecycleAction({
+            actor: {
+                userId,
+                name: "School Director",
+                role: "DIRECTOR",
+                permissions: ["FULL_ADMIN"],
+            },
+            targetUserId: profile.userId,
+            groupId: group.id,
+            mode: "HARD_DELETE",
         });
 
-        await recordAuditLog({
-            schoolId: profile.schoolId,
-            groupId: group.id,
-            actorUserId: userId,
-            actorRole: "DIRECTOR",
-            action: "ADMIN_REJECT_DELETE",
-            resourceType: "ADMIN_PROFILE",
-            resourceId: profile.id,
-            metadata: { targetUserId: profile.userId, roleTitle: profile.roleTitle },
-        });
+        if (!res.ok) {
+            return { success: false, error: res.error };
+        }
 
         revalidatePath("/director/approvals");
+        revalidatePath("/director/administrators");
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };

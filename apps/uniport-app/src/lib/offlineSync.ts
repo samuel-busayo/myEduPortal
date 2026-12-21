@@ -388,6 +388,10 @@ class UniPortSyncEngine {
 
             this.lastSyncedAt = Date.now();
         } catch (err: any) {
+            if (err?.code === "ACCOUNT_TERMINATED") {
+                this.lastError = err?.message || "Account terminated";
+                return { appliedCount, failedCount };
+            }
             this.lastError = err?.message || "Sync interrupted";
             for (const m of processedBatch) {
                 await unifiedDb.updateMutationStatus(m.mutationId, "PENDING", null, false);

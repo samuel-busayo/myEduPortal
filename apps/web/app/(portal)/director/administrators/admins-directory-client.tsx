@@ -27,6 +27,11 @@ import {
 } from "lucide-react";
 import { StaffCredentialControls } from "@/components/director/credential-cell";
 import { PortalHeroHeader } from "@/components/portal-hero-header";
+import {
+    PersonnelAccessBadge,
+    PersonnelAccessModal,
+    type PersonnelAccessTarget,
+} from "@/components/personnel/PersonnelAccessModal";
 import { approveCoAdmin, updateCoAdminPermissions } from "@/app/actions/director";
 import { ALL_ADMIN_PERMISSION_SCOPES, AdminPermissionScope } from "@/lib/admin-rbac";
 import { cn } from "@/lib/utils";
@@ -47,6 +52,9 @@ interface AdminRecord {
     password: string | null;
     isLegacyPassword: boolean;
     mustChangePassword: boolean;
+    accessStatus?: string | null;
+    revokedReason?: string | null;
+    suspendedUntil?: string | null;
     roleTitle: string;
     permissionScope?: string;
     permissions?: string[];
@@ -80,8 +88,10 @@ export function AdminsDirectoryClient({
     const [admins, setAdmins] = useState<AdminRecord[]>(initialAdmins);
     const [selectedCampusId, setSelectedCampusId] = useState<string>("ALL");
     const [approvalFilter, setApprovalFilter] = useState<"ALL" | "APPROVED" | "PENDING">("ALL");
+    const [accessTab, setAccessTab] = useState<"ACTIVE" | "SUSPENDED" | "TERMINATED">("ACTIVE");
     const [search, setSearch] = useState("");
     const [selectedAdmin, setSelectedAdmin] = useState<AdminRecord | null>(null);
+    const [accessTarget, setAccessTarget] = useState<PersonnelAccessTarget | null>(null);
     const [approvingId, setApprovingId] = useState<string | null>(null);
     const [savingPerms, setSavingPerms] = useState(false);
 
@@ -174,6 +184,8 @@ export function AdminsDirectoryClient({
 
     const filteredAdmins = useMemo(() => {
         return admins.filter((a) => {
+            const st = String(a.accessStatus || "ACTIVE").toUpperCase();
+            if (st !== accessTab) return false;
             if (selectedCampusId !== "ALL" && a.campusId !== selectedCampusId) return false;
             if (approvalFilter === "APPROVED" && !a.isApproved) return false;
             if (approvalFilter === "PENDING" && a.isApproved) return false;
@@ -283,6 +295,39 @@ export function AdminsDirectoryClient({
             </div>
 
             {/* Filters Bar */}
+            <div className="flex flex-wrap items-center gap-2">
+                {(
+                    [
+                        { key: "ACTIVE", label: "Active Administrators" },
+                        { key: "SUSPENDED", label: "Suspended" },
+                        { key: "TERMINATED", label: "Terminated / Former Admins" },
+                    ] as const
+                ).map((t) => {
+                    const count = admins.filter(
+                        (item) => String(item.accessStatus || "ACTIVE").toUpperCase() === t.key
+                    ).length;
+                    return (
+                        <button
+                            key={t.key}
+                            type="button"
+                            onClick={() => setAccessTab(t.key)}
+                            className={cn(
+                                "px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors",
+                                accessTab === t.key
+                                    ? t.key === "TERMINATED"
+                                        ? "bg-rose-600 text-white border-rose-600"
+                                        : t.key === "SUSPENDED"
+                                          ? "bg-amber-600 text-white border-amber-600"
+                                          : "bg-slate-900 text-white border-slate-900"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                            )}
+                        >
+                            {t.label} ({count})
+                        </button>
+                    );
+                })}
+            </div>
+
             <Card className="rounded-2xl border-border/60 shadow-sm">
                 <CardContent className="p-4 flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
                     {/* Campus Pills */}
@@ -399,7 +444,13 @@ export function AdminsDirectoryClient({
                                                                 {admin.name.slice(0, 2).toUpperCase()}
                                                             </div>
                                                             <div>
-                                                                <p className="font-bold text-slate-900 text-sm">{admin.name}</p>
+                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                    <p className="font-bold text-slate-900 text-sm">{admin.name}</p>
+                                                                    <PersonnelAccessBadge
+                                                                        accessStatus={admin.accessStatus}
+                                                                        suspendedUntil={admin.suspendedUntil}
+                                                                    />
+                                                                </div>
                                                                 <p className="text-[11px] text-slate-400">
                                                                     {admin.examsCreatedCount} exams • {admin.notesUploadedCount} e-notes
                                                                 </p>
@@ -486,7 +537,7 @@ export function AdminsDirectoryClient({
                                                         })}
                                                     </td>
 
-                                                    <td className="py-4 px-6 text-right">
+                                                    <td className="py-4 px-6 text-right space-x-1.5 whitespace-nowrap">
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
@@ -494,7 +545,28 @@ export function AdminsDirectoryClient({
                                                             className="rounded-xl text-xs font-bold h-8"
                                                         >
                                                             <Eye className="w-3.5 h-3.5 mr-1.5" />
-                                                            Full Profile
+                                                            Profile
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setAccessTarget({
+                                                                    userId: admin.userId,
+                                                                    name: admin.name,
+                                                                    email: admin.email,
+                                                                    role: "ADMIN",
+                                                                    accessStatus: admin.accessStatus,
+                                                                    revokedReason: admin.revokedReason,
+                                                                    suspendedUntil: admin.suspendedUntil,
+                                                                })
+                                                            }
+                                                            className="rounded-xl text-xs font-bold h-8 border-rose-200 text-rose-700 hover:bg-rose-50"
+                                                        >
+                                                            {admin.accessStatus === "TERMINATED" ||
+                                                            admin.accessStatus === "SUSPENDED"
+                                                                ? "Reinstate"
+                                                                : "Revoke / Terminate"}
                                                         </Button>
                                                     </td>
                                                 </tr>
@@ -644,6 +716,23 @@ export function AdminsDirectoryClient({
                     )}
                 </DialogContent>
             </Dialog>
+
+            <PersonnelAccessModal
+                target={accessTarget}
+                onClose={() => setAccessTarget(null)}
+                onCompleted={({ mode, accessStatus }) => {
+                    if (!accessTarget) return;
+                    if (mode === "HARD_DELETE") {
+                        setAdmins((prev) => prev.filter((a) => a.userId !== accessTarget.userId));
+                    } else {
+                        setAdmins((prev) =>
+                            prev.map((a) =>
+                                a.userId === accessTarget.userId ? { ...a, accessStatus } : a
+                            )
+                        );
+                    }
+                }}
+            />
         </div>
     );
 }

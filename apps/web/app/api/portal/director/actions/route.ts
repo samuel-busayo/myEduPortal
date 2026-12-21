@@ -23,7 +23,12 @@ import {
     fetchDirectorTeachersDirectory,
     updateDirectorStaffPassword,
 } from "@/lib/portal-director/oversight-queries";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import {
+    ALLOWED_OFFLINE_AUTH_DAYS,
+    executePersonnelLifecycleAction,
+    getPersonnelTerminationImpact,
+} from "@/lib/personnel-lifecycle";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 
 export async function OPTIONS() {
     return portalOptionsResponse();
@@ -33,7 +38,7 @@ export async function GET(req: Request) {
     try {
         const auth = await authenticatePortalApiRequest(req, ["DIRECTOR", "SUPERADMIN"]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const group = await resolveDirectorGroup(auth.context.user.id, auth.context.user.role);
@@ -171,6 +176,28 @@ export async function GET(req: Request) {
                 return portalJson(await getDirectorAnalyticsData(group.id, tab));
             }
 
+            case "personnel_impact": {
+                const targetUserId = String(searchParams.get("userId") || "").trim();
+                if (!targetUserId) {
+                    return portalJson({ error: "userId is required" }, { status: 400 }, req);
+                }
+                const res = await getPersonnelTerminationImpact({
+                    actor: {
+                        userId: auth.context.user.id,
+                        name: auth.context.user.name,
+                        email: auth.context.user.email,
+                        role: auth.context.user.role,
+                        permissions: ["FULL_ADMIN"],
+                    },
+                    targetUserId,
+                    groupId: group.id,
+                });
+                if (!res.ok) {
+                    return portalJson({ error: res.error }, { status: res.status }, req);
+                }
+                return portalJson({ impact: res.impact }, { status: 200 }, req);
+            }
+
             default:
                 return portalJson({ error: `Unknown director view: ${view}` }, { status: 400 });
         }
@@ -187,7 +214,7 @@ export async function POST(req: Request) {
     try {
         const auth = await authenticatePortalApiRequest(req, ["DIRECTOR", "SUPERADMIN"]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const group = await resolveDirectorGroup(auth.context.user.id, auth.context.user.role);
@@ -504,6 +531,94 @@ export async function POST(req: Request) {
                 }
                 await db.directorAnnouncement.delete({ where: { id } });
                 return portalJson({ success: true });
+            }
+
+            case "TERMINATE_STAFF":
+            case "SUSPEND_STAFF":
+            case "REINSTATE_STAFF":
+            case "FORCE_SIGNOUT_STAFF":
+            case "DELETE_STAFF": {
+                const targetUserId = String(body?.userId || "").trim();
+                if (!targetUserId) {
+                    return portalJson({ error: "userId is required." }, { status: 400 }, req);
+                }
+                const mode =
+                    action === "TERMINATE_STAFF"
+                        ? "TERMINATE"
+                        : action === "SUSPEND_STAFF"
+                          ? "SUSPEND"
+                          : action === "REINSTATE_STAFF"
+                            ? "REINSTATE"
+                            : action === "FORCE_SIGNOUT_STAFF"
+                              ? "FORCE_SIGNOUT"
+                              : "HARD_DELETE";
+                const suspendedUntil = body?.suspendedUntilIso ? new Date(body.suspendedUntilIso) : null;
+                const res = await executePersonnelLifecycleAction({
+                    actor: {
+                        userId: auth.context.user.id,
+                        name: auth.context.user.name,
+                        email: auth.context.user.email,
+                        role: auth.context.user.role,
+                        permissions: ["FULL_ADMIN"],
+                    },
+                    targetUserId,
+                    groupId: group.id,
+                    mode,
+                    category: body?.category,
+                    reason: body?.reason,
+                    suspendedUntil: suspendedUntil && !Number.isNaN(suspendedUntil.getTime()) ? suspendedUntil : null,
+                    replacementSubjectTeacherId: body?.replacementSubjectTeacherId,
+                    replacementClassTeacherId: body?.replacementClassTeacherId,
+                    replacementHodTeacherId: body?.replacementHodTeacherId,
+                    handoverNotes: body?.handoverNotes,
+                });
+                if (!res.ok) {
+                    return portalJson({ error: res.error }, { status: res.status }, req);
+                }
+                return portalJson(
+                    {
+                        success: true,
+                        mode: res.mode,
+                        accessStatus: res.accessStatus,
+                        message: res.message,
+                    },
+                    { status: 200 },
+                    req
+                );
+            }
+
+            case "UPDATE_OFFLINE_POLICY": {
+                const maxDays = Number(body?.offlineAuthMaxDays);
+                if (!(ALLOWED_OFFLINE_AUTH_DAYS as readonly number[]).includes(maxDays)) {
+                    return portalJson(
+                        { error: "Offline verification limit must be Unlimited (0), 7, 14, or 30 days." },
+                        { status: 400 },
+                        req
+                    );
+                }
+                await db.$transaction([
+                    db.schoolGroup.update({
+                        where: { id: group.id },
+                        data: { offlineAuthMaxDays: maxDays },
+                    }),
+                    db.school.updateMany({
+                        where: { groupId: group.id, deletedAt: null },
+                        data: { offlineAuthMaxDays: maxDays },
+                    }),
+                ]);
+                await recordAuditLog({
+                    groupId: group.id,
+                    actorUserId: auth.context.user.id,
+                    actorName: auth.context.user.name,
+                    actorEmail: auth.context.user.email,
+                    actorRole: auth.context.user.role,
+                    action: "OFFLINE_AUTH_POLICY_UPDATED",
+                    resourceType: "SCHOOL_GROUP",
+                    resourceId: group.id,
+                    ...extractRequestMeta(req),
+                    metadata: { offlineAuthMaxDays: maxDays },
+                });
+                return portalJson({ success: true, offlineAuthMaxDays: maxDays }, { status: 200 }, req);
             }
 
             default:

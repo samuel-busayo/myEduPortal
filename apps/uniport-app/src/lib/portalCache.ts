@@ -52,3 +52,20 @@ export function clearPortalCacheForScope(scope: string): void {
     }
 }
 
+export function clearPortalCacheForUser(userId: string): void {
+    const clean = (userId || "").trim();
+    if (!clean || typeof window === "undefined") return;
+    try {
+        const keys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(CACHE_PREFIX) && k.includes(clean)) {
+                keys.push(k);
+            }
+        }
+        keys.forEach((k) => localStorage.removeItem(k));
+    } catch {
+        // Ignore
+    }
+}
+

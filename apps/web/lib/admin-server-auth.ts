@@ -71,10 +71,57 @@ export async function requireServerAdminScope(
 
     const adminProfile = await prisma.adminProfile.findUnique({
         where: { userId: String(user.id) },
-        select: { isApproved: true, permissionScope: true, permissions: true },
+        select: {
+            isApproved: true,
+            permissionScope: true,
+            permissions: true,
+            user: {
+                select: {
+                    accessStatus: true,
+                    tokenVersion: true,
+                    revokedReason: true,
+                    suspendedUntil: true,
+                },
+            },
+        },
     });
 
-    if (adminProfile && adminProfile.isApproved === false) {
+    if (!adminProfile || adminProfile.user?.accessStatus === "TERMINATED") {
+        throw new Error(
+            adminProfile?.user?.revokedReason
+                ? `Your portal access has been revoked: ${adminProfile.user.revokedReason}`
+                : "Your portal access has been revoked."
+        );
+    }
+
+    if (adminProfile.user?.accessStatus === "SUSPENDED") {
+        if (
+            adminProfile.user.suspendedUntil &&
+            adminProfile.user.suspendedUntil <= new Date()
+        ) {
+            await prisma.user
+                .update({
+                    where: { id: String(user.id) },
+                    data: { accessStatus: "ACTIVE", suspendedUntil: null },
+                })
+                .catch(() => {});
+        } else {
+            throw new Error(
+                adminProfile.user.revokedReason
+                    ? `Your administrator account is suspended: ${adminProfile.user.revokedReason}`
+                    : "Your administrator account is currently suspended."
+            );
+        }
+    }
+
+    if (
+        typeof adminProfile.user?.tokenVersion === "number" &&
+        (typeof user.tv === "number" ? user.tv : 1) !== adminProfile.user.tokenVersion
+    ) {
+        throw new Error("Your session has been signed out. Please log in again.");
+    }
+
+    if (adminProfile.isApproved === false) {
         throw new Error("Your administrator account is awaiting School Director approval.");
     }
 

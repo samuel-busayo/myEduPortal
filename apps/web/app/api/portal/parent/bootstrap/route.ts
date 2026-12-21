@@ -5,7 +5,7 @@ import {
     resolveParentScope,
 } from "@/lib/parent-workspace";
 import { portalJson, portalOptionsResponse } from "@/lib/portal-cors";
-import { authenticatePortalApiRequest } from "@/lib/portal-token";
+import { authenticatePortalApiRequest, portalAuthErrorResponse } from "@/lib/portal-token";
 import { hydrateStudentsPassportPhotos } from "@/lib/private-asset-urls";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     try {
         const auth = await authenticatePortalApiRequest(req, ["PARENT"]);
         if (!auth.ok) {
-            return portalJson({ error: auth.error }, { status: auth.status });
+            return portalAuthErrorResponse(auth, req);
         }
 
         const userId = auth.context.user.id;
@@ -36,6 +36,7 @@ export async function GET(req: Request) {
                             logoUrl: true,
                             themePrimary: true,
                             themeSecondary: true,
+                            offlineAuthMaxDays: true,
                             group: {
                                 select: {
                                     name: true,
@@ -43,6 +44,7 @@ export async function GET(req: Request) {
                                     logoUrl: true,
                                     themePrimary: true,
                                     themeSecondary: true,
+                                    offlineAuthMaxDays: true,
                                 },
                             },
                         },
@@ -194,6 +196,11 @@ export async function GET(req: Request) {
                     displayCampus.themeSecondary ||
                     parentProfile.school?.group?.themeSecondary ||
                     null,
+                offlineAuthMaxDays: Number(
+                    parentProfile.school?.offlineAuthMaxDays ||
+                        parentProfile.school?.group?.offlineAuthMaxDays ||
+                        0
+                ),
             }
             : null;
 
